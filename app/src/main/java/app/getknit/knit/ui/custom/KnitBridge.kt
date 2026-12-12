@@ -1617,6 +1617,15 @@ class KnitBridge(
                     evaluateJs("if (window.KnitBridge && window.KnitBridge.onViewOnceConsumed) window.KnitBridge.onViewOnceConsumed('${escapeJs(messageId)}', true);")
                     return@launch
                 }
+                if (!blobs.exists(hash)) {
+                    debugLog("[KT->VO] View-Once blob $hash not yet local; requesting downloadAttachment")
+                    meshController.downloadAttachment(hash)
+                    evaluateJs(
+                        "if (window.KnitBridge && window.KnitBridge.onAttachmentError) " +
+                            "window.KnitBridge.onAttachmentError('جاري تنزيل الصورة عبر الشبكة، اضغط مجدداً بعد اكتمال التنزيل');",
+                    )
+                    return@launch
+                }
                 val keyBase64 = msg.attachmentKey
                 val result =
                     viewOnceManager.open(
@@ -2340,7 +2349,7 @@ class KnitBridge(
             } ?: false
 
         val isViewOnce = (msgType == "image" && body.startsWith(VIEW_ONCE_MARKER))
-        val isViewOnceConsumed = isViewOnce && (viewOnceManager.isConsumed(id) || !hasBlob)
+        val isViewOnceConsumed = isViewOnce && viewOnceManager.isConsumed(id)
         val dataBase64 =
             if (includeMedia && !isViewOnce && (msgType == "image" || msgType == "voice") && hasBlob) {
                 attachmentHash?.let { hash ->

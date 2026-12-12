@@ -3171,29 +3171,28 @@ function messageHtml(m, conv, searchQ) {
   const emojiOnly = m.type !== 'image' && m.type !== 'file' && m.type !== 'voice' && !m.isTiny && isEmojiOnly(m.text);
 
   if (m.type === 'image') {
-    if (m.data) {
-      if (m.viewOnce) {
-        if (m.viewed) {
-          bodyContent += `
-            <button class="view-once-bubble opened" data-view-once="${m.id}" type="button">
-              <div class="view-once-icon"><svg><use href="#i-eye-off"/></svg></div>
-              <div class="view-once-info">
-                <div class="view-once-title">تمت مشاهدة هذه الصورة مسبقاً</div>
-              </div>
-            </button>`;
-        } else {
-          bodyContent += `
-            <button class="view-once-bubble" data-view-once="${m.id}" type="button">
-              <div class="view-once-icon"><svg><use href="#i-eye"/></svg></div>
-              <div class="view-once-info">
-                <div class="view-once-title">صورة للعرض لمرة واحدة</div>
-                <div class="view-once-sub">اضغط للمشاهدة مرة واحدة</div>
-              </div>
-            </button>`;
-        }
+    if (m.viewOnce) {
+      if (m.viewed) {
+        bodyContent += `
+          <button class="view-once-bubble opened" data-view-once="${m.id}" type="button">
+            <div class="view-once-icon"><svg><use href="#i-eye-off"/></svg></div>
+            <div class="view-once-info">
+              <div class="view-once-title">تمت مشاهدة هذه الصورة مسبقاً</div>
+            </div>
+          </button>`;
       } else {
-        bodyContent += `<div class="msg-image" data-view-image="${m.data}" data-msg-id="${m.id}"><img src="${m.data}" alt="" loading="lazy"/></div>`;
+        const subLabel = (m.blobAvailable || m.data) ? 'اضغط للمشاهدة مرة واحدة' : 'اضغط للتنزيل والمشاهدة مرة واحدة';
+        bodyContent += `
+          <button class="view-once-bubble" data-view-once="${m.id}" type="button">
+            <div class="view-once-icon"><svg><use href="#i-eye"/></svg></div>
+            <div class="view-once-info">
+              <div class="view-once-title">صورة للعرض لمرة واحدة</div>
+              <div class="view-once-sub">${subLabel}</div>
+            </div>
+          </button>`;
       }
+    } else if (m.data) {
+      bodyContent += `<div class="msg-image" data-view-image="${m.data}" data-msg-id="${m.id}"><img src="${m.data}" alt="" loading="lazy"/></div>`;
     } else {
       bodyContent += `
         <div class="msg-file" data-save-attachment="${m.id}" style="cursor:pointer;" title="اضغط لتنزيل الصورة عبر الشبكة">
@@ -4393,7 +4392,7 @@ function initMessageGestures() {
       const msg = conv?.messages.find(m => m.id === viewOnceEl.dataset.viewOnce);
       if (!msg || !msg.viewOnce) return;
       if (msg.viewed) {
-        showToast('تمت مشاهدة هذه الصورة مسبقاً', 'info', 2200);
+        showToast('تمت مشاهدة هذه الصورة مسبقاً ولا يمكن فتحها مجدداً', 'info', 2400);
         return;
       }
       if (window.KnitNative && window.KnitNative.openViewOnceImage) {
@@ -5394,7 +5393,7 @@ window.closeImageViewer = function(fromBackground) {
       const m = c.messages.find(x => x.id === msgId);
       if (m) { m.viewed = true; m.data = null; m.blobAvailable = false; }
     });
-    if (showAlreadyToast) showToast('تمت مشاهدة هذه الصورة مسبقاً', 'info', 2200);
+    if (showAlreadyToast) showToast('تمت مشاهدة هذه الصورة مسبقاً ولا يمكن فتحها مجدداً', 'info', 2400);
     renderMessages();
   }; 
   $('#imageViewer').addEventListener('click', (e) => { if (e.target === $('#imageViewer') || e.target === $('#imageViewerStage')) window.closeImageViewer(); }); $('#imageViewerClose')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); }); (function() { const img = $('#imageViewerImg'); if (!img) return; let scale = 1, tx = 0, ty = 0, startDist = 0, startScale = 1, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0, mode = null; function applyTransform() { img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; const rBtn = $('#imageViewerReset'); if (rBtn) rBtn.textContent = scale > 1.05 ? `${scale.toFixed(1)}×` : '1:1'; } window._resetImageViewer = function() { scale = 1; tx = 0; ty = 0; applyTransform(); }; $('#imageViewerReset')?.addEventListener('click', (e) => { e.stopPropagation(); window._resetImageViewer(); }); $('#imageViewerSave')?.addEventListener('click', (e) => { e.stopPropagation(); if (window._viewerMsgId && window.KnitNative && window.KnitNative.saveOrOpenAttachment) window.KnitNative.saveOrOpenAttachment(window._viewerMsgId); }); $('#imageViewerReply')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); if (window._viewerMsgId) startReply(window._viewerMsgId); }); img.addEventListener('click', (e) => e.stopPropagation()); img.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches.length === 2) { mode = 'pinch'; startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); startScale = scale; } else if (e.touches.length === 1 && scale > 1) { mode = 'pan'; panStartX = e.touches[0].clientX; panStartY = e.touches[0].clientY; startTx = tx; startTy = ty; } else { mode = null; } }, { passive: false }); img.addEventListener('touchmove', (e) => { e.stopPropagation(); if (mode === 'pinch' && e.touches.length === 2 && startDist > 0) { e.preventDefault(); const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); scale = Math.min(5, Math.max(1, startScale * (dist / startDist))); if (scale === 1) { tx = 0; ty = 0; } applyTransform(); } else if (mode === 'pan' && e.touches.length === 1 && scale > 1) { e.preventDefault(); tx = startTx + (e.touches[0].clientX - panStartX); ty = startTy + (e.touches[0].clientY - panStartY); applyTransform(); } }, { passive: false }); img.addEventListener('touchend', (e) => { e.stopPropagation(); if (e.touches.length < 2 && mode === 'pinch') mode = null; if (e.touches.length === 0) { mode = null; if (scale <= 1) { scale = 1; tx = 0; ty = 0; applyTransform(); } } }); })(); $('#messages')?.addEventListener('scroll', () => checkVisibleMessagesAndMarkRead(), { passive: true });
