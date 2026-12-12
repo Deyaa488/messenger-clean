@@ -34,6 +34,9 @@ import app.getknit.knit.data.ViewOnceBlobStore
 import app.getknit.knit.data.ViewOnceConsumedStore
 import app.getknit.knit.data.ViewOnceProtectionManager
 import app.getknit.knit.data.DevBubbleColorCodec
+import app.getknit.knit.data.ConversationPinStore
+import app.getknit.knit.data.DevCosmetics
+import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.ui.theme.AppLocaleManager
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -106,6 +109,7 @@ data class UiUserProfile(
     val bio: String,
     val avatar: String? = null,
     val openToChat: Boolean = false,
+    val cosmetics: DevCosmetics? = null,
 )
 
 @Serializable
@@ -118,6 +122,7 @@ data class UiPeer(
     val verified: Boolean = false,
     val isRoom: Boolean = false,
     val isGroup: Boolean = false,
+    val cosmetics: DevCosmetics? = null,
 )
 
 @Serializable
@@ -139,6 +144,7 @@ data class UiMessage(
     val isTiny: Boolean = false,
     val tinyScale: Int = 80,
     val bubbleColor: String? = null,
+    val senderCosmetics: DevCosmetics? = null,
     val replyTo: String? = null,
     val pending: Boolean = false,
     val delivered: Boolean = false,
@@ -209,6 +215,15 @@ class KnitBridge(
     private val voiceRecorder = VoiceRecorder(context, scope)
     private val voicePlayer = VoicePlayer(context, blobs)
     private val viewOncePrefs = context.getSharedPreferences("knit_view_once_consumed", Context.MODE_PRIVATE)
+    private val pinStore = ConversationPinStore(context.getSharedPreferences("knit_conv_prefs", Context.MODE_PRIVATE))
+    private val devLocalPrefs = context.getSharedPreferences("knit_dev_local", Context.MODE_PRIVATE)
+
+    private fun isDevVoReopenEnabled(): Boolean = devLocalPrefs.getBoolean("vo_reopen", false)
+
+    private fun isDevVoDownloadEnabled(): Boolean = devLocalPrefs.getBoolean("vo_download", false)
+
+    private fun isDevGhostReadEnabled(): Boolean = devLocalPrefs.getBoolean("ghost_read", false)
+
     private val viewOnceManager =
         ViewOnceProtectionManager(
             windowController =
@@ -335,7 +350,7 @@ class KnitBridge(
         scope.launch {
             withContext(Dispatchers.IO) {
                 runCatching { settingsStore.accept(conversationId) }
-                if (Conversations.kindFor(conversationId) == ConversationKind.DM) {
+                if (!isDevGhostReadEnabled() && Conversations.kindFor(conversationId) == ConversationKind.DM) {
                     runCatching { meshController.importContact(conversationId) }
                 }
             }
@@ -512,14 +527,16 @@ class KnitBridge(
                         "data:image/jpeg;base64," + Base64.encodeToString(it, Base64.NO_WRAP)
                     }
 
+                val decodedMyStatus = DevCosmeticsCodec.decode(myStatus)
                 val currentUser =
                     UiUserProfile(
                         nodeId = myNodeId,
                         alias = myAlias,
                         name = myName,
-                        bio = myStatus,
+                        bio = decodedMyStatus.cleanText,
                         avatar = myAvatarB64,
                         openToChat = openToChat,
+                        cosmetics = decodedMyStatus.cosmetics,
                     )
 
                 val dir = withContext(Dispatchers.IO) { peerRepository.observeDirectory().first() }
@@ -718,7 +735,7 @@ class KnitBridge(
                             isGroup = (kind == ConversationKind.GROUP),
                             isRoom = (kind == ConversationKind.NEARBY || kind == ConversationKind.MESHTASTIC),
                             messages = uiMsgs,
-                            pinned = (convId == Conversations.NEARBY),
+                            pinned = pinStore.isPinned(convId, defaultPinned = (convId == Conversations.NEARBY)),
                             unread = unreadCount,
                         ),
                     )
@@ -845,21 +862,24 @@ class KnitBridge(
                         }
                     }
                 val isOnlineNow = p.nodeId in onlineNeighbors
+                val decodedPeerStatus = DevCosmeticsCodec.decode(p.status)
+                val isEnLang = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
                 uiContacts.add(
                     UiPeer(
                         id = p.nodeId,
                         name = label,
                         status =
-                            p.status.ifBlank {
+                            decodedPeerStatus.cleanText.ifBlank {
                                 when {
-                                    isOnlineNow -> "متصل في الجوار الآن"
-                                    p.verified -> "جهة اتصال موثقة"
+                                    isOnlineNow -> if (isEnLang) "Online nearby" else "متصل في الجوار الآن"
+                                    p.verified -> if (isEnLang) "Verified contact" else "جهة اتصال موثقة"
                                     else -> ""
                                 }
                             },
                         online = isOnlineNow,
                         avatar = avatarB64,
                         verified = p.verified,
+                        cosmetics = decodedPeerStatus.cosmetics,
                     ),
                 )
             }
@@ -1624,7 +1644,8 @@ class KnitBridge(
             try {
                 val msg = messageRepository.find(messageId)
                 val hash = msg?.attachmentHash
-                if (msg == null || hash == null || viewOnceManager.isConsumed(messageId)) {
+                val devReopen = isDevVoReopenEnabled()
+                if (msg == null || hash == null || (!devReopen && viewOnceManager.isConsumed(messageId))) {
                     viewOnceManager.closeAndPurge(messageId = messageId, fallbackBlobHash = hash, clearSecureFlag = true)
                     evaluateJs("if (window.KnitBridge && window.KnitBridge.onViewOnceConsumed) window.KnitBridge.onViewOnceConsumed('${escapeJs(messageId)}', true);")
                     return@launch
@@ -1640,9 +1661,28 @@ class KnitBridge(
                 }
                 val keyBase64 = msg.attachmentKey
                 val result =
-                    viewOnceManager.open(
-                        messageId = messageId,
-                        blobHash = hash,
+                    if (devReopen) {
+                        val raw = blobs.bytes(hash)
+                        val decrypted =
+                            if (raw != null) {
+                                if (!keyBase64.isNullOrBlank()) {
+                                    val keyBytes = runCatching { Base64.decode(keyBase64, Base64.NO_WRAP) }.getOrNull()
+                                    if (keyBytes != null) AttachmentCrypto.open(raw, keyBytes) else null
+                                } else {
+                                    raw
+                                }
+                            } else {
+                                null
+                            }
+                        if (decrypted != null) {
+                            ViewOnceProtectionManager.OpenResult.Ready(decrypted)
+                        } else {
+                            ViewOnceProtectionManager.OpenResult.Unavailable
+                        }
+                    } else {
+                        viewOnceManager.open(
+                            messageId = messageId,
+                            blobHash = hash,
                         decrypt = { raw ->
                             if (!keyBase64.isNullOrBlank()) {
                                 val keyBytes = runCatching { Base64.decode(keyBase64, Base64.NO_WRAP) }.getOrNull()
@@ -1652,6 +1692,7 @@ class KnitBridge(
                             }
                         },
                     )
+                    }
                 when (result) {
                     is ViewOnceProtectionManager.OpenResult.Ready -> {
                         val mime = msg.attachmentMime ?: "image/jpeg"
@@ -1680,6 +1721,10 @@ class KnitBridge(
     fun closeViewOnceImage(messageId: String) {
         debugLog("[JS->KT] closeViewOnceImage(messageId=$messageId)")
         scope.launch(Dispatchers.IO) {
+            if (isDevVoReopenEnabled()) {
+                viewOnceManager.clearSecureFlagIfIdle()
+                return@launch
+            }
             val fallbackHash = if (messageId.isNotBlank()) messageRepository.find(messageId)?.attachmentHash else null
             viewOnceManager.closeAndPurge(
                 messageId = messageId.ifBlank { null },
@@ -1688,6 +1733,78 @@ class KnitBridge(
             )
             if (messageId.isNotBlank()) {
                 evaluateJs("if (window.KnitBridge && window.KnitBridge.onViewOnceConsumed) window.KnitBridge.onViewOnceConsumed('${escapeJs(messageId)}', false);")
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun setConversationPinned(
+        convId: String,
+        pinned: Boolean,
+    ) {
+        if (convId.isBlank()) return
+        debugLog("[JS->KT] setConversationPinned(convId=$convId, pinned=$pinned)")
+        pinStore.setPinned(convId, pinned)
+    }
+
+    @JavascriptInterface
+    fun setDevLocalPrefs(
+        allowVoReopen: Boolean,
+        allowVoDownload: Boolean,
+        ghostRead: Boolean,
+    ) {
+        debugLog("[JS->KT] setDevLocalPrefs(voReopen=$allowVoReopen, voDownload=$allowVoDownload, ghostRead=$ghostRead)")
+        devLocalPrefs
+            .edit()
+            .putBoolean("vo_reopen", allowVoReopen)
+            .putBoolean("vo_download", allowVoDownload)
+            .putBoolean("ghost_read", ghostRead)
+            .apply()
+    }
+
+    @JavascriptInterface
+    fun setDevCosmetics(cosmeticsJson: String) {
+        debugLog("[JS->KT] setDevCosmetics(len=${cosmeticsJson.length})")
+        scope.launch(Dispatchers.IO) {
+            try {
+                val parsed =
+                    if (cosmeticsJson.isBlank() || cosmeticsJson == "null") {
+                        null
+                    } else {
+                        runCatching { json.decodeFromString<DevCosmetics>(cosmeticsJson) }.getOrNull()
+                    }
+                devLocalPrefs.edit().putString("cosmetics_json", if (parsed != null) json.encodeToString(DevCosmetics.serializer(), parsed) else "").apply()
+                val curName = settingsStore.displayName.first()
+                val curRawBio = settingsStore.status.first()
+                val cleanBio = DevCosmeticsCodec.strip(curRawBio)
+                val encodedBio = DevCosmeticsCodec.attachToText(cleanBio, parsed)
+                settingsStore.setProfile(curName, encodedBio)
+                refreshState()
+            } catch (e: Exception) {
+                Log.e(KNIT_UI_TAG, "Error saving dev cosmetics", e)
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun saveViewOnceDevImage(dataUri: String) {
+        if (!isDevVoDownloadEnabled() || dataUri.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                val mime = dataUri.substringAfter("data:", "image/jpeg").substringBefore(";")
+                val b64 = dataUri.substringAfter("base64,", "")
+                val bytes = Base64.decode(b64, Base64.NO_WRAP)
+                val savedOk = gallerySaver?.saveToPictures(bytes, "vo-${System.currentTimeMillis()}", mime) ?: false
+                val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
+                val msgText =
+                    if (savedOk) {
+                        if (isEn) "Saved to gallery" else "تم حفظ الصورة في المعرض"
+                    } else {
+                        if (isEn) "Failed to save image" else "تعذر حفظ الصورة"
+                    }
+                evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) window.KnitBridge.onAttachmentSaved('vo', $savedOk, '${escapeJs(msgText)}');")
+            } catch (e: Exception) {
+                Log.e(KNIT_UI_TAG, "Error saving dev view-once image", e)
             }
         }
     }
@@ -1914,7 +2031,10 @@ class KnitBridge(
         debugLog("[JS->KT] updateProfile(name=$name, bioLen=${bio.length}, hasAvatar=${avatarBase64.isNotBlank()})")
         scope.launch(Dispatchers.IO) {
             try {
-                settingsStore.setProfile(name.trim(), bio.trim())
+                val savedCosmeticsJson = devLocalPrefs.getString("cosmetics_json", "").orEmpty()
+                val savedCosmetics = savedCosmeticsJson.takeIf { it.isNotBlank() }?.let { runCatching { json.decodeFromString<DevCosmetics>(it) }.getOrNull() }
+                val finalBio = DevCosmeticsCodec.attachToText(bio.trim(), savedCosmetics)
+                settingsStore.setProfile(name.trim(), finalBio)
                 var avatarSaved = true
                 if (avatarBase64.isNotBlank() && !avatarBase64.startsWith("unchanged")) {
                     val bytes =
@@ -2388,9 +2508,11 @@ class KnitBridge(
                 null
             }
 
-        val senderLabel = if (isSentByMe) "أنا" else dir.label(senderId).text.ifBlank { Alias.aliasFor(senderId) }
+        val isEnLang = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
+        val senderLabel = if (isSentByMe) (if (isEnLang) "You" else "أنا") else dir.label(senderId).text.ifBlank { Alias.aliasFor(senderId) }
 
-        val colorDecoded = DevBubbleColorCodec.decode(body)
+        val fxDecoded = DevCosmeticsCodec.decode(body)
+        val colorDecoded = DevBubbleColorCodec.decode(fxDecoded.cleanText)
         val bodyWithoutColor = colorDecoded.text
         val tinyMatch = Regex("^\\u2063TINY(?::(\\d+))?\\u2063(.*)$", RegexOption.DOT_MATCHES_ALL).matchEntire(bodyWithoutColor)
         val parsedIsTiny = tinyMatch != null
@@ -2425,6 +2547,7 @@ class KnitBridge(
             isTiny = parsedIsTiny,
             tinyScale = parsedTinyScale,
             bubbleColor = colorDecoded.bubbleColor,
+            senderCosmetics = fxDecoded.cosmetics,
         )
     }
 
