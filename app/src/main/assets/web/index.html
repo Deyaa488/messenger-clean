@@ -1482,6 +1482,211 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    /* Item 7 Audit fixes: narrow-screen composer comfort, emoji picker overflow guard, and scroll compositing */
    .composer-input-wrap { flex: 1; min-width: 0; }
    .emoji-picker { max-width: calc(100vw - 16px); }
+   /* ============================================================
+      V3 DEVELOPER COSMETICS (PEER-VISIBLE BADGE, FRAMES, PROFILE FX,
+      CONNECTED DEVICES HOLD GRADIENT, ANIMATED BUBBLE STYLES)
+      ============================================================ */
+   @keyframes devBadgePulse {
+     0%, 100% { filter: drop-shadow(0 0 3px var(--badge-c1, #1D9BF0)) drop-shadow(0 0 7px var(--badge-c1, #1D9BF0)); transform: scale(1); }
+     50% { filter: drop-shadow(0 0 7px var(--badge-c1, #1D9BF0)) drop-shadow(0 0 14px var(--badge-c1, #1D9BF0)); transform: scale(1.08); }
+   }
+   @keyframes devBadgeChatGold {
+     0% { color: var(--badge-c1, #1D9BF0); filter: drop-shadow(0 0 4px var(--badge-c1, #1D9BF0)); transform: scale(1); }
+     45% { color: var(--badge-c2, #F59E0B); filter: drop-shadow(0 0 10px var(--badge-c2, #F59E0B)) drop-shadow(0 0 18px var(--badge-c2, #F59E0B)); transform: scale(1.12); }
+     100% { color: var(--badge-c2, #F59E0B); filter: drop-shadow(0 0 8px var(--badge-c2, #F59E0B)) drop-shadow(0 0 16px var(--badge-c2, #F59E0B)); transform: scale(1.06); }
+   }
+   @keyframes devGoldTextGlow {
+     0%, 100% { text-shadow: 0 0 10px var(--badge-c2, #F59E0B), 0 0 22px rgba(245,158,11,0.55); }
+     50% { text-shadow: 0 0 18px var(--badge-c2, #F59E0B), 0 0 36px rgba(255,215,0,0.85); }
+   }
+   @keyframes devOrbitSpin {
+     from { transform: rotate(0deg); }
+     to { transform: rotate(360deg); }
+   }
+   @keyframes devGradFlow {
+     0% { background-position: 0% 50%; }
+     50% { background-position: 100% 50%; }
+     100% { background-position: 0% 50%; }
+   }
+   @keyframes devBubbleWave {
+     0%, 100% { transform: translateY(0px); }
+     50% { transform: translateY(-2px); }
+   }
+   @keyframes devEmberPulse {
+     0%, 100% { box-shadow: 0 0 0 0 rgba(234,88,12,0.45); }
+     50% { box-shadow: 0 0 16px 3px rgba(249,115,22,0.55); }
+   }
+   @keyframes devRingSpin {
+     from { transform: rotate(0deg); }
+     to { transform: rotate(360deg); }
+   }
+   @keyframes devProfileBurst {
+     0% { opacity: 0; transform: scale(0.35); }
+     35% { opacity: 1; transform: scale(1.08); }
+     100% { opacity: 0; transform: scale(1.75); }
+   }
+   @keyframes devWaveSweep {
+     0% { opacity: 0; transform: translateX(-100%) skewX(-18deg); }
+     40% { opacity: 0.9; }
+     100% { opacity: 0; transform: translateX(130%) skewX(-18deg); }
+   }
+   @keyframes devStarFloat {
+     0% { opacity: 0; transform: translateY(20px) scale(0.5); }
+     35% { opacity: 1; transform: translateY(-8px) scale(1.1); }
+     100% { opacity: 0; transform: translateY(-48px) scale(0.4); }
+   }
+
+   .verified-badge.dev-glow {
+     color: var(--badge-c1, #1D9BF0);
+     animation: devBadgePulse var(--badge-dur, 2.2s) ease-in-out infinite;
+   }
+   .verified-badge.dev-glow svg path { fill: currentColor; }
+   .verified-badge.dev-glow.in-chat-gold {
+     color: var(--badge-c2, #F59E0B);
+     animation: devBadgeChatGold var(--badge-dur, 2.2s) ease-in-out forwards, devBadgePulse var(--badge-dur, 2.2s) ease-in-out infinite;
+     --badge-c1: var(--badge-c2, #F59E0B);
+   }
+
+   /* Item 2: Animated Avatar Frames */
+   .avatar-frame-wrap {
+     position: relative; display: inline-flex; align-items: center; justify-content: center;
+     border-radius: 50%; padding: 3px; flex-shrink: 0;
+   }
+   .avatar-frame-wrap::before {
+     content: ''; position: absolute; inset: 0; border-radius: 50%; z-index: 0;
+   }
+   .avatar-frame-wrap > * { position: relative; z-index: 1; }
+   .avatar.avatar-frame-wrap { padding: 0; z-index: 1; }
+   .avatar.avatar-frame-wrap::before { inset: -3px; z-index: -1; }
+   .avatar-frame-wrap.frame-none { padding: 0; }
+   .avatar-frame-wrap.frame-none::before { display: none; }
+   .avatar-frame-wrap.frame-neon_blue::before {
+     background: conic-gradient(#00E5FF, #2563EB, #38BDF8, #00E5FF);
+     box-shadow: 0 0 10px rgba(0,229,255,0.65);
+     animation: devRingSpin 3s linear infinite;
+   }
+   .avatar-frame-wrap.frame-royal_gold::before {
+     background: conic-gradient(#FDE047, #D97706, #FEF08A, #B45309, #FDE047);
+     box-shadow: 0 0 12px rgba(245,158,11,0.7);
+     animation: devRingSpin 3.6s linear infinite;
+   }
+   .avatar-frame-wrap.frame-aurora::before {
+     background: conic-gradient(#34D399, #06B6D4, #8B5CF6, #EC4899, #34D399);
+     box-shadow: 0 0 12px rgba(139,92,246,0.6);
+     animation: devRingSpin 4s linear infinite;
+   }
+   .avatar-frame-wrap.frame-crimson_pulse::before {
+     background: linear-gradient(135deg, #F43F5E, #BE123C, #FB7185);
+     box-shadow: 0 0 12px rgba(244,63,94,0.75);
+     animation: devEmberPulse 1.8s ease-in-out infinite;
+   }
+   .avatar-frame-wrap.frame-cyber_rgb::before {
+     background: conic-gradient(#EF4444, #F59E0B, #10B981, #3B82F6, #A855F7, #EC4899, #EF4444);
+     box-shadow: 0 0 12px rgba(168,85,247,0.6);
+     animation: devRingSpin 2.4s linear infinite;
+   }
+   .avatar-frame-wrap.frame-emerald_ring::before {
+     background: conic-gradient(#6EE7B7, #059669, #10B981, #6EE7B7);
+     box-shadow: 0 0 10px rgba(16,185,129,0.7);
+     animation: devRingSpin 3.2s linear infinite;
+   }
+   .avatar-frame-wrap.frame-plasma_violet::before {
+     background: conic-gradient(#C084FC, #7C3AED, #E879F9, #4F46E5, #C084FC);
+     box-shadow: 0 0 12px rgba(192,132,252,0.7);
+     animation: devRingSpin 2.8s linear infinite;
+   }
+
+   /* Item 1 & 3: Peer Profile Hero Title + Orbiting Particles + Entrance FX */
+   .dev-profile-hero {
+     position: relative; display: flex; flex-direction: column; align-items: center;
+     padding: 18px 14px 12px; overflow: hidden; border-radius: 16px;
+   }
+   .dev-title-orbit-wrap {
+     position: relative; display: inline-flex; align-items: center; justify-content: center;
+     margin-top: 10px; padding: 6px 24px;
+   }
+   .dev-hero-title {
+     font-size: 24px; font-weight: 900; letter-spacing: 0.6px;
+     background: linear-gradient(135deg, #FFF7AE 0%, var(--badge-c2, #F59E0B) 48%, #FDE047 100%);
+     -webkit-background-clip: text; background-clip: text; color: transparent;
+     animation: devGoldTextGlow var(--badge-dur, 2.2s) ease-in-out infinite;
+     position: relative; z-index: 2;
+   }
+   .dev-orbit-ring {
+     position: absolute; inset: -10px -16px; pointer-events: none; z-index: 1;
+     animation: devOrbitSpin 5.5s linear infinite;
+   }
+   .dev-orbit-dot {
+     position: absolute; width: 7px; height: 7px; border-radius: 50%;
+     background: var(--badge-c2, #F59E0B);
+     box-shadow: 0 0 10px var(--badge-c2, #F59E0B), 0 0 18px #FDE047;
+   }
+   .dev-orbit-dot.d1 { top: 0; left: 50%; transform: translateX(-50%); }
+   .dev-orbit-dot.d2 { bottom: 0; left: 50%; transform: translateX(-50%); background: var(--badge-c1, #1D9BF0); box-shadow: 0 0 10px var(--badge-c1, #1D9BF0); }
+   .dev-orbit-dot.d3 { top: 50%; left: 2px; transform: translateY(-50%); width: 5px; height: 5px; }
+   .dev-orbit-dot.d4 { top: 50%; right: 2px; transform: translateY(-50%); width: 5px; height: 5px; background: #FFF7AE; }
+
+   .dev-profile-fx-layer {
+     position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0;
+   }
+   .dev-fx-ring {
+     position: absolute; left: 50%; top: 42%; width: 160px; height: 160px;
+     margin: -80px 0 0 -80px; border-radius: 50%;
+     border: 3px solid var(--fx-color, #F59E0B);
+     box-shadow: 0 0 24px var(--fx-color, #F59E0B);
+     animation: devProfileBurst 1.4s ease-out forwards;
+   }
+   .dev-fx-wave {
+     position: absolute; inset: 0;
+     background: linear-gradient(110deg, transparent 20%, rgba(56,189,248,0.35) 45%, rgba(168,85,247,0.45) 55%, transparent 80%);
+     animation: devWaveSweep 1.3s ease-out forwards;
+   }
+   .dev-fx-star {
+     position: absolute; font-size: 16px; color: var(--fx-color, #FDE047);
+     text-shadow: 0 0 10px var(--fx-color, #F59E0B);
+     animation: devStarFloat 1.5s ease-out forwards;
+   }
+
+   /* Item 4: Long-press animated gradient aura on Connected Devices chip */
+   .nearby-peer-chip { transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease; user-select: none; -webkit-user-select: none; }
+   .nearby-peer-chip.dev-hold-active {
+     transform: scale(1.06);
+     color: #fff !important;
+     border-color: transparent !important;
+     background-size: 260% 260% !important;
+     animation: devGradFlow 1.4s ease infinite !important;
+     box-shadow: 0 0 16px rgba(245,158,11,0.55) !important;
+   }
+   .nearby-peer-chip.dev-hold-active span { color: #fff !important; }
+   .nearby-peer-chip.dev-hold-gold_blue { background-image: linear-gradient(120deg, #1D9BF0, #6366F1, #F59E0B, #1D9BF0) !important; }
+   .nearby-peer-chip.dev-hold-aurora_mix { background-image: linear-gradient(120deg, #10B981, #06B6D4, #8B5CF6, #EC4899) !important; }
+   .nearby-peer-chip.dev-hold-fire_sunset { background-image: linear-gradient(120deg, #EA580C, #E11D48, #F59E0B, #EA580C) !important; }
+   .nearby-peer-chip.dev-hold-cyber_rgb { background-image: linear-gradient(120deg, #EF4444, #F59E0B, #10B981, #3B82F6, #A855F7) !important; }
+   .nearby-peer-chip.dev-hold-emerald_cyan { background-image: linear-gradient(120deg, #059669, #0D9488, #0284C7, #34D399) !important; }
+
+   /* Item 5: Animated, Gradient, Wave & Prism Message Bubbles (Visible to ALL Recipients) */
+   .msg .msg-bubble.dev-fx-grad_sunset { background: linear-gradient(125deg, #F97316, #E11D48, #9333EA, #F97316) !important; background-size: 260% 260% !important; animation: devGradFlow 4.5s ease infinite; color: #fff !important; }
+   .msg .msg-bubble.dev-fx-grad_ocean { background: linear-gradient(125deg, #0284C7, #0D9488, #2563EB, #06B6D4) !important; background-size: 260% 260% !important; animation: devGradFlow 5s ease infinite; color: #fff !important; }
+   .msg .msg-bubble.dev-fx-grad_aurora { background: linear-gradient(125deg, #10B981, #6366F1, #EC4899, #14B8A6) !important; background-size: 260% 260% !important; animation: devGradFlow 5.5s ease infinite; color: #fff !important; }
+   .msg .msg-bubble.dev-fx-grad_gold { background: linear-gradient(125deg, #B45309, #F59E0B, #FDE047, #D97706) !important; background-size: 260% 260% !important; animation: devGradFlow 4s ease infinite; color: #111827 !important; font-weight: 600; }
+   .msg .msg-bubble.dev-fx-grad_cyber { background: linear-gradient(125deg, #7C3AED, #EC4899, #06B6D4, #7C3AED) !important; background-size: 260% 260% !important; animation: devGradFlow 3.8s ease infinite; color: #fff !important; }
+   .msg .msg-bubble.dev-fx-wave_mint { background: linear-gradient(135deg, #0D9488, #10B981) !important; color: #fff !important; animation: devBubbleWave 2.8s ease-in-out infinite; }
+   .msg .msg-bubble.dev-fx-wave_rose { background: linear-gradient(135deg, #DB2777, #F43F5E) !important; color: #fff !important; animation: devBubbleWave 2.8s ease-in-out infinite; }
+   .msg .msg-bubble.dev-fx-wave_indigo { background: linear-gradient(135deg, #4338CA, #6366F1) !important; color: #fff !important; animation: devBubbleWave 3s ease-in-out infinite; }
+   .msg .msg-bubble.dev-fx-glass_prism { background: linear-gradient(135deg, rgba(56,189,248,0.88), rgba(168,85,247,0.86), rgba(244,114,182,0.88)) !important; background-size: 220% 220% !important; animation: devGradFlow 5s ease infinite; border: 1.5px solid rgba(255,255,255,0.45); color: #fff !important; box-shadow: 0 4px 16px rgba(139,92,246,0.3); }
+   .msg .msg-bubble.dev-fx-pulse_ember { background: linear-gradient(135deg, #9A3412, #EA580C) !important; color: #fff !important; animation: devEmberPulse 2.4s ease-in-out infinite; }
+
+   /* Unified Dev Settings Form Helpers */
+   .dev-section-hdr { font-size: 11.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; margin: 16px 0 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+   .dev-section-hdr:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+   .dev-grid-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+   .dev-opt-chip { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 11px; background: var(--surface-2); border: 2px solid transparent; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; text-align: start; }
+   .dev-opt-chip.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
+   .dev-color-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+   .dev-color-row label { font-size: 12.5px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+   .dev-color-row input[type="color"] { width: 32px; height: 28px; border: none; border-radius: 8px; background: transparent; cursor: pointer; }
+   .dev-sheet-subhdr { grid-column: 1 / -1; font-size: 11px; font-weight: 800; color: var(--accent); padding: 6px 2px 2px; }
+
    @media (max-width: 390px) {
      .composer-row { gap: 2px; }
      .composer-row .icon-btn { width: 32px; height: 32px; min-width: 32px; padding: 0; }
@@ -1658,22 +1863,22 @@ body {
     </div>
 
     <div class="filter-tabs" id="filterTabs">
-      <button class="filter-tab active" data-filter="all">الكل</button>
-      <button class="filter-tab" data-filter="unread">غير مقروء</button>
-      <button class="filter-tab" data-filter="archived">مؤرشف</button>
+      <button class="filter-tab active" data-filter="all" data-i18n-ar="الكل" data-i18n-en="All">الكل</button>
+      <button class="filter-tab" data-filter="unread" data-i18n-ar="غير مقروء" data-i18n-en="Unread">غير مقروء</button>
+      <button class="filter-tab" data-filter="archived" data-i18n-ar="مؤرشف" data-i18n-en="Archived">مؤرشف</button>
     </div>
 
     <div id="requestsBanner" hidden style="margin: 0 12px 8px; padding: 10px 14px; background: rgba(0, 122, 255, 0.12); border: 1px solid rgba(0, 122, 255, 0.25); border-radius: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
       <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--accent);">
         <svg style="width:16px;height:16px;"><use href="#i-message"/></svg>
-        <span id="requestsBannerText">طلبات مراسلة جديدة</span>
+        <span id="requestsBannerText" data-i18n-ar="طلبات مراسلة جديدة" data-i18n-en="New message requests">طلبات مراسلة جديدة</span>
       </div>
       <span class="conv-badge" id="requestsBadgeCount">0</span>
     </div>
 
     <div id="nearbyPeersBar" hidden style="padding: 6px 12px 8px; border-bottom: 1px solid var(--border);">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-        <span style="font-size:11.5px; font-weight:700; color:var(--accent);">الأجهزة المتصلة</span>
+        <span style="font-size:11.5px; font-weight:700; color:var(--accent);" data-i18n-ar="الأجهزة المتصلة" data-i18n-en="Connected Devices">الأجهزة المتصلة</span>
         <span id="nearbyPeersCountBadge" style="font-size:11px; color:var(--text-2);">0</span>
       </div>
       <div id="nearbyPeersChips" style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none;"></div>
@@ -1686,8 +1891,8 @@ body {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
         <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l2-4.9a8.4 8.4 0 0 1-.9-3.8 8.4 8.4 0 0 1 8.4-8.4 8.4 8.4 0 0 1 8.5 8.6Z"/>
       </svg>
-      <h2>رسائلك</h2>
-      <p>اختر محادثة من القائمة أو ابدأ محادثة جديدة للتواصل مع أصدقائك.</p>
+      <h2 data-i18n-ar="رسائلك" data-i18n-en="Your Messages">رسائلك</h2>
+      <p data-i18n-ar="اختر محادثة من القائمة أو ابدأ محادثة جديدة للتواصل مع أصدقائك." data-i18n-en="Select a conversation from the list or start a new chat to connect with friends.">اختر محادثة من القائمة أو ابدأ محادثة جديدة للتواصل مع أصدقائك.</p>
     </div>
 
     <div class="chat-active" id="chatActive" hidden>
@@ -1927,7 +2132,7 @@ body {
 <div class="modal-overlay" id="profileModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>ملفي الشخصي وهويتي</h2>
+      <h2 data-i18n-ar="ملفي الشخصي وهويتي" data-i18n-en="My Profile & Identity">ملفي الشخصي وهويتي</h2>
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
@@ -1964,7 +2169,7 @@ body {
 <div class="modal-overlay" id="settingsModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>الإعدادات</h2>
+      <h2 data-i18n-ar="الإعدادات" data-i18n-en="Settings">الإعدادات</h2>
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
@@ -2056,8 +2261,8 @@ body {
 
       <div class="mode-panel" id="wallpaperModePanel">
         <div class="mode-panel-title">
-          <span id="wallpaperModeTitle">خلفية الوضع العادي</span>
-          <span style="font-weight:400;opacity:0.8;">مستقلة لكل وضع</span>
+          <span id="wallpaperModeTitle" data-i18n-ar="خلفية الوضع العادي" data-i18n-en="Light Mode Wallpaper">خلفية الوضع العادي</span>
+          <span style="font-weight:400;opacity:0.8;" data-i18n-ar="مستقلة لكل وضع" data-i18n-en="Independent per theme mode">مستقلة لكل وضع</span>
         </div>
         <div class="wallpaper-choices" id="wallpaperGrid"></div>
       </div>
@@ -2158,6 +2363,7 @@ body {
       <button type="button" class="iv-action-btn" id="imageViewerSave"><svg><use href="#i-download"/></svg><span>حفظ</span></button>
       <span class="iv-action-divider"></span>
       <button type="button" class="iv-action-btn" id="imageViewerReply"><svg><use href="#i-reply"/></svg><span>رد</span></button>
+      <button type="button" class="iv-action-btn" id="imageViewerDevDownload" hidden><svg><use href="#i-download"/></svg><span data-i18n-ar="تحميل (مطور)" data-i18n-en="Download (Dev)">تحميل (مطور)</span></button>
     </div>
   </div>
 </div>
@@ -2181,29 +2387,120 @@ body {
 </div>
 
 <div class="modal-overlay" id="devMenuModal">
-  <div class="modal" style="max-width:420px;">
+  <div class="modal" style="max-width:460px;max-height:88vh;display:flex;flex-direction:column;">
     <div class="modal-header">
       <div class="modal-title" data-i18n-ar="إعدادات المطورين" data-i18n-en="Developer Settings">إعدادات المطورين</div>
       <button type="button" class="icon-btn" data-close-modal aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
     </div>
-    <div class="modal-body" style="padding:16px;">
+    <div class="modal-body" style="padding:14px 16px;overflow-y:auto;flex:1;">
+
+      <!-- Section 1: Peer-Visible Glowing Badge & Profile Title -->
+      <div class="dev-section-hdr" data-i18n-ar="1. علامة التوثيق المتوهجة ولقب البروفايل (مرئية للجميع)" data-i18n-en="1. Glowing Verified Badge & Profile Title (Visible to Everyone)">1. علامة التوثيق المتوهجة ولقب البروفايل (مرئية للجميع)</div>
       <div class="setting-row">
         <div>
-          <div class="setting-label" data-i18n-ar="تفعيل علامة التوثيق الزرقاء" data-i18n-en="Enable Blue Verified Badge">تفعيل علامة التوثيق الزرقاء</div>
-          <div class="setting-desc" data-i18n-ar="تظهر محلياً بجانب اسمك فقط" data-i18n-en="Shown locally next to your name only">تظهر محلياً بجانب اسمك فقط</div>
+          <div class="setting-label" data-i18n-ar="تفعيل العلامة الزرقاء المتوهجة" data-i18n-en="Enable Glowing Verified Badge">تفعيل العلامة الزرقاء المتوهجة</div>
+          <div class="setting-desc" data-i18n-ar="تظهر للجميع وتتحول لذهبي متوهج عند دخول محادثتك" data-i18n-en="Visible to everyone; ramps up to gold when entering your chat">تظهر للجميع وتتحول لذهبي متوهج عند دخول محادثتك</div>
         </div>
-        <button type="button" class="toggle" id="devVerifiedToggle" aria-label="تفعيل علامة التوثيق الزرقاء"></button>
+        <button type="button" class="toggle" id="devVerifiedToggle" aria-label="تفعيل العلامة الزرقاء المتوهجة"></button>
+      </div>
+      <div class="dev-color-row">
+        <label><span data-i18n-ar="لون التوهج الأساسي:" data-i18n-en="Primary glow:">لون التوهج الأساسي:</span><input type="color" id="devGlowPrimary" value="#1D9BF0" /></label>
+        <label><span data-i18n-ar="اللون الثانوي (الذهبي):" data-i18n-en="Secondary (Gold):">اللون الثانوي (الذهبي):</span><input type="color" id="devGlowSecondary" value="#F59E0B" /></label>
+      </div>
+      <div style="margin:8px 0;">
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:4px;" data-i18n-ar="سرعة التوهج" data-i18n-en="Glow Speed">سرعة التوهج</div>
+        <div style="display:flex;gap:6px;" id="devGlowSpeedGroup">
+          <button type="button" class="dev-opt-chip" data-glow-speed="1" style="flex:1;justify-content:center;" data-i18n-ar="بطيء" data-i18n-en="Slow">بطيء</button>
+          <button type="button" class="dev-opt-chip active" data-glow-speed="2" style="flex:1;justify-content:center;" data-i18n-ar="متوسط" data-i18n-en="Medium">متوسط</button>
+          <button type="button" class="dev-opt-chip" data-glow-speed="3" style="flex:1;justify-content:center;" data-i18n-ar="سريع" data-i18n-en="Fast">سريع</button>
+        </div>
+      </div>
+      <div style="margin:8px 0;">
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:4px;" data-i18n-ar="اللقب الذهبي في صفحة البروفايل (بديل Developer)" data-i18n-en="Golden Profile Title (replaces Developer)">اللقب الذهبي في صفحة البروفايل (بديل Developer)</div>
+        <input type="text" id="devProfileTitleInput" maxlength="28" value="Developer" placeholder="Developer" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:13.5px;" />
       </div>
       <div class="setting-row">
         <div>
-          <div class="setting-label" data-i18n-ar="أمر تلوين فقاعة الرسالة (./)" data-i18n-en="Bubble Color Command (./)">أمر تلوين فقاعة الرسالة (./)</div>
-          <div class="setting-desc" data-i18n-ar="اكتب ./ في أي محادثة لاختيار لون الفقاعة (يظهر اللون لجميع المستلمين)" data-i18n-en="Type ./ in any chat to pick a bubble color (visible to all recipients)">اكتب ./ في أي محادثة لاختيار لون الفقاعة (يظهر اللون لجميع المستلمين)</div>
+          <div class="setting-label" data-i18n-ar="تأثير الجسيمات الدائرة حول اللقب" data-i18n-en="Orbiting Particles Around Title">تأثير الجسيمات الدائرة حول اللقب</div>
+          <div class="setting-desc" data-i18n-ar="كرات متوهجة تدور حول اللقب في البروفايل" data-i18n-en="Glowing spheres orbiting the title on your profile">كرات متوهجة تدور حول اللقب في البروفايل</div>
         </div>
-        <button type="button" class="toggle" id="devBubbleCmdToggle" aria-label="أمر تلوين فقاعة الرسالة"></button>
+        <button type="button" class="toggle on" id="devParticlesToggle" aria-label="تأثير الجسيمات"></button>
       </div>
+
+      <!-- Section 2: Avatar Frames -->
+      <div class="dev-section-hdr" data-i18n-ar="2. إطار صورة البروفايل (مرئي للجميع)" data-i18n-en="2. Avatar Frame (Visible to Everyone)">2. إطار صورة البروفايل (مرئي للجميع)</div>
+      <div class="dev-grid-options" id="devFrameGrid"></div>
+
+      <!-- Section 3: Profile Open Animation -->
+      <div class="dev-section-hdr" data-i18n-ar="3. تأثير فتح صفحة البروفايل (مرئي للجميع)" data-i18n-en="3. Profile Open Animation (Visible to Everyone)">3. تأثير فتح صفحة البروفايل (مرئي للجميع)</div>
+      <div class="dev-grid-options" id="devProfileFxGrid"></div>
+
+      <!-- Section 4: Connected Devices Hold Gradient -->
+      <div class="dev-section-hdr" data-i18n-ar="4. تدرج الضغط المطوّل في الأجهزة المتصلة" data-i18n-en="4. Connected Devices Long-Press Gradient">4. تدرج الضغط المطوّل في الأجهزة المتصلة</div>
+      <div class="dev-grid-options" id="devHoldGradGrid"></div>
+
+      <!-- Section 5: Message Bubble ./ Command -->
+      <div class="dev-section-hdr" data-i18n-ar="5. أنماط وألوان فقاعات الرسائل (./)" data-i18n-en="5. Message Bubble Colors & Animations (./)">5. أنماط وألوان فقاعات الرسائل (./)</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-i18n-ar="أمر تلوين وتحريك الفقاعات (./)" data-i18n-en="Bubble Color & Animation Command (./)">أمر تلوين وتحريك الفقاعات (./)</div>
+          <div class="setting-desc" data-i18n-ar="16 لوناً + 10 تدرجات متحركة وتموّجات (تظهر لجميع المستلمين)" data-i18n-en="16 solid colors + 10 animated gradients & waves (visible to all recipients)">16 لوناً + 10 تدرجات متحركة وتموّجات (تظهر لجميع المستلمين)</div>
+        </div>
+        <button type="button" class="toggle" id="devBubbleCmdToggle" aria-label="أمر تلوين الفقاعة"></button>
+      </div>
+
+      <!-- Section 6: Local-Only View-Once Powers -->
+      <div class="dev-section-hdr" data-i18n-ar="6. صلاحيات صور «لمرة واحدة» (محلية للمطور فقط)" data-i18n-en="6. View-Once Powers (Developer Device Only)">6. صلاحيات صور «لمرة واحدة» (محلية للمطور فقط)</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-i18n-ar="فتح صور «لمرة واحدة» أكثر من مرة" data-i18n-en="Reopen View-Once Photos Repeatedly">فتح صور «لمرة واحدة» أكثر من مرة</div>
+          <div class="setting-desc" data-i18n-ar="يعمل على جهازك فقط دون تغيير سلوك المستخدمين العاديين" data-i18n-en="Applies to your device only; normal users remain unaffected">يعمل على جهازك فقط دون تغيير سلوك المستخدمين العاديين</div>
+        </div>
+        <button type="button" class="toggle" id="devVoReopenToggle" aria-label="إعادة فتح صور لمرة واحدة"></button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-i18n-ar="إظهار زر تحميل لصور «لمرة واحدة»" data-i18n-en="Show Download Button on View-Once Photos">إظهار زر تحميل لصور «لمرة واحدة»</div>
+          <div class="setting-desc" data-i18n-ar="يظهر زر تحميل إضافي لك فقط داخل عارض الصور" data-i18n-en="Shows an extra download button for you only inside the viewer">يظهر زر تحميل إضافي لك فقط داخل عارض الصور</div>
+        </div>
+        <button type="button" class="toggle" id="devVoDownloadToggle" aria-label="زر تحميل صور لمرة واحدة"></button>
+      </div>
+
+      <!-- Section 7: Extra Local-Only Tool (Ghost Read Mode) -->
+      <div class="dev-section-hdr" data-i18n-ar="7. أداة إضافية (محلية وغير مكتشفة)" data-i18n-en="7. Extra Tool (Local & Undetectable)">7. أداة إضافية (محلية وغير مكتشفة)</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-i18n-ar="وضع القراءة الخفي (Ghost Read)" data-i18n-en="Ghost Read Mode">وضع القراءة الخفي (Ghost Read)</div>
+          <div class="setting-desc" data-i18n-ar="اقرأ الرسائل دون إرسال علامتي القراءة الزرقاوين للمرسلين" data-i18n-en="Read messages without sending blue read receipts to senders">اقرأ الرسائل دون إرسال علامتي القراءة الزرقاوين للمرسلين</div>
+        </div>
+        <button type="button" class="toggle" id="devGhostReadToggle" aria-label="وضع القراءة الخفي"></button>
+      </div>
+
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <span style="font-size:11px;color:var(--text-2);" data-i18n-ar="إعدادات محلية بالكامل ولا تُزامَن" data-i18n-en="Fully local settings, never synced">إعدادات محلية بالكامل ولا تُزامَن</span>
-        <button type="button" class="btn secondary" id="devLockBtn" style="font-size:12px;padding:6px 12px;" data-i18n-ar="قفل القائمة" data-i18n-en="Lock Menu">قفل القائمة</button>
+        <button type="button" class="btn primary" id="devApplyCosmeticsBtn" style="font-size:12.5px;padding:8px 14px;" data-i18n-ar="حفظ ومزامنة التأثيرات" data-i18n-en="Save & Sync Effects">حفظ ومزامنة التأثيرات</button>
+        <button type="button" class="btn secondary" id="devLockBtn" style="font-size:12px;padding:8px 12px;" data-i18n-ar="قفل القائمة" data-i18n-en="Lock Menu">قفل القائمة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="peerProfileModal">
+  <div class="modal" style="max-width:400px;overflow:hidden;">
+    <div class="modal-header">
+      <div class="modal-title" id="peerProfileModalTitle" data-i18n-ar="الملف الشخصي" data-i18n-en="Profile">الملف الشخصي</div>
+      <button type="button" class="icon-btn" data-close-modal aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body" style="padding:14px 16px 18px;">
+      <div class="dev-profile-hero" id="peerProfileHero">
+        <div class="dev-profile-fx-layer" id="peerProfileFxLayer"></div>
+        <div id="peerProfileAvatarSlot" style="position:relative;z-index:2;"></div>
+        <div id="peerProfileNameRow" style="position:relative;z-index:2;margin-top:12px;font-size:19px;font-weight:800;color:var(--text);display:flex;align-items:center;justify-content:center;gap:4px;"></div>
+        <div id="peerProfileDevTitleSlot" style="position:relative;z-index:2;"></div>
+        <div id="peerProfileBio" style="position:relative;z-index:2;margin-top:8px;font-size:13px;color:var(--text-2);text-align:center;"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;justify-content:center;">
+        <button type="button" class="btn primary" id="peerProfileMsgBtn" style="flex:1;" data-i18n-ar="مراسلة" data-i18n-en="Message">مراسلة</button>
+        <button type="button" class="btn secondary" id="peerProfileNativeBtn" style="flex:1;" data-i18n-ar="التوثيق والتفاصيل" data-i18n-en="Security & Details">التوثيق والتفاصيل</button>
       </div>
     </div>
   </div>
@@ -2359,7 +2656,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
           return {
             ...c,
             messages: mergedMsgs,
-            pinned: p.pinned !== undefined ? p.pinned : !!c.pinned,
+            pinned: (window._getSavedPinPref && window._getSavedPinPref(c.id) !== null) ? window._getSavedPinPref(c.id) : (p.pinned !== undefined ? p.pinned : !!c.pinned),
             muted: !!p.muted,
             archived: !!p.archived
           };
@@ -2566,7 +2863,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
           isGroup: convId.startsWith('g-'),
           isRoom: convId === 'nearby',
           messages: [],
-          pinned: convId === 'nearby',
+          pinned: (window._getSavedPinPref && window._getSavedPinPref(convId) !== null) ? window._getSavedPinPref(convId) : (convId === 'nearby'),
           archived: false,
           muted: false,
           unread: 0
@@ -2662,7 +2959,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
                 isGroup: !!p.isGroup,
                 isRoom: !!p.isRoom,
                 messages: [],
-                pinned: p.id === 'nearby',
+                pinned: (window._getSavedPinPref && window._getSavedPinPref(p.id) !== null) ? window._getSavedPinPref(p.id) : (p.id === 'nearby'),
                 archived: false,
                 muted: false,
                 unread: 0
@@ -3130,26 +3427,26 @@ function renderConversations() {
     const last = lastMessage(c);
     const isActive = c.id === state.activeConversationId;
     const preview = last
-      ? (last.senderId === 'me' ? 'أنت: ' : '') + ((last.isTiny || /^\u2063TINY:/.test(last.text || '')) ? '⤓ ' : '') + previewText(last)
-      : 'لا توجد رسائل بعد';
+      ? (last.senderId === 'me' ? (window._t ? window._t('أنت: ', 'You: ') : 'أنت: ') : '') + ((last.isTiny || /^\u2063TINY:/.test(last.text || '')) ? '⤓ ' : '') + previewText(last)
+      : (window._t ? window._t('لا توجد رسائل بعد', 'No messages yet') : 'لا توجد رسائل بعد');
     const showBadge = c.unread > 0 && !c.muted;
     const time = last ? formatConvTime(last.ts) : '';
-    const isCommunity = (c.id === 'nearby' || c.isRoom); const finalDisplayName = isCommunity ? '\u0627\u0644\u0645\u062C\u062A\u0645\u0639' : convDisplayName; const [c1, c2] = isCommunity ? ['#0ea5e9', '#6366f1'] : getAvatarGradient(finalDisplayName);
+    const isCommunity = (c.id === 'nearby' || c.isRoom); const finalDisplayName = isCommunity ? (window._t ? window._t('\u0627\u0644\u0645\u062C\u062A\u0645\u0639', 'Community') : '\u0627\u0644\u0645\u062C\u062A\u0645\u0639') : convDisplayName; const peerFx = (!isCommunity && !c.isGroup && window._getPeerCosmetics) ? window._getPeerCosmetics(contact) : null; const frameCls = (peerFx && peerFx.frame && peerFx.frame !== 'none') ? ('frame-' + peerFx.frame) : 'frame-none'; const badgeHtml = (peerFx && peerFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(peerFx, false) : ''; const [c1, c2] = isCommunity ? ['#0ea5e9', '#6366f1'] : getAvatarGradient(finalDisplayName);
     const avatarStyle = isCommunity ? 'background:linear-gradient(135deg, #0ea5e9, #6366f1);' : (contact.avatar ? 'background:#eee;' : `background:linear-gradient(135deg,${c1},${c2});`);
-  let previewHtml = escapeHtml(preview); if (last && (last.isTiny || /^\u2063TINY/.test(last.text || ''))) { const sc = clampTinyScale(state.settings?.tinyScale ?? 80); const tk = Math.max(0.0005, tinyScaleToPx(sc) / TINY_REF_PX); const mePrefix = last.senderId === 'me' ? 'أنت: ' : ''; previewHtml = `${mePrefix}<span class="tiny-text" data-tiny-scale="${sc}" data-tiny-k="${tk}"><span class="tiny-inner" style="transform:scale(${tk});">${escapeHtml(previewText(last))}</span></span>`; }
+  let previewHtml = escapeHtml(preview); if (last && (last.isTiny || /^\u2063TINY/.test(last.text || ''))) { const sc = clampTinyScale(state.settings?.tinyScale ?? 80); const tk = Math.max(0.0005, tinyScaleToPx(sc) / TINY_REF_PX); const mePrefix = last.senderId === 'me' ? (window._t ? window._t('أنت: ', 'You: ') : 'أنت: ') : ''; previewHtml = `${mePrefix}<span class="tiny-text" data-tiny-scale="${sc}" data-tiny-k="${tk}"><span class="tiny-inner" style="transform:scale(${tk});">${escapeHtml(previewText(last))}</span></span>`; }
                                                                                                             return `
       <div class="conv-item ${isActive ? 'active' : ''}" data-conv-id="${c.id}">
         <div class="avatar-wrap">
-          <div class="avatar" style="${avatarStyle}">
+          <div class="avatar-frame-wrap ${frameCls}"><div class="avatar" style="${avatarStyle}">
             ${isCommunity ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' : (contact.avatar ? `<img src="${contact.avatar}" alt=""/>` : escapeHtml(getInitial(finalDisplayName)))}
-          </div>
+          </div></div>
           ${contact.online ? '<div class="online-dot"></div>' : ''}
         </div>
         <div class="conv-body">
           <div class="conv-top">
             <div class="conv-name">
               ${c.pinned ? '<svg class="pin-icon"><use href="#i-pin"/></svg>' : ''}
-              ${escapeHtml(finalDisplayName)}
+              ${escapeHtml(finalDisplayName)}${badgeHtml}
             </div>
             <div class="conv-time" dir="ltr">${escapeHtml(time)}</div>
           </div>
@@ -3194,7 +3491,10 @@ function renderChat() {
   empty.hidden = true;
   active.hidden = false;
   const contact = getContact(conv.contactId);
-  const displayTitle = (conv.id === 'nearby' || conv.isRoom) ? '\u0627\u0644\u0645\u062C\u062A\u0645\u0639' : (conv.title || contact.name);
+  const isComm = (conv.id === 'nearby' || conv.isRoom);
+  const displayTitle = isComm ? (window._t ? window._t('\u0627\u0644\u0645\u062C\u062A\u0645\u0639', 'Community') : '\u0627\u0644\u0645\u062C\u062A\u0645\u0639') : (conv.title || contact.name);
+  const chatPeerFx = (!isComm && !conv.isGroup && window._getPeerCosmetics) ? window._getPeerCosmetics(contact) : null;
+  const chatFrameCls = (chatPeerFx && chatPeerFx.frame && chatPeerFx.frame !== 'none') ? ('frame-' + chatPeerFx.frame) : 'frame-none';
   const avatarEl = $('#chatAvatar');
   if (contact.avatar) {
     avatarEl.outerHTML = `<div class="avatar" id="chatAvatar" style="cursor:pointer;"><img src="${contact.avatar}" alt=""/></div>`;
@@ -3202,20 +3502,29 @@ function renderChat() {
     const [c1, c2] = (conv.id === 'nearby' || conv.isRoom) ? ['#0ea5e9', '#6366f1'] : getAvatarGradient(displayTitle);
     avatarEl.outerHTML = `<div class="avatar" id="chatAvatar" style="cursor:pointer;background:linear-gradient(135deg,${c1},${c2});">${(conv.id === 'nearby' || conv.isRoom) ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' : escapeHtml(getInitial(displayTitle))}</div>`;
   }
-  $('#chatName').textContent = displayTitle;
+  const chatNameEl = $('#chatName');
+  if (chatNameEl) {
+    const goldBadge = (chatPeerFx && chatPeerFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(chatPeerFx, true) : '';
+    chatNameEl.innerHTML = escapeHtml(displayTitle) + goldBadge;
+  }
+  const chatAv = $('#chatAvatar');
+  if (chatAv && chatAv.parentElement) {
+    chatAv.classList.remove('frame-none','frame-neon_blue','frame-royal_gold','frame-aurora','frame-crimson_pulse','frame-cyber_rgb','frame-emerald_ring','frame-plasma_violet');
+    if (chatFrameCls !== 'frame-none') { chatAv.style.boxShadow = '0 0 0 2.5px var(--accent)'; chatAv.classList.add('avatar-frame-wrap', chatFrameCls); }
+  }
   const statusEl = $('#chatStatus');
   const isTypingNow = uiState.typingConvs && uiState.typingConvs.has(conv.id);
   if (isTypingNow) {
-    statusEl.textContent = 'يكتب الآن...';
+    statusEl.textContent = window._t ? window._t('يكتب الآن...', 'Typing...') : 'يكتب الآن...';
     statusEl.className = 'chat-header-status online';
   } else if (conv.id === 'nearby' || conv.isRoom) {
-    statusEl.textContent = contact.status || 'البث العام للأجهزة المجاورة';
+    statusEl.textContent = (window._isEn && window._isEn()) ? 'Public broadcast to nearby devices' : (contact.status || 'البث العام للأجهزة المجاورة');
     statusEl.className = 'chat-header-status online';
   } else if (conv.isGroup) {
     statusEl.textContent = contact.status || 'مجموعة مشفرة';
     statusEl.className = 'chat-header-status' + (contact.online ? ' online' : '');
   } else {
-    statusEl.textContent = contact.online ? (contact.status || 'متصل في المدى الآن') : (contact.status || 'خارج المدى المباشر');
+    statusEl.textContent = contact.online ? (contact.status || (window._t ? window._t('متصل في المدى الآن', 'Online in range') : 'متصل في المدى الآن')) : (contact.status || (window._t ? window._t('خارج المدى المباشر', 'Out of direct range') : 'خارج المدى المباشر'));
     statusEl.className = 'chat-header-status' + (contact.online ? ' online' : '');
   }
   renderMessages();
@@ -3285,7 +3594,10 @@ function messageHtml(m, conv, searchQ) {
 
   // Show sender name header in group chats and public rooms for received messages
   if (!isSent && (conv.isGroup || conv.isRoom || conv.id === 'nearby') && m.senderName) {
-    bodyContent += `<div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:3px;cursor:pointer;" data-sender-profile="${escapeHtml(m.senderId)}">${escapeHtml(m.senderName)}</div>`;
+    const senderPeer = getContact(m.senderId);
+    const sFx = m.senderCosmetics || (window._getPeerCosmetics ? window._getPeerCosmetics(senderPeer) : null);
+    const sBadge = (sFx && sFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(sFx, false) : '';
+    bodyContent += `<div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:3px;cursor:pointer;display:inline-flex;align-items:center;" data-sender-profile="${escapeHtml(m.senderId)}">${escapeHtml(m.senderName)}${sBadge}</div>`;
   }
 
   // Reply preview — compact, inline
@@ -3376,9 +3688,10 @@ function messageHtml(m, conv, searchQ) {
     bodyContent += `<span class="tiny-text" data-tiny-scale="${scale}" data-tiny-k="${k}"><span class="tiny-inner" style="transform:scale(${k});">${highlightText(rawTinyText, searchQ)}</span></span>`;
   } else {
     let displayText = m.text || '';
-    const bgMatch = String(displayText).match(/^\u2063BG:(#[0-9A-Fa-f]{6})\u2063([\s\S]*)$/);
+    displayText = String(displayText).replace(/\u2063FX:[^\u2063]{1,220}\u2063/g, '');
+    const bgMatch = displayText.match(/^\u2063BG:(#[0-9A-Fa-f]{6}|FX:[a-z0-9_]{2,24})\u2063([\s\S]*)$/);
     if (bgMatch) {
-      if (!m.bubbleColor) m.bubbleColor = bgMatch[1].toUpperCase();
+      if (!m.bubbleColor) m.bubbleColor = bgMatch[1].startsWith('#') ? bgMatch[1].toUpperCase() : bgMatch[1];
       displayText = bgMatch[2];
     }
     bodyContent += highlightText(displayText, searchQ);
@@ -3402,19 +3715,26 @@ function messageHtml(m, conv, searchQ) {
     ? `<div class="msg-transfer-progress" style="width:100%;margin:4px 0 2px;"><div style="background:rgba(0,0,0,0.12);height:4px;border-radius:2px;overflow:hidden;"><div data-progress-bar="${progKey}" style="width:${m.transferProgress}%;background:var(--accent);height:100%;transition:width 0.2s;"></div></div><div style="font-size:10px;color:var(--text-2);margin-top:2px;" data-progress-val="${progKey}">${m.transferProgress}%</div></div>`
     : '';
 
-  let resolvedBubbleColor = (typeof m.bubbleColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(m.bubbleColor)) ? m.bubbleColor.toUpperCase() : null;
+  const rawBubbleToken = (typeof m.bubbleColor === 'string') ? m.bubbleColor.trim() : '';
+  const isHexBubble = /^#[0-9A-Fa-f]{6}$/.test(rawBubbleToken);
+  const isFxBubble = /^FX:[a-z0-9_]{2,24}$/.test(rawBubbleToken);
   let bubbleInlineStyle = '';
-  if (resolvedBubbleColor && !emojiOnly && m.type !== 'image') {
-    const r = parseInt(resolvedBubbleColor.slice(1, 3), 16);
-    const g = parseInt(resolvedBubbleColor.slice(3, 5), 16);
-    const b = parseInt(resolvedBubbleColor.slice(5, 7), 16);
+  let bubbleFxClass = '';
+  if (isHexBubble && !emojiOnly && m.type !== 'image') {
+    const hex = rawBubbleToken.toUpperCase();
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
     const yiq = (r * 299 + g * 587 + b * 114) / 1000;
     const fg = yiq >= 158 ? '#111827' : '#FFFFFF';
-    bubbleInlineStyle = ` style="background:${resolvedBubbleColor};color:${fg};"`;
+    bubbleInlineStyle = ` style="background:${hex};color:${fg};"`;
+    bubbleFxClass = ' dev-colored';
+  } else if (isFxBubble && !emojiOnly && m.type !== 'image') {
+    bubbleFxClass = ' dev-colored dev-fx-' + rawBubbleToken.slice(3);
   }
   return `
     <div class="${classes.join(' ')}" data-msg-id="${m.id}" data-sender-id="${m.senderId}">
-      <div class="msg-bubble ${emojiOnly ? 'emoji-only' : ''}${m.type === 'image' && !m.viewOnce ? ' image-bubble' : ''}${resolvedBubbleColor ? ' dev-colored' : ''}"${bubbleInlineStyle}>${bodyContent}</div>
+      <div class="msg-bubble ${emojiOnly ? 'emoji-only' : ''}${m.type === 'image' && !m.viewOnce ? ' image-bubble' : ''}${bubbleFxClass}"${bubbleInlineStyle}>${bodyContent}</div>
       ${progressHtml}
       ${reactionsHtml}
       <div class="msg-meta">
@@ -3577,8 +3897,10 @@ function sendMessage() {
     } else if (attachment && attachment.type === 'voice') {
       window.KnitNative.sendAttachment(conv.id, attachment.type, attachment.data || '', attachment.name || 'رسالة صوتية', attachment.size || 0, attachment.duration || 0, false, replyTo || '');
     } else {
-      const activeBubbleColor = (!isTiny && window._devPendingBubbleColor && /^#[0-9A-Fa-f]{6}$/.test(window._devPendingBubbleColor)) ? window._devPendingBubbleColor.toUpperCase() : null;
-      const wireText = activeBubbleColor ? ('\u2063BG:' + activeBubbleColor + '\u2063' + text) : text;
+      const rawPending = (!isTiny && window._devPendingBubbleColor) ? String(window._devPendingBubbleColor).trim() : '';
+      const activeBubbleColor = (/^#[0-9A-Fa-f]{6}$/.test(rawPending) ? rawPending.toUpperCase() : (/^FX:[a-z0-9_]{2,24}$/.test(rawPending) ? rawPending : null));
+      const fxPrefix = (window._encodeMyDevCosmeticsTag ? window._encodeMyDevCosmeticsTag() : '');
+      const wireText = fxPrefix + (activeBubbleColor ? ('\u2063BG:' + activeBubbleColor + '\u2063' + text) : text);
       window.KnitNative.sendTextMessage(conv.id, wireText, replyTo || '', isTiny, state.settings.tinyScale || 80);
       if (activeBubbleColor && typeof window._clearDevBubbleColor === 'function') window._clearDevBubbleColor();
     }
@@ -4105,9 +4427,9 @@ function renderWallpaperGrid() {
   const mode = getActiveThemeMode();
   const mp = getModePref(mode);
   const titleEl = $('#wallpaperModeTitle');
-  if (titleEl) titleEl.textContent = mode === 'dark' ? 'خلفية الوضع الليلي' : 'خلفية الوضع العادي';
+  if (titleEl) titleEl.textContent = mode === 'dark' ? (window._t ? window._t('خلفية الوضع الليلي', 'Dark Mode Wallpaper') : 'خلفية الوضع الليلي') : (window._t ? window._t('خلفية الوضع العادي', 'Light Mode Wallpaper') : 'خلفية الوضع العادي');
   const plainColor = mode === 'dark' ? '#000000' : '#ffffff';
-  const plainLabel = mode === 'dark' ? 'أسود بسيط' : 'أبيض بسيط';
+  const plainLabel = mode === 'dark' ? (window._t ? window._t('أسود بسيط', 'Simple Black') : 'أسود بسيط') : (window._t ? window._t('أبيض بسيط', 'Simple White') : 'أبيض بسيط');
   const customStyle = mp.customWallpaper
     ? `background-image:url('${mp.customWallpaper}');`
     : 'background:var(--surface-2);color:var(--text-2);';
@@ -4121,7 +4443,7 @@ function renderWallpaperGrid() {
     `</button>` +
     `<button type="button" class="wallpaper-card ${mp.wallpaper === 'custom' ? 'active' : ''}" data-wallpaper="custom">` +
       `<div class="wallpaper-swatch" style="${customStyle}">${customInner}</div>` +
-      `<span class="wallpaper-card-label">${mp.customWallpaper ? 'تغيير من المعرض' : 'صورة من المعرض'}</span>` +
+      `<span class="wallpaper-card-label">${mp.customWallpaper ? (window._t ? window._t('تغيير من المعرض', 'Change from Gallery') : 'تغيير من المعرض') : (window._t ? window._t('صورة من المعرض', 'Photo from Gallery') : 'صورة من المعرض')}</span>` +
     `</button>`;
 }
 
@@ -4193,18 +4515,24 @@ function renderNearbyPeersBar() {
   }
   bar.hidden = false;
   const onlineCount = peers.filter(p => p.online).length;
-  if (badge) badge.textContent = onlineCount > 0 ? `${onlineCount} متصل الآن` : `${peers.length} معروف`;
+  if (badge) badge.textContent = onlineCount > 0 ? (window._t ? window._t(`${onlineCount} متصل الآن`, `${onlineCount} online now`) : `${onlineCount} متصل الآن`) : (window._t ? window._t(`${peers.length} معروف`, `${peers.length} known`) : `${peers.length} معروف`);
   chips.innerHTML = peers.map(p => {
     const [c1, c2] = getAvatarGradient(p.name);
     const avatarHtml = p.avatar
       ? `<img src="${p.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;"/>`
       : escapeHtml(getInitial(p.name));
+    const pFx = window._getPeerCosmetics ? window._getPeerCosmetics(p) : null;
+    const pFrame = (pFx && pFx.frame && pFx.frame !== 'none') ? ('frame-' + pFx.frame) : 'frame-none';
+    const pBadge = (pFx && pFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(pFx, false) : '';
+    const pHold = (pFx && pFx.holdGradient) ? pFx.holdGradient : 'gold_blue';
     return `
-      <button type="button" class="nearby-peer-chip" data-peer-id="${escapeHtml(p.id)}" style="display:flex; align-items:center; gap:6px; padding:4px 10px 4px 6px; border-radius:999px; background:var(--surface-2); border:1px solid ${p.online ? 'rgba(48,209,88,0.45)' : 'var(--border)'}; flex-shrink:0; cursor:pointer;">
-        <span style="position:relative; width:24px; height:24px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; background:linear-gradient(135deg,${c1},${c2});">
-          ${avatarHtml}
+      <button type="button" class="nearby-peer-chip" data-peer-id="${escapeHtml(p.id)}" data-hold-grad="${escapeHtml(pHold)}" style="display:flex; align-items:center; gap:6px; padding:4px 10px 4px 6px; border-radius:999px; background:var(--surface-2); border:1px solid ${p.online ? 'rgba(48,209,88,0.45)' : 'var(--border)'}; flex-shrink:0; cursor:pointer;">
+        <span class="avatar-frame-wrap ${pFrame}" style="padding:${pFrame !== 'frame-none' ? '2px' : '0'};">
+          <span style="position:relative; width:24px; height:24px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; background:linear-gradient(135deg,${c1},${c2});">
+            ${avatarHtml}
+          </span>
         </span>
-        <span style="font-size:12px; font-weight:600; color:var(--text); max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.name)}</span>
+        <span style="font-size:12px; font-weight:600; color:var(--text); max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-flex; align-items:center;">${escapeHtml(p.name)}${pBadge}</span>
         ${p.online ? '<span style="width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;"></span>' : ''}
       </button>`;
   }).join('');
@@ -4605,7 +4933,9 @@ function initMessageGestures() {
     if (senderProf) {
       e.stopPropagation();
       const peerId = senderProf.dataset.senderProfile;
-      if (peerId && peerId !== 'me' && window.KnitNative && window.KnitNative.navigateToNativeScreen) {
+      if (peerId && peerId !== 'me' && typeof window.openPeerProfileModal === 'function') {
+        window.openPeerProfileModal(peerId);
+      } else if (peerId && peerId !== 'me' && window.KnitNative && window.KnitNative.navigateToNativeScreen) {
         window.KnitNative.navigateToNativeScreen('profileDetails', peerId);
       }
       return;
@@ -4854,12 +5184,18 @@ function updateUserUI() {
   } else {
     myAvatar.outerHTML = `<div class="avatar" id="myAvatar" style="background:linear-gradient(135deg,${c1},${c2});">${escapeHtml(getInitial(user.name))}</div>`;
   }
+  const myFx = window._getMyDevCosmetics ? window._getMyDevCosmetics() : (user.cosmetics || null);
   const myNameEl = $('#myName');
   if (myNameEl) {
-    const showBadge = localStorage.getItem('knit_dev_unlocked') === '1' && localStorage.getItem('knit_dev_verified') === '1';
-    myNameEl.innerHTML = escapeHtml(user.name) + (showBadge
-      ? '<span class="verified-badge" title="موثّق"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1D9BF0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg></span>'
-      : '');
+    const myBadgeHtml = (myFx && myFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(myFx, false) : '';
+    myNameEl.innerHTML = escapeHtml(user.name) + myBadgeHtml;
+  }
+  const myAvEl = $('#myAvatar');
+  if (myAvEl) {
+    myAvEl.classList.remove('avatar-frame-wrap','frame-none','frame-neon_blue','frame-royal_gold','frame-aurora','frame-crimson_pulse','frame-cyber_rgb','frame-emerald_ring','frame-plasma_violet');
+    if (myFx && myFx.frame && myFx.frame !== 'none') {
+      myAvEl.classList.add('avatar-frame-wrap', 'frame-' + myFx.frame);
+    }
   }
   if (user.bio) $('#myStatus').textContent = user.bio;
   const pa = $('#profileAvatar');
@@ -5542,6 +5878,8 @@ window.closeImageViewer = function(fromBackground) {
     }
     const saveBtn = $('#imageViewerSave'); if (saveBtn) saveBtn.style.display = '';
     const replyBtn = $('#imageViewerReply'); if (replyBtn) replyBtn.style.display = '';
+    const devDlBtn = $('#imageViewerDevDownload'); if (devDlBtn) devDlBtn.hidden = true;
+    window._activeViewOnceDataUri = null;
     const voId = window._activeViewOnceId;
     if (voId) {
       window._activeViewOnceId = null;
@@ -5555,9 +5893,15 @@ window.closeImageViewer = function(fromBackground) {
   window.KnitBridge = window.KnitBridge || {};
   window.KnitBridge.onViewOnceImageReady = function(msgId, dataUri) {
     window._activeViewOnceId = msgId;
+    window._activeViewOnceDataUri = dataUri;
     window._viewerMsgId = null;
     const saveBtn = $('#imageViewerSave'); if (saveBtn) saveBtn.style.display = 'none';
     const replyBtn = $('#imageViewerReply'); if (replyBtn) replyBtn.style.display = 'none';
+    const devDlBtn = $('#imageViewerDevDownload');
+    if (devDlBtn) {
+      const canDevDl = localStorage.getItem('knit_dev_unlocked') === '1' && localStorage.getItem('knit_dev_vo_download') === '1';
+      devDlBtn.hidden = !canDevDl;
+    }
     const img = $('#imageViewerImg');
     if (img) { img.src = dataUri; }
     $('#imageViewer')?.classList.add('active');
@@ -5634,9 +5978,13 @@ function showConvContextMenu(convId, x, y) {
   const conv = getConversation(convId);
   if (!conv) return;
   const items = [
-    { label: conv.pinned ? 'إزالة التثبيت' : 'تثبيت المحادثة', icon: '#i-pin', action: 'pin',
-      onClick: () => { conv.pinned = !conv.pinned; save(); renderAll();
-        showToast(conv.pinned ? 'تم تثبيت المحادثة' : 'تم إلغاء التثبيت', 'success'); } },
+    { label: conv.pinned ? (window._t ? window._t('إزالة التثبيت', 'Unpin chat') : 'إزالة التثبيت') : (window._t ? window._t('تثبيت المحادثة', 'Pin chat') : 'تثبيت المحادثة'), icon: '#i-pin', action: 'pin',
+      onClick: () => {
+        conv.pinned = !conv.pinned;
+        if (window._setSavedPinPref) window._setSavedPinPref(conv.id, conv.pinned);
+        save(); renderAll();
+        showToast(conv.pinned ? (window._t ? window._t('تم تثبيت المحادثة', 'Chat pinned') : 'تم تثبيت المحادثة') : (window._t ? window._t('تم إلغاء التثبيت', 'Chat unpinned') : 'تم إلغاء التثبيت'), 'success');
+      } },
     { label: conv.muted ? 'إلغاء الكتم' : 'كتم الإشعارات', icon: '#i-bell-off', action: 'mute',
       onClick: () => { conv.muted = !conv.muted; save(); renderAll();
         showToast(conv.muted ? 'تم كتم الإشعارات' : 'تم إلغاء الكتم', 'success'); } },
@@ -5827,7 +6175,7 @@ document.addEventListener('DOMContentLoaded', () => {
       el.textContent = isEn ? el.dataset.i18nEn : el.dataset.i18nAr;
     });
     const map = isEn ? EN_MAP : AR_MAP;
-    document.querySelectorAll('#settingsModal .setting-label, #settingsModal .setting-desc, #settingsModal .setting-title, #settingsModal .modal-title, #settingsModal .theme-mode-tab, #settingsModal button, #settingsModal div[style*="font-weight:700"], #imageViewerSave span, #imageViewerReply span').forEach(el => {
+    document.querySelectorAll('#settingsModal h2, #settingsModal .setting-label, #settingsModal .setting-desc, #settingsModal .setting-title, #settingsModal .modal-title, #settingsModal .theme-mode-tab, #settingsModal button, #settingsModal div[style*="font-weight:700"], #imageViewerSave span, #imageViewerReply span').forEach(el => {
       const t = (el.textContent || '').trim();
       if (map[t]) el.textContent = map[t];
     });
@@ -5886,102 +6234,339 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 /* ============================================================
-   HIDDEN DEVELOPER MODE (5-TAP DARK MODE + SECRET CODE + ./ COLOR)
+   V3 UNIFIED DEVELOPER COSMETICS, PIN PERSISTENCE & FULL AR/EN I18N
    ============================================================ */
-(function initHiddenDevMode() {
+(function initV3Extensions() {
   const DEV_SECRET_NORMALIZED = '925260974141062876057060151173';
   const K_UNLOCKED = 'knit_dev_unlocked';
-  const K_VERIFIED = 'knit_dev_verified';
   const K_BUBBLE_CMD = 'knit_dev_bubble_cmd';
+  const K_COSMETICS = 'knit_dev_cosmetics_v3';
+  const K_VO_REOPEN = 'knit_dev_vo_reopen';
+  const K_VO_DOWNLOAD = 'knit_dev_vo_download';
+  const K_GHOST_READ = 'knit_dev_ghost_read';
+  const K_PIN_PREFS = 'knit_conv_pin_prefs_v1';
 
-  const DEV_PALETTE = [
-    { hex: '#E11D48', ar: 'أحمر قرمزي', en: 'Crimson Red' },
-    { hex: '#EA580C', ar: 'برتقالي ناري', en: 'Sunset Orange' },
-    { hex: '#D97706', ar: 'كهرماني ذهبي', en: 'Amber Gold' },
-    { hex: '#16A34A', ar: 'أخضر زمردي', en: 'Emerald Green' },
-    { hex: '#0D9488', ar: 'فيروزي نعناعي', en: 'Mint Teal' },
-    { hex: '#0284C7', ar: 'أزرق سماوي', en: 'Sky Blue' },
-    { hex: '#2563EB', ar: 'أزرق ملكي', en: 'Royal Blue' },
-    { hex: '#4F46E5', ar: 'نيلي عميق', en: 'Deep Indigo' },
-    { hex: '#7C3AED', ar: 'بنفسجي كهربائي', en: 'Electric Purple' },
-    { hex: '#C026D3', ar: 'أرجواني مشرق', en: 'Vivid Fuchsia' },
-    { hex: '#DB2777', ar: 'وردي فاقع', en: 'Hot Rose' },
-    { hex: '#F97316', ar: 'مرجاني دافئ', en: 'Warm Coral' },
-    { hex: '#1E293B', ar: 'رمادي فحمي', en: 'Slate Charcoal' },
-    { hex: '#1E3A8A', ar: 'كحلي ليلي', en: 'Midnight Navy' },
-    { hex: '#166534', ar: 'أخضر غابات', en: 'Forest Pine' },
-    { hex: '#9A3412', ar: 'طيني دافئ', en: 'Terracotta' },
+  window._isEn = () => document.documentElement.lang === 'en';
+  window._t = (ar, en) => (window._isEn() ? en : ar);
+
+  // --- Item 8: Persistent Pin Preferences (Local + Native SharedPreferences) ---
+  function loadPinMap() {
+    try { return JSON.parse(localStorage.getItem(K_PIN_PREFS) || '{}') || {}; } catch (_) { return {}; }
+  }
+  window._getSavedPinPref = function(convId) {
+    const map = loadPinMap();
+    return Object.prototype.hasOwnProperty.call(map, convId) ? !!map[convId] : null;
+  };
+  window._setSavedPinPref = function(convId, pinned) {
+    const map = loadPinMap();
+    map[convId] = !!pinned;
+    try { localStorage.setItem(K_PIN_PREFS, JSON.stringify(map)); } catch (_) {}
+    if (window.KnitNative && window.KnitNative.setConversationPinned) {
+      window.KnitNative.setConversationPinned(convId, !!pinned);
+    }
+  };
+
+  // --- Items 1-4: Wire-Compatible Cosmetics Helpers ---
+  const DEFAULT_COSMETICS = {
+    badge: false,
+    glowPrimary: '#1D9BF0',
+    glowSecondary: '#F59E0B',
+    glowSpeed: 2,
+    title: 'Developer',
+    particles: true,
+    frame: 'none',
+    profileEffect: 'none',
+    holdGradient: 'gold_blue',
+  };
+
+  const FRAME_OPTIONS = [
+    { id: 'none', ar: 'بدون إطار', en: 'No Frame', swatch: 'transparent' },
+    { id: 'neon_blue', ar: 'نيون أزرق', en: 'Neon Blue', swatch: 'linear-gradient(135deg,#00E5FF,#2563EB)' },
+    { id: 'royal_gold', ar: 'ذهبي ملكي', en: 'Royal Gold', swatch: 'linear-gradient(135deg,#FDE047,#D97706)' },
+    { id: 'aurora', ar: 'شفق قطبي', en: 'Aurora', swatch: 'linear-gradient(135deg,#34D399,#8B5CF6,#EC4899)' },
+    { id: 'crimson_pulse', ar: 'نبض قرمزي', en: 'Crimson Pulse', swatch: 'linear-gradient(135deg,#F43F5E,#BE123C)' },
+    { id: 'cyber_rgb', ar: 'طيف RGB', en: 'Cyber RGB', swatch: 'linear-gradient(135deg,#EF4444,#10B981,#3B82F6,#A855F7)' },
+    { id: 'emerald_ring', ar: 'زمردي متوهج', en: 'Emerald Ring', swatch: 'linear-gradient(135deg,#6EE7B7,#059669)' },
+    { id: 'plasma_violet', ar: 'بلازما بنفسجية', en: 'Plasma Violet', swatch: 'linear-gradient(135deg,#C084FC,#4F46E5)' },
+  ];
+
+  const PROFILE_FX_OPTIONS = [
+    { id: 'none', ar: 'بدون تأثير', en: 'None' },
+    { id: 'gold_burst', ar: 'انفجار ذهبي', en: 'Gold Burst' },
+    { id: 'aurora_wave', ar: 'موجة شفق قطبي', en: 'Aurora Wave' },
+    { id: 'star_orbit', ar: 'نجوم متلألئة', en: 'Star Sparkle' },
+    { id: 'neon_rings', ar: 'حلقات نيون', en: 'Neon Rings' },
+    { id: 'prism_shimmer', ar: 'وميض منشوري', en: 'Prism Shimmer' },
+  ];
+
+  const HOLD_GRAD_OPTIONS = [
+    { id: 'gold_blue', ar: 'أزرق ← ذهبي', en: 'Blue → Gold', swatch: 'linear-gradient(120deg,#1D9BF0,#F59E0B)' },
+    { id: 'aurora_mix', ar: 'شفق قطبي', en: 'Aurora Mix', swatch: 'linear-gradient(120deg,#10B981,#8B5CF6,#EC4899)' },
+    { id: 'fire_sunset', ar: 'غروب ناري', en: 'Fire Sunset', swatch: 'linear-gradient(120deg,#EA580C,#E11D48,#F59E0B)' },
+    { id: 'cyber_rgb', ar: 'طيف RGB', en: 'Cyber RGB', swatch: 'linear-gradient(120deg,#EF4444,#10B981,#3B82F6,#A855F7)' },
+    { id: 'emerald_cyan', ar: 'زمردي ← سماوي', en: 'Emerald → Cyan', swatch: 'linear-gradient(120deg,#059669,#0284C7)' },
+  ];
+
+  const SOLID_PALETTE = [
+    { token: '#E11D48', ar: 'أحمر قرمزي', en: 'Crimson Red', bg: '#E11D48' },
+    { token: '#EA580C', ar: 'برتقالي ناري', en: 'Sunset Orange', bg: '#EA580C' },
+    { token: '#D97706', ar: 'كهرماني ذهبي', en: 'Amber Gold', bg: '#D97706' },
+    { token: '#16A34A', ar: 'أخضر زمردي', en: 'Emerald Green', bg: '#16A34A' },
+    { token: '#0D9488', ar: 'فيروزي نعناعي', en: 'Mint Teal', bg: '#0D9488' },
+    { token: '#0284C7', ar: 'أزرق سماوي', en: 'Sky Blue', bg: '#0284C7' },
+    { token: '#2563EB', ar: 'أزرق ملكي', en: 'Royal Blue', bg: '#2563EB' },
+    { token: '#4F46E5', ar: 'نيلي عميق', en: 'Deep Indigo', bg: '#4F46E5' },
+    { token: '#7C3AED', ar: 'بنفسجي كهربائي', en: 'Electric Purple', bg: '#7C3AED' },
+    { token: '#C026D3', ar: 'أرجواني مشرق', en: 'Vivid Fuchsia', bg: '#C026D3' },
+    { token: '#DB2777', ar: 'وردي فاقع', en: 'Hot Rose', bg: '#DB2777' },
+    { token: '#F97316', ar: 'مرجاني دافئ', en: 'Warm Coral', bg: '#F97316' },
+    { token: '#1E293B', ar: 'رمادي فحمي', en: 'Slate Charcoal', bg: '#1E293B' },
+    { token: '#1E3A8A', ar: 'كحلي ليلي', en: 'Midnight Navy', bg: '#1E3A8A' },
+    { token: '#166534', ar: 'أخضر غابات', en: 'Forest Pine', bg: '#166534' },
+    { token: '#9A3412', ar: 'طيني دافئ', en: 'Terracotta', bg: '#9A3412' },
+  ];
+
+  const ANIMATED_PALETTE = [
+    { token: 'FX:grad_sunset', ar: 'تدرج غروب متحرك', en: 'Animated Sunset', bg: 'linear-gradient(125deg,#F97316,#E11D48,#9333EA)' },
+    { token: 'FX:grad_ocean', ar: 'تدرج محيط متحرك', en: 'Animated Ocean', bg: 'linear-gradient(125deg,#0284C7,#0D9488,#2563EB)' },
+    { token: 'FX:grad_aurora', ar: 'شفق قطبي متحرك', en: 'Animated Aurora', bg: 'linear-gradient(125deg,#10B981,#6366F1,#EC4899)' },
+    { token: 'FX:grad_gold', ar: 'ذهبي ملكي متوهج', en: 'Royal Gold Shimmer', bg: 'linear-gradient(125deg,#B45309,#F59E0B,#FDE047)' },
+    { token: 'FX:grad_cyber', ar: 'سايبر نيون متحرك', en: 'Cyber Neon Flow', bg: 'linear-gradient(125deg,#7C3AED,#EC4899,#06B6D4)' },
+    { token: 'FX:wave_mint', ar: 'تموّج نعناعي لطيف', en: 'Gentle Mint Wave', bg: 'linear-gradient(135deg,#0D9488,#10B981)' },
+    { token: 'FX:wave_rose', ar: 'تموّج وردي لطيف', en: 'Gentle Rose Wave', bg: 'linear-gradient(135deg,#DB2777,#F43F5E)' },
+    { token: 'FX:wave_indigo', ar: 'تموّج نيلي حالم', en: 'Gentle Indigo Wave', bg: 'linear-gradient(135deg,#4338CA,#6366F1)' },
+    { token: 'FX:glass_prism', ar: 'زجاج منشوري لامع', en: 'Prism Glass', bg: 'linear-gradient(135deg,#38BDF8,#A855F7,#F472B6)' },
+    { token: 'FX:pulse_ember', ar: 'نبض جمر دافئ', en: 'Warm Ember Pulse', bg: 'linear-gradient(135deg,#9A3412,#EA580C)' },
   ];
 
   const isUnlocked = () => localStorage.getItem(K_UNLOCKED) === '1';
   const isBubbleCmdOn = () => isUnlocked() && localStorage.getItem(K_BUBBLE_CMD) === '1';
-  const isEn = () => document.documentElement.lang === 'en';
 
+  window._getMyDevCosmetics = function() {
+    if (!isUnlocked()) return null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(K_COSMETICS) || 'null');
+      return saved ? Object.assign({}, DEFAULT_COSMETICS, saved) : Object.assign({}, DEFAULT_COSMETICS);
+    } catch (_) {
+      return Object.assign({}, DEFAULT_COSMETICS);
+    }
+  };
+
+  window._encodeMyDevCosmeticsTag = function() {
+    const fx = window._getMyDevCosmetics();
+    if (!fx || (!fx.badge && fx.frame === 'none' && fx.profileEffect === 'none' && fx.holdGradient === 'gold_blue')) return '';
+    const parts = [];
+    if (fx.badge) parts.push('b=1');
+    if (fx.glowPrimary && fx.glowPrimary.toUpperCase() !== '#1D9BF0') parts.push('c1=' + fx.glowPrimary.toUpperCase());
+    if (fx.glowSecondary && fx.glowSecondary.toUpperCase() !== '#F59E0B') parts.push('c2=' + fx.glowSecondary.toUpperCase());
+    if (Number(fx.glowSpeed) && Number(fx.glowSpeed) !== 2) parts.push('sp=' + Number(fx.glowSpeed));
+    const cleanTitle = String(fx.title || 'Developer').replace(/[|\u2063=]/g, '').trim().slice(0, 28) || 'Developer';
+    if (cleanTitle !== 'Developer') parts.push('t=' + cleanTitle);
+    if (fx.particles === false) parts.push('pt=0');
+    if (fx.frame && fx.frame !== 'none') parts.push('fr=' + fx.frame);
+    if (fx.profileEffect && fx.profileEffect !== 'none') parts.push('pe=' + fx.profileEffect);
+    if (fx.holdGradient && fx.holdGradient !== 'gold_blue') parts.push('hg=' + fx.holdGradient);
+    return parts.length ? ('\u2063FX:' + parts.join('|') + '\u2063') : '';
+  };
+
+  window._getPeerCosmetics = function(peer) {
+    if (!peer) return null;
+    if (peer.cosmetics) return peer.cosmetics;
+    // Also fallback to decoding any FX marker from peer.status if offline/mock
+    const raw = String(peer.status || '');
+    const m = raw.match(/\u2063FX:([^\u2063]{1,220})\u2063/);
+    if (!m) return null;
+    const fx = Object.assign({}, DEFAULT_COSMETICS);
+    m[1].split('|').forEach(tok => {
+      const idx = tok.indexOf('=');
+      if (idx <= 0) return;
+      const k = tok.slice(0, idx), v = tok.slice(idx + 1);
+      if (k === 'b') fx.badge = (v === '1');
+      else if (k === 'c1') fx.glowPrimary = v;
+      else if (k === 'c2') fx.glowSecondary = v;
+      else if (k === 'sp') fx.glowSpeed = Number(v) || 2;
+      else if (k === 't') fx.title = v;
+      else if (k === 'pt') fx.particles = (v !== '0');
+      else if (k === 'fr') fx.frame = v;
+      else if (k === 'pe') fx.profileEffect = v;
+      else if (k === 'hg') fx.holdGradient = v;
+    });
+    return fx;
+  };
+
+  window._renderDevBadgeHtml = function(fx, inChatGold) {
+    if (!fx || !fx.badge) return '';
+    const dur = fx.glowSpeed === 3 ? '1.1s' : (fx.glowSpeed === 1 ? '3.4s' : '2.1s');
+    const c1 = fx.glowPrimary || '#1D9BF0';
+    const c2 = fx.glowSecondary || '#F59E0B';
+    return `<span class="verified-badge dev-glow${inChatGold ? ' in-chat-gold' : ''}" style="--badge-c1:${escapeHtml(c1)};--badge-c2:${escapeHtml(c2)};--badge-dur:${dur};" title="${escapeHtml(fx.title || 'Developer')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg></span>`;
+  };
+
+  // --- Item 3: Profile Open Animation Modal (#peerProfileModal) ---
+  let activePeerProfileId = null;
+  function playProfileEntranceEffect(effectId, fx) {
+    const layer = document.getElementById('peerProfileFxLayer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    if (!effectId || effectId === 'none') return;
+    const c1 = (fx && fx.glowPrimary) || '#1D9BF0';
+    const c2 = (fx && fx.glowSecondary) || '#F59E0B';
+    if (effectId === 'gold_burst' || effectId === 'neon_rings') {
+      const col = effectId === 'gold_burst' ? c2 : c1;
+      for (let i = 0; i < 3; i++) {
+        const ring = document.createElement('div');
+        ring.className = 'dev-fx-ring';
+        ring.style.setProperty('--fx-color', i % 2 === 0 ? col : c1);
+        ring.style.animationDelay = (i * 0.18) + 's';
+        layer.appendChild(ring);
+      }
+    } else if (effectId === 'aurora_wave' || effectId === 'prism_shimmer') {
+      const w = document.createElement('div');
+      w.className = 'dev-fx-wave';
+      if (effectId === 'prism_shimmer') {
+        w.style.background = 'linear-gradient(110deg, transparent 15%, rgba(253,224,71,0.45) 45%, rgba(236,72,153,0.45) 55%, rgba(56,189,248,0.45) 65%, transparent 85%)';
+      }
+      layer.appendChild(w);
+    } else if (effectId === 'star_orbit') {
+      const stars = ['✦', '★', '✧', '✦', '★', '✧', '✦', '★'];
+      stars.forEach((ch, idx) => {
+        const s = document.createElement('span');
+        s.className = 'dev-fx-star';
+        s.textContent = ch;
+        s.style.left = (12 + (idx * 11)) + '%';
+        s.style.top = (35 + ((idx % 3) * 18)) + '%';
+        s.style.setProperty('--fx-color', idx % 2 === 0 ? c2 : c1);
+        s.style.animationDelay = (idx * 0.08) + 's';
+        layer.appendChild(s);
+      });
+    }
+  }
+
+  window.openPeerProfileModal = function(peerId) {
+    const peer = (typeof getContact === 'function') ? getContact(peerId) : null;
+    if (!peer) return;
+    activePeerProfileId = peerId;
+    const fx = window._getPeerCosmetics(peer);
+    const frameCls = (fx && fx.frame && fx.frame !== 'none') ? ('frame-' + fx.frame) : 'frame-none';
+    const [g1, g2] = (typeof getAvatarGradient === 'function') ? getAvatarGradient(peer.name) : ['#0ea5e9', '#6366f1'];
+    const avatarInner = peer.avatar
+      ? `<img src="${peer.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`
+      : escapeHtml(typeof getInitial === 'function' ? getInitial(peer.name) : (peer.name || '?')[0]);
+    const avSlot = document.getElementById('peerProfileAvatarSlot');
+    if (avSlot) {
+      avSlot.innerHTML = `<div class="avatar-frame-wrap ${frameCls}" style="padding:${frameCls !== 'frame-none' ? '4px' : '0'};"><div class="avatar xl" style="background:linear-gradient(135deg,${g1},${g2});">${avatarInner}</div></div>`;
+    }
+    const nameRow = document.getElementById('peerProfileNameRow');
+    if (nameRow) {
+      nameRow.innerHTML = escapeHtml(peer.name) + (fx && fx.badge ? window._renderDevBadgeHtml(fx, true) : '');
+    }
+    const titleSlot = document.getElementById('peerProfileDevTitleSlot');
+    if (titleSlot) {
+      if (fx && fx.badge) {
+        const dur = fx.glowSpeed === 3 ? '1.1s' : (fx.glowSpeed === 1 ? '3.4s' : '2.1s');
+        const particlesHtml = fx.particles !== false
+          ? '<div class="dev-orbit-ring"><span class="dev-orbit-dot d1"></span><span class="dev-orbit-dot d2"></span><span class="dev-orbit-dot d3"></span><span class="dev-orbit-dot d4"></span></div>'
+          : '';
+        titleSlot.innerHTML = `<div class="dev-title-orbit-wrap" style="--badge-c1:${escapeHtml(fx.glowPrimary || '#1D9BF0')};--badge-c2:${escapeHtml(fx.glowSecondary || '#F59E0B')};--badge-dur:${dur};">${particlesHtml}<span class="dev-hero-title">${escapeHtml(fx.title || 'Developer')}</span></div>`;
+      } else {
+        titleSlot.innerHTML = '';
+      }
+    }
+    const bioEl = document.getElementById('peerProfileBio');
+    if (bioEl) {
+      const cleanBio = String(peer.status || '').replace(/\u2063FX:[^\u2063]{1,220}\u2063/g, '').trim();
+      bioEl.textContent = cleanBio || window._t('جهة اتصال على شبكة Knit', 'Knit mesh contact');
+    }
+    document.getElementById('peerProfileModal')?.classList.add('active');
+    playProfileEntranceEffect(fx && fx.profileEffect ? fx.profileEffect : 'none', fx);
+  };
+
+  document.getElementById('peerProfileMsgBtn')?.addEventListener('click', () => {
+    document.getElementById('peerProfileModal')?.classList.remove('active');
+    if (activePeerProfileId && typeof openOrCreateChat === 'function') openOrCreateChat(activePeerProfileId);
+  });
+  document.getElementById('peerProfileNativeBtn')?.addEventListener('click', () => {
+    document.getElementById('peerProfileModal')?.classList.remove('active');
+    if (activePeerProfileId && window.KnitNative && window.KnitNative.navigateToNativeScreen) {
+      window.KnitNative.navigateToNativeScreen('profileDetails', activePeerProfileId);
+    }
+  });
+
+  // Tap on chat header avatar/name opens #peerProfileModal for 1:1 contacts
+  document.getElementById('chatHeaderInfo')?.addEventListener('click', (e) => {
+    const conv = (typeof getActiveConv === 'function') ? getActiveConv() : null;
+    if (conv && !conv.isGroup && !conv.isRoom && conv.id !== 'nearby') {
+      e.stopImmediatePropagation();
+      window.openPeerProfileModal(conv.contactId);
+    }
+  }, true);
+
+  // --- Item 4: Long-press animated gradient on Connected Devices chips (active ONLY while pressing) ---
+  const chipsContainer = document.getElementById('nearbyPeersChips');
+  if (chipsContainer) {
+    let holdTimer = null;
+    let activeHoldChip = null;
+    const clearHold = () => {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      if (activeHoldChip) {
+        activeHoldChip.classList.remove('dev-hold-active','dev-hold-gold_blue','dev-hold-aurora_mix','dev-hold-fire_sunset','dev-hold-cyber_rgb','dev-hold-emerald_cyan');
+        activeHoldChip = null;
+      }
+    };
+    chipsContainer.addEventListener('pointerdown', (e) => {
+      const chip = e.target.closest('.nearby-peer-chip');
+      if (!chip) return;
+      clearHold();
+      const grad = chip.getAttribute('data-hold-grad') || 'gold_blue';
+      holdTimer = setTimeout(() => {
+        activeHoldChip = chip;
+        chip.classList.add('dev-hold-active', 'dev-hold-' + grad);
+      }, 280);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(evt => {
+      chipsContainer.addEventListener(evt, clearHold);
+    });
+  }
+
+  // --- Item 5: Expanded ./ Discord-style Bubble Picker (16 Solid + 10 Animated/Wave) ---
   window._devPendingBubbleColor = null;
-
   function syncDevChipBar() {
     const bar = document.getElementById('devColorChipBar');
     const dot = document.getElementById('devColorChipDot');
     const label = document.getElementById('devColorChipLabel');
     if (!bar) return;
-    if (!window._devPendingBubbleColor) {
-      bar.hidden = true;
-      return;
-    }
-    const found = DEV_PALETTE.find(c => c.hex === window._devPendingBubbleColor);
-    if (dot) dot.style.background = window._devPendingBubbleColor;
+    if (!window._devPendingBubbleColor) { bar.hidden = true; return; }
+    const allOpts = SOLID_PALETTE.concat(ANIMATED_PALETTE);
+    const found = allOpts.find(c => c.token === window._devPendingBubbleColor);
+    if (dot) dot.style.background = found ? found.bg : window._devPendingBubbleColor;
     if (label) {
-      const name = found ? (isEn() ? found.en : found.ar) : window._devPendingBubbleColor;
-      label.textContent = (isEn() ? 'Bubble color: ' : 'لون الفقاعة: ') + name;
+      const name = found ? (window._isEn() ? found.en : found.ar) : window._devPendingBubbleColor;
+      label.textContent = window._t('نمط الفقاعة: ', 'Bubble style: ') + name;
     }
     bar.hidden = false;
   }
-
-  window._clearDevBubbleColor = function() {
-    window._devPendingBubbleColor = null;
-    syncDevChipBar();
-  };
-
-  function syncDevMenuToggles() {
-    document.getElementById('devVerifiedToggle')?.classList.toggle('on', localStorage.getItem(K_VERIFIED) === '1');
-    document.getElementById('devBubbleCmdToggle')?.classList.toggle('on', localStorage.getItem(K_BUBBLE_CMD) === '1');
-  }
-
-  function openDevCodeModal() {
-    const modal = document.getElementById('devCodeModal');
-    const input = document.getElementById('devCodeInput');
-    const err = document.getElementById('devCodeError');
-    if (!modal) return;
-    if (input) input.value = '';
-    if (err) err.textContent = '';
-    modal.classList.add('active');
-    setTimeout(() => input?.focus(), 60);
-  }
-
-  function openDevMenuModal() {
-    syncDevMenuToggles();
-    document.getElementById('devMenuModal')?.classList.add('active');
-  }
+  window._clearDevBubbleColor = function() { window._devPendingBubbleColor = null; syncDevChipBar(); };
 
   function renderDevColorSheet() {
     const list = document.getElementById('devColorSheetList');
     if (!list) return;
-    const en = isEn();
-    const clearCard = `<button type="button" class="dev-color-item${!window._devPendingBubbleColor ? ' active' : ''}" data-dev-color="">
+    const en = window._isEn();
+    const resetBtn = `<button type="button" class="dev-color-item${!window._devPendingBubbleColor ? ' active' : ''}" data-dev-color="">
       <span class="dev-color-swatch" style="background:linear-gradient(135deg,var(--surface) 45%,var(--red) 48%,var(--red) 52%,var(--surface) 55%);border:1px solid var(--border);"></span>
-      <div style="min-width:0;">
-        <div class="dev-color-name">${en ? 'Default (None)' : 'الافتراضي (بدون لون)'}</div>
-        <div class="dev-color-hex">RESET</div>
-      </div>
+      <div style="min-width:0;"><div class="dev-color-name">${en ? 'Default (None)' : 'الافتراضي (بدون لون)'}</div><div class="dev-color-hex">RESET</div></div>
     </button>`;
-    const cards = DEV_PALETTE.map(c => `<button type="button" class="dev-color-item${window._devPendingBubbleColor === c.hex ? ' active' : ''}" data-dev-color="${c.hex}">
-      <span class="dev-color-swatch" style="background:${c.hex};"></span>
-      <div style="min-width:0;">
-        <div class="dev-color-name">${en ? c.en : c.ar}</div>
-        <div class="dev-color-hex">${c.hex}</div>
-      </div>
+    const animHdr = `<div class="dev-sheet-subhdr">${en ? '✨ Animated Gradients & Gentle Waves' : '✨ تدرجات متحركة وتموّجات'}</div>`;
+    const animCards = ANIMATED_PALETTE.map(c => `<button type="button" class="dev-color-item${window._devPendingBubbleColor === c.token ? ' active' : ''}" data-dev-color="${c.token}">
+      <span class="dev-color-swatch" style="background:${c.bg};"></span>
+      <div style="min-width:0;"><div class="dev-color-name">${en ? c.en : c.ar}</div><div class="dev-color-hex">FX</div></div>
     </button>`).join('');
-    list.innerHTML = clearCard + cards;
+    const solidHdr = `<div class="dev-sheet-subhdr">${en ? '🎨 Solid Colors' : '🎨 ألوان ثابتة'}</div>`;
+    const solidCards = SOLID_PALETTE.map(c => `<button type="button" class="dev-color-item${window._devPendingBubbleColor === c.token ? ' active' : ''}" data-dev-color="${c.token}">
+      <span class="dev-color-swatch" style="background:${c.bg};"></span>
+      <div style="min-width:0;"><div class="dev-color-name">${en ? c.en : c.ar}</div><div class="dev-color-hex">${c.token}</div></div>
+    </button>`).join('');
+    list.innerHTML = resetBtn + animHdr + animCards + solidHdr + solidCards;
   }
 
   function openDevColorSheet() {
@@ -5991,7 +6576,6 @@ document.addEventListener('DOMContentLoaded', () => {
     sheet.classList.add('active');
     sheet.setAttribute('aria-hidden', 'false');
   }
-
   window.closeDevColorSheet = function() {
     const sheet = document.getElementById('devColorSheet');
     if (!sheet) return;
@@ -5999,22 +6583,98 @@ document.addEventListener('DOMContentLoaded', () => {
     sheet.setAttribute('aria-hidden', 'true');
   };
 
+  // --- Unified Developer Settings Modal State & Controls ---
+  let draftCosmetics = Object.assign({}, DEFAULT_COSMETICS);
+
+  function renderDevModalPickers() {
+    const en = window._isEn();
+    const frameGrid = document.getElementById('devFrameGrid');
+    if (frameGrid) {
+      frameGrid.innerHTML = FRAME_OPTIONS.map(f => `<button type="button" class="dev-opt-chip${draftCosmetics.frame === f.id ? ' active' : ''}" data-dev-frame="${f.id}">
+        <span style="width:18px;height:18px;border-radius:50%;background:${f.swatch};border:1.5px solid var(--border);flex-shrink:0;"></span>
+        <span>${en ? f.en : f.ar}</span>
+      </button>`).join('');
+    }
+    const fxGrid = document.getElementById('devProfileFxGrid');
+    if (fxGrid) {
+      fxGrid.innerHTML = PROFILE_FX_OPTIONS.map(fx => `<button type="button" class="dev-opt-chip${draftCosmetics.profileEffect === fx.id ? ' active' : ''}" data-dev-pfx="${fx.id}">
+        <span>✨ ${en ? fx.en : fx.ar}</span>
+      </button>`).join('');
+    }
+    const holdGrid = document.getElementById('devHoldGradGrid');
+    if (holdGrid) {
+      holdGrid.innerHTML = HOLD_GRAD_OPTIONS.map(h => `<button type="button" class="dev-opt-chip${draftCosmetics.holdGradient === h.id ? ' active' : ''}" data-dev-hgrad="${h.id}">
+        <span style="width:18px;height:18px;border-radius:50%;background:${h.swatch};flex-shrink:0;"></span>
+        <span>${en ? h.en : h.ar}</span>
+      </button>`).join('');
+    }
+  }
+
+  function syncDevMenuUI() {
+    draftCosmetics = window._getMyDevCosmetics() || Object.assign({}, DEFAULT_COSMETICS);
+    document.getElementById('devVerifiedToggle')?.classList.toggle('on', !!draftCosmetics.badge);
+    document.getElementById('devParticlesToggle')?.classList.toggle('on', draftCosmetics.particles !== false);
+    document.getElementById('devBubbleCmdToggle')?.classList.toggle('on', localStorage.getItem(K_BUBBLE_CMD) === '1');
+    document.getElementById('devVoReopenToggle')?.classList.toggle('on', localStorage.getItem(K_VO_REOPEN) === '1');
+    document.getElementById('devVoDownloadToggle')?.classList.toggle('on', localStorage.getItem(K_VO_DOWNLOAD) === '1');
+    document.getElementById('devGhostReadToggle')?.classList.toggle('on', localStorage.getItem(K_GHOST_READ) === '1');
+    const c1El = document.getElementById('devGlowPrimary'); if (c1El) c1El.value = draftCosmetics.glowPrimary || '#1D9BF0';
+    const c2El = document.getElementById('devGlowSecondary'); if (c2El) c2El.value = draftCosmetics.glowSecondary || '#F59E0B';
+    const titleEl = document.getElementById('devProfileTitleInput'); if (titleEl) titleEl.value = draftCosmetics.title || 'Developer';
+    document.querySelectorAll('[data-glow-speed]').forEach(b => {
+      b.classList.toggle('active', Number(b.getAttribute('data-glow-speed')) === Number(draftCosmetics.glowSpeed || 2));
+    });
+    renderDevModalPickers();
+  }
+
+  function persistLocalDevPrefs() {
+    const voReopen = localStorage.getItem(K_VO_REOPEN) === '1';
+    const voDownload = localStorage.getItem(K_VO_DOWNLOAD) === '1';
+    const ghostRead = localStorage.getItem(K_GHOST_READ) === '1';
+    if (window.KnitNative && window.KnitNative.setDevLocalPrefs) {
+      window.KnitNative.setDevLocalPrefs(voReopen, voDownload, ghostRead);
+    }
+  }
+
+  function saveAndSyncCosmetics(showFeedback) {
+    const c1El = document.getElementById('devGlowPrimary');
+    const c2El = document.getElementById('devGlowSecondary');
+    const titleEl = document.getElementById('devProfileTitleInput');
+    if (c1El) draftCosmetics.glowPrimary = c1El.value.toUpperCase();
+    if (c2El) draftCosmetics.glowSecondary = c2El.value.toUpperCase();
+    if (titleEl) draftCosmetics.title = titleEl.value.trim() || 'Developer';
+    localStorage.setItem(K_COSMETICS, JSON.stringify(draftCosmetics));
+    if (window.KnitNative && window.KnitNative.setDevCosmetics) {
+      window.KnitNative.setDevCosmetics(JSON.stringify(draftCosmetics));
+    }
+    if (typeof updateUserUI === 'function') updateUserUI();
+    if (showFeedback && typeof showToast === 'function') {
+      showToast(window._t('تم حفظ ومزامنة إعدادات المطور للجميع', 'Developer effects saved & synced to everyone'), 'success', 2200);
+    }
+  }
+
   // 5 rapid taps on #darkModeBtn
-  let tapCount = 0;
-  let tapTimer = null;
+  let tapCount = 0; let tapTimer = null;
   document.getElementById('darkModeBtn')?.addEventListener('click', () => {
     tapCount += 1;
     clearTimeout(tapTimer);
     if (tapCount >= 5) {
       tapCount = 0;
-      if (isUnlocked()) openDevMenuModal();
-      else openDevCodeModal();
+      if (isUnlocked()) { syncDevMenuUI(); document.getElementById('devMenuModal')?.classList.add('active'); }
+      else {
+        const modal = document.getElementById('devCodeModal');
+        const input = document.getElementById('devCodeInput');
+        const err = document.getElementById('devCodeError');
+        if (input) input.value = '';
+        if (err) err.textContent = '';
+        modal?.classList.add('active');
+        setTimeout(() => input?.focus(), 60);
+      }
       return;
     }
     tapTimer = setTimeout(() => { tapCount = 0; }, 2200);
   });
 
-  // Secret code submit
   function submitDevCode() {
     const input = document.getElementById('devCodeInput');
     const err = document.getElementById('devCodeError');
@@ -6022,42 +6682,97 @@ document.addEventListener('DOMContentLoaded', () => {
     if (normalized === DEV_SECRET_NORMALIZED) {
       localStorage.setItem(K_UNLOCKED, '1');
       document.getElementById('devCodeModal')?.classList.remove('active');
-      openDevMenuModal();
-      if (typeof showToast === 'function') {
-        showToast(isEn() ? 'Developer settings unlocked' : 'تم فتح إعدادات المطورين', 'success', 2200);
-      }
+      syncDevMenuUI();
+      document.getElementById('devMenuModal')?.classList.add('active');
+      if (typeof showToast === 'function') showToast(window._t('تم فتح إعدادات المطورين', 'Developer settings unlocked'), 'success', 2200);
     } else if (err) {
-      err.textContent = isEn() ? 'Invalid secret code' : 'الرمز السري غير صحيح';
+      err.textContent = window._t('الرمز السري غير صحيح', 'Invalid secret code');
     }
   }
-
   document.getElementById('devCodeSubmitBtn')?.addEventListener('click', submitDevCode);
-  document.getElementById('devCodeInput')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); submitDevCode(); }
-  });
+  document.getElementById('devCodeInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitDevCode(); } });
 
-  // Dev toggles
+  // Event listeners inside #devMenuModal
   document.getElementById('devVerifiedToggle')?.addEventListener('click', () => {
-    const next = localStorage.getItem(K_VERIFIED) === '1' ? '0' : '1';
-    localStorage.setItem(K_VERIFIED, next);
-    syncDevMenuToggles();
-    if (typeof updateUserUI === 'function') updateUserUI();
+    draftCosmetics.badge = !draftCosmetics.badge;
+    document.getElementById('devVerifiedToggle')?.classList.toggle('on', draftCosmetics.badge);
+    saveAndSyncCosmetics(false);
   });
-
+  document.getElementById('devParticlesToggle')?.addEventListener('click', () => {
+    draftCosmetics.particles = !(draftCosmetics.particles !== false);
+    document.getElementById('devParticlesToggle')?.classList.toggle('on', draftCosmetics.particles);
+    saveAndSyncCosmetics(false);
+  });
+  document.getElementById('devGlowSpeedGroup')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-glow-speed]');
+    if (!btn) return;
+    draftCosmetics.glowSpeed = Number(btn.getAttribute('data-glow-speed')) || 2;
+    document.querySelectorAll('[data-glow-speed]').forEach(b => b.classList.toggle('active', b === btn));
+    saveAndSyncCosmetics(false);
+  });
+  document.getElementById('devFrameGrid')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dev-frame]');
+    if (!btn) return;
+    draftCosmetics.frame = btn.getAttribute('data-dev-frame') || 'none';
+    renderDevModalPickers();
+    saveAndSyncCosmetics(false);
+  });
+  document.getElementById('devProfileFxGrid')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dev-pfx]');
+    if (!btn) return;
+    draftCosmetics.profileEffect = btn.getAttribute('data-dev-pfx') || 'none';
+    renderDevModalPickers();
+    saveAndSyncCosmetics(false);
+  });
+  document.getElementById('devHoldGradGrid')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dev-hgrad]');
+    if (!btn) return;
+    draftCosmetics.holdGradient = btn.getAttribute('data-dev-hgrad') || 'gold_blue';
+    renderDevModalPickers();
+    saveAndSyncCosmetics(false);
+  });
   document.getElementById('devBubbleCmdToggle')?.addEventListener('click', () => {
     const next = localStorage.getItem(K_BUBBLE_CMD) === '1' ? '0' : '1';
     localStorage.setItem(K_BUBBLE_CMD, next);
     if (next !== '1') window._clearDevBubbleColor();
-    syncDevMenuToggles();
+    document.getElementById('devBubbleCmdToggle')?.classList.toggle('on', next === '1');
   });
-
+  document.getElementById('devVoReopenToggle')?.addEventListener('click', () => {
+    const next = localStorage.getItem(K_VO_REOPEN) === '1' ? '0' : '1';
+    localStorage.setItem(K_VO_REOPEN, next);
+    document.getElementById('devVoReopenToggle')?.classList.toggle('on', next === '1');
+    persistLocalDevPrefs();
+  });
+  document.getElementById('devVoDownloadToggle')?.addEventListener('click', () => {
+    const next = localStorage.getItem(K_VO_DOWNLOAD) === '1' ? '0' : '1';
+    localStorage.setItem(K_VO_DOWNLOAD, next);
+    document.getElementById('devVoDownloadToggle')?.classList.toggle('on', next === '1');
+    persistLocalDevPrefs();
+  });
+  document.getElementById('devGhostReadToggle')?.addEventListener('click', () => {
+    const next = localStorage.getItem(K_GHOST_READ) === '1' ? '0' : '1';
+    localStorage.setItem(K_GHOST_READ, next);
+    document.getElementById('devGhostReadToggle')?.classList.toggle('on', next === '1');
+    persistLocalDevPrefs();
+  });
+  document.getElementById('devApplyCosmeticsBtn')?.addEventListener('click', () => {
+    saveAndSyncCosmetics(true);
+    persistLocalDevPrefs();
+  });
   document.getElementById('devLockBtn')?.addEventListener('click', () => {
-    localStorage.removeItem(K_UNLOCKED);
-    localStorage.removeItem(K_VERIFIED);
-    localStorage.removeItem(K_BUBBLE_CMD);
+    [K_UNLOCKED, K_BUBBLE_CMD, K_COSMETICS, K_VO_REOPEN, K_VO_DOWNLOAD, K_GHOST_READ].forEach(k => localStorage.removeItem(k));
     window._clearDevBubbleColor();
+    if (window.KnitNative && window.KnitNative.setDevLocalPrefs) window.KnitNative.setDevLocalPrefs(false, false, false);
+    if (window.KnitNative && window.KnitNative.setDevCosmetics) window.KnitNative.setDevCosmetics('null');
     document.getElementById('devMenuModal')?.classList.remove('active');
     if (typeof updateUserUI === 'function') updateUserUI();
+  });
+
+  // View-Once developer download click
+  document.getElementById('imageViewerDevDownload')?.addEventListener('click', () => {
+    if (window._activeViewOnceDataUri && window.KnitNative && window.KnitNative.saveViewOnceDevImage) {
+      window.KnitNative.saveViewOnceDevImage(window._activeViewOnceDataUri);
+    }
   });
 
   // ./ trigger in composer
@@ -6065,37 +6780,40 @@ document.addEventListener('DOMContentLoaded', () => {
   msgInput?.addEventListener('input', () => {
     if (!isBubbleCmdOn()) return;
     const val = msgInput.value || '';
-    if (val === './' || /(?:^|\s)\.\/$/.test(val)) {
-      openDevColorSheet();
-    }
+    if (val === './' || /(?:^|\s)\.\/$/.test(val)) openDevColorSheet();
   });
-
-  // Color sheet selection & closing
   document.getElementById('devColorSheetList')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-dev-color]');
     if (!btn) return;
-    const hex = btn.getAttribute('data-dev-color') || '';
-    window._devPendingBubbleColor = hex || null;
+    const tok = btn.getAttribute('data-dev-color') || '';
+    window._devPendingBubbleColor = tok || null;
     syncDevChipBar();
     if (msgInput) {
-      const cleaned = (msgInput.value || '').replace(/(?:^|\s)\.\/$/, '').trimStart();
-      msgInput.value = cleaned;
+      msgInput.value = (msgInput.value || '').replace(/(?:^|\s)\.\/$/, '').trimStart();
       if (typeof updateSendBtn === 'function') updateSendBtn();
       msgInput.focus();
     }
     window.closeDevColorSheet();
   });
-
   document.getElementById('devColorSheetClose')?.addEventListener('click', window.closeDevColorSheet);
-  document.getElementById('devColorSheet')?.addEventListener('click', (e) => {
-    if (e.target.id === 'devColorSheet') window.closeDevColorSheet();
-  });
+  document.getElementById('devColorSheet')?.addEventListener('click', (e) => { if (e.target.id === 'devColorSheet') window.closeDevColorSheet(); });
   document.getElementById('devColorChipClear')?.addEventListener('click', window._clearDevBubbleColor);
 
-  // Apply badge state on initial load
-  if (typeof updateUserUI === 'function') {
-    try { updateUserUI(); } catch (_) {}
-  }
+  // Sync local prefs on startup + re-render dynamic views when language switches
+  if (isUnlocked()) persistLocalDevPrefs();
+  const origLangClicks = document.querySelectorAll('[data-lang-option]');
+  origLangClicks.forEach(btn => {
+    btn.addEventListener('click', () => {
+      setTimeout(() => {
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof renderNearbyPeersBar === 'function') renderNearbyPeersBar();
+        if (typeof renderWallpaperGrid === 'function') renderWallpaperGrid();
+        syncDevChipBar();
+      }, 20);
+    });
+  });
+
+  if (typeof updateUserUI === 'function') { try { updateUserUI(); } catch (_) {} }
 })();
 
 </script>
