@@ -1969,7 +1969,7 @@ body {
       <div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">شبكة Knit والاتصال</div>
       <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
         <div>
-          <div class="setting-label">خوادم الإنترنت (Internet Relays)</div>
+          <div class="setting-label">مرحّلات الإنترنت</div>
           <div class="setting-desc">التواصل مع أصدقائك عن بُعد عبر الإنترنت</div>
         </div>
         <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
@@ -1983,14 +1983,14 @@ body {
       </div>
       <div class="setting-row" style="cursor:pointer;" data-native-route="yourMesh">
         <div>
-          <div class="setting-label">حالة شبكتك (Your Mesh)</div>
+          <div class="setting-label">حالة شبكتك</div>
           <div class="setting-desc">الأجهزة المتصلة والرسائل المحمولة</div>
         </div>
         <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
       </div>
       <div class="setting-row" style="cursor:pointer;" data-native-route="diagnostics">
         <div>
-          <div class="setting-label">تشخيص الراديو والشبكة (Diagnostics)</div>
+          <div class="setting-label">تشخيص الراديو والشبكة</div>
           <div class="setting-desc">فحص البلوتوث و Wi-Fi Aware والسجلات</div>
         </div>
         <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
@@ -5761,15 +5761,42 @@ document.addEventListener('DOMContentLoaded', () => {
   const EN_MAP = {
     'الإعدادات': 'Settings',
     'لغة التطبيق': 'App Language',
-    'المظهر والوضع الليلي': 'Appearance & Dark Mode',
-    'خلفية المحادثة': 'Chat Wallpaper',
+    'شبكة Knit والاتصال': 'Knit Mesh & Connectivity',
     'مرحّلات الإنترنت': 'Internet Relays',
-    'راديو LoRa': 'LoRa Radio',
-    'حالة الشبكة (Your Mesh)': 'Network Status (Your Mesh)',
-    'التشخيصات': 'Diagnostics',
+    'التواصل مع أصدقائك عن بُعد عبر الإنترنت': 'Reach friends remotely over the Internet',
+    'راديو LoRa / Meshtastic': 'LoRa / Meshtastic Radio',
+    'الاتصال بعيد المدى بدون إنترنت': 'Long-range offline communication',
+    'حالة شبكتك': 'Your Mesh',
+    'الأجهزة المتصلة والرسائل المحمولة': 'Connected devices and relayed messages',
+    'تشخيص الراديو والشبكة': 'Radio & Network Diagnostics',
+    'فحص البلوتوث و Wi-Fi Aware والسجلات': 'Inspect Bluetooth, Wi-Fi Aware, and logs',
     'النسخ الاحتياطي والاستعادة': 'Backup & Restore',
-    'المستخدمون المحظورون': 'Blocked Users',
-    'إعدادات النظام الأصلية': 'Native System Settings',
+    'حفظ أو استرجاع هويتك ومحادثاتك المشفرة': 'Save or restore your encrypted identity and chats',
+    'قائمة المحظورين': 'Blocked Users',
+    'إدارة المستخدمين المحظورين': 'Manage blocked contacts',
+    'إعدادات النظام المتقدمة والبطارية': 'Advanced System & Battery Settings',
+    'توفير الطاقة، الأذونات، وإعدادات المكالمات': 'Battery optimization, permissions, and call settings',
+    'المظهر والمحادثة': 'Appearance & Chat',
+    '☀️ الوضع العادي': '☀️ Light Mode',
+    '🌙 الوضع الليلي': '🌙 Dark Mode',
+    'أصوات الإشعارات داخل المحادثة': 'In-chat Notification Sounds',
+    'تشغيل نغمة عند وصول رسالة': 'Play a tone when a message arrives',
+    'الإرسال بمفتاح Enter': 'Send with Enter Key',
+    'Enter يرسل، Shift+Enter سطر جديد': 'Enter sends, Shift+Enter adds a new line',
+    'الرسائل المصغرة': 'Tiny Text',
+    'الحجم والشفافية': 'Size and opacity',
+    'تخصيص الحجم': 'Customize Size',
+    'خلفية الوضع العادي': 'Light Mode Wallpaper',
+    'خلفية الوضع الليلي': 'Dark Mode Wallpaper',
+    'مستقلة لكل وضع': 'Independent per theme mode',
+    'تسجيل الخروج ومسح جميع البيانات': 'Sign Out & Erase All Data',
+    'تخصيص الرسائل المصغرة': 'Customize Tiny Text',
+    'حجم النص': 'Text Size',
+    'شفافية الرسالة المصغرة': 'Tiny Text Opacity',
+    'معاينة:': 'Preview:',
+    'مرحباً! هذه رسالة تجريبية 👋': 'Hello! This is a preview message 👋',
+    'تأكيد': 'Confirm',
+    'إلغاء': 'Cancel',
     'المحادثات': 'Chats',
     'بحث في المحادثات...': 'Search chats...',
     'اكتب رسالة...': 'Type a message...',
@@ -5791,7 +5818,7 @@ document.addEventListener('DOMContentLoaded', () => {
       el.textContent = isEn ? el.dataset.i18nEn : el.dataset.i18nAr;
     });
     const map = isEn ? EN_MAP : AR_MAP;
-    document.querySelectorAll('#settingsModal .setting-label, #settingsModal .setting-title, #settingsModal .modal-title, #imageViewerSave span, #imageViewerReply span').forEach(el => {
+    document.querySelectorAll('#settingsModal .setting-label, #settingsModal .setting-desc, #settingsModal .setting-title, #settingsModal .modal-title, #settingsModal .theme-mode-tab, #settingsModal button, #settingsModal div[style*="font-weight:700"], #imageViewerSave span, #imageViewerReply span').forEach(el => {
       const t = (el.textContent || '').trim();
       if (map[t]) el.textContent = map[t];
     });

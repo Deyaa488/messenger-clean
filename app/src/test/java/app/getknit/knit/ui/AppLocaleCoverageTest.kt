@@ -9,9 +9,12 @@ class AppLocaleCoverageTest {
     private fun findRepoFile(relativePath: String): File? =
         listOf(File(relativePath), File("app/$relativePath")).firstOrNull { it.exists() }
 
-    private fun parseStringKeys(file: File): Set<String> {
+    private fun parseTagKeys(
+        file: File,
+        tagName: String,
+    ): Set<String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
-        val nodes = doc.getElementsByTagName("string")
+        val nodes = doc.getElementsByTagName(tagName)
         val keys = mutableSetOf<String>()
         for (i in 0 until nodes.length) {
             val el = nodes.item(i) as org.w3c.dom.Element
@@ -29,26 +32,33 @@ class AppLocaleCoverageTest {
 
         val html = findRepoFile("src/main/assets/web/index.html")!!.readText(Charsets.UTF_8)
         assertTrue(
-            "Settings UI must include manual Arabic/English language switcher",
-            html.contains("setAppLanguage") && html.contains("languagePageModal") && html.contains("langOptionAr") && html.contains("langOptionEn"),
+            "Settings UI must include full-screen Arabic/English language switcher",
+            html.contains("setAppLanguage") &&
+                html.contains("languagePageModal") &&
+                html.contains("langOptionAr") &&
+                html.contains("langOptionEn"),
         )
     }
 
     @Test
-    fun arabicResources_coverAllInternetRelaysAndDiagnosticsKeys() {
+    fun arabicResources_cover100PercentOfAllTranslatableStringsAndPlurals() {
         val enFile = findRepoFile("src/main/res/values/strings.xml")!!
         val arFile = findRepoFile("src/main/res/values-ar/strings.xml")!!
-        val enKeys = parseStringKeys(enFile)
-        val arKeys = parseStringKeys(arFile)
 
-        val requiredPrefixes = listOf("relays_", "diagnostics_", "lora_", "your_mesh_", "backup_", "settings_")
-        val missing =
-            enKeys.filter { key ->
-                requiredPrefixes.any { key.startsWith(it) } && !arKeys.contains(key)
-            }
+        val enStrings = parseTagKeys(enFile, "string")
+        val arStrings = parseTagKeys(arFile, "string")
+        val missingStrings = enStrings - arStrings
         assertTrue(
-            "Missing ${missing.size} Arabic translations in native settings screens (sample: ${missing.take(10)})",
-            missing.isEmpty(),
+            "Missing ${missingStrings.size} Arabic <string> translations (sample: ${missingStrings.take(10)})",
+            missingStrings.isEmpty(),
+        )
+
+        val enPlurals = parseTagKeys(enFile, "plurals")
+        val arPlurals = parseTagKeys(arFile, "plurals")
+        val missingPlurals = enPlurals - arPlurals
+        assertTrue(
+            "Missing ${missingPlurals.size} Arabic <plurals> translations (sample: ${missingPlurals.take(10)})",
+            missingPlurals.isEmpty(),
         )
     }
 }
