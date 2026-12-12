@@ -1449,6 +1449,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .tiny-text[data-tiny-k] { display: inline-block; position: relative; overflow: hidden; font-size: 14px; line-height: 1.25; vertical-align: middle; } .tiny-text[data-tiny-k] .tiny-inner { position: absolute; top: 0; inset-inline-start: 0; display: block; width: max-content; max-width: 100%; white-space: pre-wrap; word-break: break-word; }
 *, *::before, *::after { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
    input, textarea, [contenteditable="true"] { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
+   #languagePageModal.modal-overlay.active { padding: 0 !important; background: var(--bg) !important; align-items: stretch !important; }
+   #languagePageModal > .modal { width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; }
+   #languagePageModal .modal-body { flex: 1 !important; overflow-y: auto !important; max-height: none !important; padding: 16px; }
+   .lang-option-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 16px 18px; margin-bottom: 12px; border-radius: 16px; background: var(--surface-2); border: 2px solid transparent; cursor: pointer; text-align: start; transition: border-color 0.15s ease, background 0.15s ease; }
+   .lang-option-card.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); }
+   .lang-option-primary { font-size: 16px; font-weight: 700; color: var(--text); }
+   .lang-option-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+   .lang-option-check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-size: 14px; font-weight: 700; }
+   .lang-option-card.active .lang-option-check { background: var(--accent); border-color: var(--accent); }
    #settingsModal.modal-overlay.active { padding: 0 !important; background: var(--bg) !important; align-items: stretch !important; } #settingsModal > .modal { width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; } #settingsModal .modal-body { flex: 1 !important; overflow-y: auto !important; max-height: none !important; }
 
 /* === Responsive Min/Max UI Scaling Bounds (Mini/Tiny Messages strictly excluded) === */
@@ -1919,15 +1928,12 @@ body {
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
-      <div class="setting-row" id="appLangRow">
+      <div class="setting-row" id="appLangRow" style="cursor:pointer;">
         <div class="setting-info">
           <div class="setting-label" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
-          <div class="setting-sub" data-i18n-ar="تبديل لغة التطبيق والإعدادات بين العربية والإنجليزية" data-i18n-en="Switch app and system settings language between Arabic and English">تبديل لغة التطبيق والإعدادات بين العربية والإنجليزية</div>
+          <div class="setting-sub" id="appLangCurrentLabel" data-i18n-ar="العربية" data-i18n-en="English">العربية</div>
         </div>
-        <select id="appLangSelect" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer;">
-          <option value="ar">العربية</option>
-          <option value="en">English</option>
-        </select>
+        <span style="color:var(--text-2); font-size:18px; line-height:1;">›</span>
       </div>
       <div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">شبكة Knit والاتصال</div>
       <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
@@ -2071,6 +2077,32 @@ body {
   </div>
 </div>
 
+<div class="modal-overlay" id="languagePageModal">
+  <div class="modal">
+    <div class="modal-header">
+      <button type="button" class="icon-btn" id="languagePageBack" aria-label="رجوع"><svg><use href="#i-back"/></svg></button>
+      <div class="modal-title" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px; color:var(--text-2); margin-bottom:16px; line-height:1.5;" data-i18n-ar="اختر لغة واجهة التطبيق وجميع شاشات إعدادات النظام. يُطبّق الاختيار فوراً دون الحاجة لإعادة التشغيل." data-i18n-en="Choose the language for the app interface and all native system settings screens. Changes apply immediately without restarting.">اختر لغة واجهة التطبيق وجميع شاشات إعدادات النظام. يُطبّق الاختيار فوراً دون الحاجة لإعادة التشغيل.</div>
+      <button type="button" class="lang-option-card" data-lang-option="ar" id="langOptionAr">
+        <div>
+          <div class="lang-option-primary">العربية</div>
+          <div class="lang-option-sub">Arabic</div>
+        </div>
+        <span class="lang-option-check" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="lang-option-card" data-lang-option="en" id="langOptionEn">
+        <div>
+          <div class="lang-option-primary">English</div>
+          <div class="lang-option-sub">الإنجليزية</div>
+        </div>
+        <span class="lang-option-check" aria-hidden="true">✓</span>
+      </button>
+    </div>
+  </div>
+</div>
 <div class="context-menu" id="contextMenu"></div>
 <div class="toast-container" id="toastContainer"></div>
 <div class="image-viewer" id="imageViewer">
@@ -5663,24 +5695,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   } catch (_) {}
 
-  const sel = document.getElementById('appLangSelect');
-  if (sel) {
-    sel.value = currentLang === 'en' ? 'en' : 'ar';
-    applyWebLanguage(sel.value);
-    sel.addEventListener('change', () => {
-      const next = sel.value === 'en' ? 'en' : 'ar';
-      try {
-        localStorage.setItem('knit_app_lang', next);
-        localStorage.setItem('knit_reopen_settings_modal', '1');
-      } catch (_) {}
+  function syncLanguagePageUi(lang) {
+    const active = (lang === 'en') ? 'en' : 'ar';
+    document.querySelectorAll('[data-lang-option]').forEach(btn => {
+      const isMatch = btn.dataset.langOption === active;
+      btn.classList.toggle('active', isMatch);
+      const chk = btn.querySelector('.lang-option-check');
+      if (chk) chk.textContent = isMatch ? '✓' : '';
+    });
+    const cur = document.getElementById('appLangCurrentLabel');
+    if (cur) cur.textContent = active === 'en' ? 'English' : 'العربية';
+  }
+
+  applyWebLanguage(currentLang);
+  syncLanguagePageUi(currentLang);
+
+  document.getElementById('appLangRow')?.addEventListener('click', () => {
+    syncLanguagePageUi(document.documentElement.lang === 'en' ? 'en' : 'ar');
+    document.getElementById('languagePageModal')?.classList.add('active');
+  });
+  document.getElementById('languagePageBack')?.addEventListener('click', () => {
+    document.getElementById('languagePageModal')?.classList.remove('active');
+  });
+  document.querySelectorAll('[data-lang-option]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.langOption === 'en' ? 'en' : 'ar';
+      try { localStorage.setItem('knit_app_lang', next); } catch (_) {}
       applyWebLanguage(next);
+      syncLanguagePageUi(next);
       if (window.KnitNative && window.KnitNative.setAppLanguage) {
         window.KnitNative.setAppLanguage(next);
       }
+      if (typeof showToast === 'function') {
+        showToast(next === 'en' ? 'Language switched to English' : 'تم تحويل اللغة إلى العربية', 'success', 1800);
+      }
     });
-  } else {
-    applyWebLanguage(currentLang);
-  }
+  });
 })();
 
 </script>

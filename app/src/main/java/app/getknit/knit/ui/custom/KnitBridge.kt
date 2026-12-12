@@ -1611,11 +1611,7 @@ class KnitBridge(
     @JavascriptInterface
     fun setAppLanguage(lang: String) {
         debugLog("[JS->KT] setAppLanguage(lang=$lang)")
-        val normalized = AppLocaleManager.setLanguage(context, lang)
-        val act = context as? Activity
-        if (act != null) {
-            AppLocaleManager.applyAndRecreate(act, normalized)
-        }
+        AppLocaleManager.applyImmediately(context, lang)
     }
 
     @JavascriptInterface

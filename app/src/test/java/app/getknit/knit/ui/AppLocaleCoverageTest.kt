@@ -30,7 +30,7 @@ class AppLocaleCoverageTest {
         val html = findRepoFile("src/main/assets/web/index.html")!!.readText(Charsets.UTF_8)
         assertTrue(
             "Settings UI must include manual Arabic/English language switcher",
-            html.contains("setAppLanguage") && html.contains("appLangSelect"),
+            html.contains("setAppLanguage") && html.contains("languagePageModal") && html.contains("langOptionAr") && html.contains("langOptionEn"),
         )
     }
 

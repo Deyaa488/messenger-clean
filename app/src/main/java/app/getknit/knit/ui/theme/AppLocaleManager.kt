@@ -3,14 +3,15 @@ package app.getknit.knit.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
-import android.os.Handler
-import android.os.Looper
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
 /**
  * Manages manual in-app language selection ("ar" or "en") independent of the device's system
- * locale, preventing unintended fallback to other system locales (such as French) on native
- * Compose settings screens and calls.
+ * locale, applying changes immediately across both WebView and native Compose screens via
+ * [languageFlow] without requiring an Activity restart.
  */
 object AppLocaleManager {
     private const val PREFS_NAME = "knit_app_locale"
@@ -18,6 +19,9 @@ object AppLocaleManager {
 
     const val LANG_AR = "ar"
     const val LANG_EN = "en"
+
+    private val _languageFlow = MutableStateFlow(LANG_AR)
+    val languageFlow: StateFlow<String> = _languageFlow.asStateFlow()
 
     fun normalize(raw: String?): String =
         when (raw?.trim()?.lowercase(Locale.ROOT)?.substringBefore('-')?.substringBefore('_')) {
@@ -27,7 +31,11 @@ object AppLocaleManager {
 
     fun getLanguage(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return normalize(prefs.getString(KEY_LANG, LANG_AR))
+        val lang = normalize(prefs.getString(KEY_LANG, LANG_AR))
+        if (_languageFlow.value != lang) {
+            _languageFlow.value = lang
+        }
+        return lang
     }
 
     fun setLanguage(
@@ -40,11 +48,17 @@ object AppLocaleManager {
             .edit()
             .putString(KEY_LANG, normalized)
             .commit()
+        val locale = Locale.forLanguageTag(normalized)
+        Locale.setDefault(locale)
+        _languageFlow.value = normalized
         return normalized
     }
 
-    fun wrapContext(base: Context): Context {
-        val lang = getLanguage(base)
+    fun wrapContext(
+        base: Context,
+        explicitLang: String? = null,
+    ): Context {
+        val lang = explicitLang?.let(::normalize) ?: getLanguage(base)
         val locale = Locale.forLanguageTag(lang)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)
@@ -53,17 +67,15 @@ object AppLocaleManager {
         return base.createConfigurationContext(config)
     }
 
+    fun applyImmediately(
+        context: Context,
+        lang: String,
+    ): String = setLanguage(context, lang)
+
     fun applyAndRecreate(
         activity: Activity,
         lang: String,
     ) {
-        val normalized = setLanguage(activity, lang)
-        val locale = Locale.forLanguageTag(normalized)
-        Locale.setDefault(locale)
-        Handler(Looper.getMainLooper()).post {
-            runCatching {
-                activity.recreate()
-            }
-        }
+        applyImmediately(activity, lang)
     }
 }

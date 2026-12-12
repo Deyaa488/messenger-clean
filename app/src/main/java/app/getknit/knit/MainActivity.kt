@@ -1,5 +1,10 @@
 package app.getknit.knit
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import app.getknit.knit.ui.theme.AppLocaleManager
 
 import android.content.Intent
@@ -121,7 +126,14 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !darkTheme
                 }
             }
+            val appLang by AppLocaleManager.languageFlow.collectAsStateWithLifecycle()
+            val localizedContext = remember(appLang) { AppLocaleManager.wrapContext(this@MainActivity, appLang) }
+            val layoutDirection = if (appLang == AppLocaleManager.LANG_EN) LayoutDirection.Ltr else LayoutDirection.Rtl
             val storage by storageGate.state.collectAsStateWithLifecycle()
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalLayoutDirection provides layoutDirection,
+            ) {
             KnitTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
                 when (val state = storage) {
                     StorageGate.State.Ready -> {
@@ -143,6 +155,7 @@ class MainActivity : ComponentActivity() {
                         // Nothing to draw yet, and nothing is: see holdFirstDrawWhileOpening.
                     }
                 }
+            }
             }
         }
         holdFirstDrawWhileOpening()

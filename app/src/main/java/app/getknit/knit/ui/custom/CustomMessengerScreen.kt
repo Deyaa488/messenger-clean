@@ -337,6 +337,11 @@ fun CustomMessengerScreen(
                    if (window.hideContextMenu) window.hideContextMenu(); else ctxm.classList.remove('active', 'open');
                    return true;
                }
+               var langPage = document.getElementById('languagePageModal');
+               if (langPage && langPage.classList.contains('active')) {
+                   langPage.classList.remove('active');
+                   return true;
+               }
                var activeModal = document.querySelector('.modal-overlay.active');
                 if (activeModal) {
                     if (typeof closeAllModals === 'function') closeAllModals();
