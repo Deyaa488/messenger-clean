@@ -47,9 +47,49 @@ class VoiceRecorder(
     private var drain: Job? = null
     private var sink: ByteArrayOutputStream? = null
     private var startedAt = 0L
+    private var accumulatedMs = 0L
+    private var pausedAt = 0L
 
-    /** Milliseconds since [start], or 0 when not recording — the source of the composer's elapsed counter. */
-    fun elapsedMs(): Long = if (startedAt == 0L) 0L else System.currentTimeMillis() - startedAt
+    val isPaused: Boolean get() = pausedAt != 0L
+
+    /** Active recorded milliseconds (excluding paused intervals), or 0 when not recording. */
+    fun elapsedMs(): Long =
+        when {
+            startedAt == 0L -> 0L
+            pausedAt != 0L -> accumulatedMs
+            else -> accumulatedMs + (System.currentTimeMillis() - startedAt)
+        }
+
+    /** Pauses the active recording without losing captured audio (API 29+). */
+    fun pause(): Boolean {
+        val rec = recorder ?: return false
+        if (pausedAt != 0L) return true
+        return runCatching {
+            rec.pause()
+            val now = System.currentTimeMillis()
+            accumulatedMs += (now - startedAt).coerceAtLeast(0L)
+            pausedAt = now
+            true
+        }.getOrElse {
+            Log.w(TAG, "voice recorder pause() failed", it)
+            false
+        }
+    }
+
+    /** Resumes a paused recording into the same stream (API 29+). */
+    fun resume(): Boolean {
+        val rec = recorder ?: return false
+        if (pausedAt == 0L) return true
+        return runCatching {
+            rec.resume()
+            startedAt = System.currentTimeMillis()
+            pausedAt = 0L
+            true
+        }.getOrElse {
+            Log.w(TAG, "voice recorder resume() failed", it)
+            false
+        }
+    }
 
     /**
      * Loudest sample since the previous call, normalised to 0f..1f, for the live level meter. Transient UI
@@ -89,6 +129,8 @@ class VoiceRecorder(
                 drain = job
                 sink = out
                 startedAt = System.currentTimeMillis()
+                accumulatedMs = 0L
+                pausedAt = 0L
                 return true
             }
             runCatching { rec.release() }
@@ -129,6 +171,8 @@ class VoiceRecorder(
         val bytes = withContext(Dispatchers.IO) { out.toByteArray() }
         sink = null
         startedAt = 0L
+        accumulatedMs = 0L
+        pausedAt = 0L
         if (bytes.isEmpty()) {
             Log.w(TAG, "voice recording produced no bytes")
             return null
@@ -152,6 +196,8 @@ class VoiceRecorder(
         drain = null
         sink = null
         startedAt = 0L
+        accumulatedMs = 0L
+        pausedAt = 0L
     }
 
     private fun newRecorder(): MediaRecorder =

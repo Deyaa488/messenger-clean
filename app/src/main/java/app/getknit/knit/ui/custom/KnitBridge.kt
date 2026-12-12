@@ -1216,6 +1216,27 @@ class KnitBridge(
         }
     }
 
+    fun handleSelectedWallpaperUri(uri: Uri) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val bmp = decodeOrientedBounded(context, uri, 1280)
+                if (bmp == null) {
+                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر قراءة الصورة المختارة للخلفية');")
+                    return@launch
+                }
+                val out = ByteArrayOutputStream()
+                bmp.compress(Bitmap.CompressFormat.JPEG, 78, out)
+                val b64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onWallpaperSelected) " +
+                        "window.KnitBridge.onWallpaperSelected('$b64');",
+                )
+            } catch (e: Exception) {
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر تعيين الخلفية: ${escapeJs(e.message ?: "")}');")
+            }
+        }
+    }
+
     fun handlePickerCancelled() {
         evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentCancelled();")
     }
@@ -1330,7 +1351,7 @@ class KnitBridge(
             if (started) {
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
-                        "window.KnitBridge.onVoiceRecordingState(true, 0, '');",
+                        "window.KnitBridge.onVoiceRecordingState(true, 0, '', false);",
                 )
             } else {
                 evaluateJs(
@@ -1375,13 +1396,55 @@ class KnitBridge(
     }
 
     @JavascriptInterface
+    fun pauseVoiceRecording() {
+        debugLog("[JS->KT] pauseVoiceRecording()")
+        mainHandler.post {
+            val paused = voiceRecorder.pause()
+            val secs = (voiceRecorder.elapsedMs() / 1000L).toInt()
+            if (paused) {
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
+                        "window.KnitBridge.onVoiceRecordingState(true, $secs, '', true);",
+                )
+            } else {
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
+                        "window.KnitBridge.onVoiceRecordingState(true, $secs, 'تعذر الإيقاف المؤقت على هذا الجهاز', false);",
+                )
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun resumeVoiceRecording() {
+        debugLog("[JS->KT] resumeVoiceRecording()")
+        mainHandler.post {
+            val resumed = voiceRecorder.resume()
+            val secs = (voiceRecorder.elapsedMs() / 1000L).toInt()
+            if (resumed) {
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
+                        "window.KnitBridge.onVoiceRecordingState(true, $secs, '', false);",
+                )
+            } else {
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
+                        "window.KnitBridge.onVoiceRecordingState(true, $secs, 'تعذر استئناف التسجيل', true);",
+                )
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun cancelVoiceRecording() {
         debugLog("[JS->KT] cancelVoiceRecording()")
-        voiceRecorder.cancel()
-        evaluateJs(
-            "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
-                "window.KnitBridge.onVoiceRecordingState(false, 0, '');",
-        )
+        mainHandler.post {
+            voiceRecorder.cancel()
+            evaluateJs(
+                "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
+                    "window.KnitBridge.onVoiceRecordingState(false, 0, '', false);",
+            )
+        }
     }
     @Volatile private var lastPlayingMsgId: String? = null
     @Volatile private var activeCallId: String? = null

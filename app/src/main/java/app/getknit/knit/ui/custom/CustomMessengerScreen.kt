@@ -16,6 +16,7 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -240,6 +241,8 @@ fun CustomMessengerScreen(
         }
     }
 
+    var pendingPickerCategory by remember { mutableStateOf("file") }
+
     val nativeFilePickerLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument(),
@@ -253,15 +256,41 @@ fun CustomMessengerScreen(
             }
         }
 
+    val photoPickerLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.PickVisualMedia(),
+        ) { uri: Uri? ->
+            if (uri != null) {
+                logUi("Photo picker selected URI (category=$pendingPickerCategory): $uri")
+                if (pendingPickerCategory == "wallpaper") {
+                    bridge.handleSelectedWallpaperUri(uri)
+                } else {
+                    bridge.handleSelectedUri(uri)
+                }
+            } else {
+                logUi("Photo picker cancelled (category=$pendingPickerCategory)")
+                bridge.handlePickerCancelled()
+            }
+        }
+
     LaunchedEffect(bridge, onNavigateRoute) {
         bridge.onOpenPicker = { category ->
-            val mimeTypes =
-                when (category) {
-                    "image" -> arrayOf("image/*")
-                    "video" -> arrayOf("video/*")
-                    else -> arrayOf("*/*")
+            pendingPickerCategory = category
+            when (category) {
+                "image", "wallpaper" -> {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
                 }
-            nativeFilePickerLauncher.launch(mimeTypes)
+                "video" -> {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                    )
+                }
+                else -> {
+                    nativeFilePickerLauncher.launch(arrayOf("*/*"))
+                }
+            }
         }
         bridge.onNavigateRoute = { screen, param ->
             logUi("Navigating to native route: screen=$screen param=$param")

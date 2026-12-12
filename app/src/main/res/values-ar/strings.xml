@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Native Settings & Profile (Arabic localization for remaining original Knit settings) -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="profile_title">الملف الشخصي</string>
+    <string name="profile_display_name_label">الاسم الظاهر</string>
+    <string name="profile_status_label">الحالة</string>
+    <string name="profile_node_id">معرّف الجهاز: %1$s</string>
+    <string name="profile_alias">الاسم المستعار: %1$s</string>
+    <string name="profile_section_public">ما يراه الآخرون</string>
+    <string name="profile_section_device">هذا الجهاز</string>
+    <string name="profile_node_id_label">معرّف الجهاز</string>
+    <string name="profile_alias_label">الاسم المستعار</string>
+    <string name="profile_open_to_chat_title">متاح للدردشة</string>
+    <string name="profile_open_to_chat_subtitle">أعلم الأشخاص القريبين أنك متاح للمحادثة.</string>
+    <string name="profile_change_photo_desc">تغيير الصورة الشخصية</string>
+    <string name="profile_remove_photo_desc">إزالة الصورة الشخصية</string>
+    <string name="profile_photo_updated">تم تحديث الصورة الشخصية</string>
+    <string name="profile_photo_removed">تمت إزالة الصورة الشخصية</string>
+
+    <!-- Battery & Permissions -->
+    <string name="onboarding_perm_battery_title">استخدام البطارية في الخلفية</string>
+    <string name="battery_allowed">استخدام البطارية في الخلفية: مسموح</string>
+    <string name="battery_optimized">استخدام البطارية في الخلفية: محسّن — قد يوقف النظام الشبكة أثناء إغلاق الشاشة.</string>
+    <string name="battery_restricted">استخدام البطارية في الخلفية: مقيّد — تتوقف الشبكة فور مغادرة التطبيق. اختر غير مقيّد لاستمرار العمل.</string>
+    <string name="battery_allow_button">السماح بالعمل في الخلفية</string>
+    <string name="unused_pause_off">الأذونات عند عدم الاستخدام: محفوظة.</string>
+    <string name="unused_pause_on">الأذونات عند عدم الاستخدام: قد يسحبها النظام بعد أشهر من عدم الاستخدام.</string>
+
+    <!-- Appearance, Theme & Dynamic Colors -->
+    <string name="settings_theme_title">المظهر</string>
+    <string name="settings_theme_subtitle">يتبع التطبيق مظهر الهاتف ما لم تغيّره هنا.</string>
+    <string name="settings_theme_system">النظام</string>
+    <string name="settings_theme_light">عادي (فاتح)</string>
+    <string name="settings_theme_dark">ليلي (داكن)</string>
+    <string name="settings_dynamic_color_title">الألوان الديناميكية</string>
+    <string name="settings_dynamic_color_subtitle">تلوين التطبيق تلقائياً حسب خلفية هاتفك (Material You). عند الإيقاف تُستخدم ألوان Knit الافتراضية.</string>
+
+    <!-- Chats & Media -->
+    <string name="settings_chats_title">المحادثات</string>
+    <string name="settings_chats_subtitle">مؤشرات الكتابة، معاينة الروابط، تصفية المحتوى والتنزيلات الكبيرة</string>
+    <string name="settings_content_filtering_title">تصفية المحتوى</string>
+    <string name="settings_content_filtering_subtitle">إخفاء الصور غير اللائقة والرسائل المسيئة الواردة من الآخرين</string>
+    <string name="settings_link_previews_title">معاينة الروابط</string>
+    <string name="settings_link_previews_subtitle">جلب عنوان وصورة الصفحة عبر الإنترنت عند إرسال رابط.</string>
+    <string name="settings_typing_indicators_title">مؤشرات الكتابة</string>
+    <string name="settings_typing_indicators_subtitle">إظهار حالة «يكتب الآن» للطرفين عند الكتابة.</string>
+    <string name="settings_bt_download_title">السؤال قبل تنزيل الملفات الكبيرة عبر البلوتوث</string>
+    <string name="settings_bt_download_subtitle">تُنزّل الملفات الكبيرة تلقائياً عبر Wi-Fi Aware، أما عبر البلوتوث فقط فتنتظر موافقتك فوق هذا الحجم.</string>
+    <string name="settings_bt_download_subtitle_bluetooth_only">فوق هذا الحجم ينتظر المرفق موافقتك قبل تنزيله عبر البلوتوث.</string>
+    <string name="settings_bt_download_never">أبداً</string>
+    <string name="settings_bt_download_1mb">أكثر من 1 ميغابايت</string>
+    <string name="settings_bt_download_5mb">أكثر من 5 ميغابايت</string>
+
+    <!-- Power & Radio -->
+    <string name="settings_low_power_title">وضع توفير الطاقة</string>
+    <string name="settings_low_power_subtitle">يوقف Wi-Fi Aware لتوفير البطارية ويبقي البلوتوث متصلاً بالشبكة.</string>
+    <string name="settings_low_power_subtitle_saver">مفعّل الآن بسبب وضع توفير البطارية في النظام.</string>
+    <string name="settings_low_power_subtitle_charging">متوقف مؤقتاً أثناء الشحن.</string>
+    <string name="settings_wifi_aware_title">Wi-Fi Aware</string>
+    <string name="settings_wifi_aware_subtitle_on">ينقل الصور والملفات بسرعة بين الهواتف القريبة.</string>
+    <string name="settings_wifi_aware_subtitle_off">متوقف. يحمل البلوتوث الشبكة لكن الصور والملفات تستغرق وقتاً أطول.</string>
+
+    <!-- Calls Settings -->
+    <string name="settings_calls_title">المكالمات</string>
+    <string name="settings_relay_calls_title">تمرير جميع المكالمات عبر خادم وسيط (Relay)</string>
+    <string name="settings_relay_calls_subtitle">تمر كل مكالمة عبر خادم TURN لإخفاء عنوان IP الخاص بك عن الطرف الآخر.</string>
+    <string name="settings_calls_summary_relays">خوادم من الموصلات المتصلة</string>
+    <string name="settings_calls_summary_none">لا يستقبل مكالمات واردة</string>
+    <string name="settings_calls_summary_no_live">لا يستقبل مكالمات مباشرة</string>
+    <string name="settings_calls_summary_no_walkie">لا يستقبل مكالمات Mesh</string>
+    <string name="settings_calls_summary_walkie">يستقبل مكالمات Mesh</string>
+    <string name="call_settings_take_live_title">استقبال المكالمات المباشرة</string>
+    <string name="call_settings_take_live_subtitle">مكالمات عبر الإنترنت أو Wi-Fi Direct.</string>
+    <string name="call_settings_take_walkie_title">استقبال مكالمات Mesh</string>
+    <string name="call_settings_take_walkie_subtitle">مكالمات لاسلكية (Walkie-Talkie) عبر الشبكة المحلية.</string>
+    <string name="call_settings_prefer_mesh_title">تفضيل مكالمات Mesh</string>
+    <string name="call_settings_prefer_mesh_subtitle">يجعل زر الاتصال في المحادثة يبدأ مكالمة Mesh افتراضياً.</string>
+    <string name="call_settings_full_screen_on">ترن المكالمات بملء الشاشة حتى عند قفل الهاتف.</string>
+    <string name="call_settings_full_screen_off">تصل المكالمات كإشعار فقط؛ فعّل «السماح بالإشعارات بملء الشاشة» لـ Knit.</string>
+</resources>

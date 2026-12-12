@@ -195,13 +195,8 @@ body {
   position: relative; user-select: none;
 }
 .conv-item:hover { background: var(--hover); }
-.conv-item.active { background: var(--accent); }
-.conv-item.active .conv-name,
-.conv-item.active .conv-time,
-.conv-item.active .conv-preview,
-.conv-item.active .conv-badge { color: #fff; }
-.conv-item.active .conv-preview { opacity: 0.8; }
-.conv-item.active .conv-time { opacity: 0.85; }
+/* Active conversation blue highlight removed (Task 6) */
+
 
 .conv-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .conv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -223,7 +218,7 @@ body {
   background: var(--accent); color: #fff; font-size: 11px; font-weight: 600;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.conv-item.active .conv-badge { background: #fff; color: var(--accent); }
+
 
 .avatar-wrap { position: relative; flex-shrink: 0; }
 .online-dot {
@@ -231,7 +226,7 @@ body {
   width: 12px; height: 12px; border-radius: 50%;
   background: var(--green); border: 2.5px solid var(--chat-bg);
 }
-.conv-item.active .online-dot { border-color: var(--accent); }
+
 .pin-icon { color: var(--accent); }
 
 .empty-list { padding: 60px 24px; text-align: center; color: var(--text-2); }
@@ -1223,15 +1218,147 @@ input[type="range"].slider::-moz-range-thumb {
 /* ============================================================
    IMAGE VIEWER
    ============================================================ */
+/* Task 2 & 3: Separate Light/Dark Mode Selector & Simple/Gallery Wallpaper Cards */
+.theme-mode-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+}
+.theme-mode-tab {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--border);
+  background: var(--surface-2); color: var(--text-1); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s var(--ease);
+}
+.theme-mode-tab.active {
+  border-color: var(--accent); background: rgba(10, 132, 255, 0.12); color: var(--accent);
+}
+.mode-panel {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 12px; margin-bottom: 12px;
+}
+.mode-panel-title {
+  font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.wallpaper-choices {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.wallpaper-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 10px; border-radius: 12px; border: 2px solid var(--border);
+  background: var(--surface-1); cursor: pointer; transition: border-color 0.15s var(--ease);
+}
+.wallpaper-card.active { border-color: var(--accent); }
+.wallpaper-swatch {
+  width: 100%; height: 58px; border-radius: 8px; border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  background-size: cover; background-position: center; overflow: hidden;
+}
+.wallpaper-card-label { font-size: 12px; font-weight: 600; color: var(--text-1); }
+
+/* Task 5: Redesigned Clean Full-Screen Image Viewer */
 .image-viewer {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.9);
-  z-index: 250; display: none; align-items: center; justify-content: center;
-  padding: 40px; animation: fadeIn 0.2s var(--ease); cursor: zoom-out;
+  position: fixed; inset: 0; background: #000;
+  z-index: 250; display: none; flex-direction: column; align-items: center; justify-content: center;
+  animation: fadeIn 0.18s var(--ease); overflow: hidden;
 }
 .image-viewer.active { display: flex; }
+.image-viewer-stage {
+  position: relative; width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; padding: 64px 0 84px;
+}
 .image-viewer img {
-  max-width: 90vw; max-height: 90vh;
-  border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  max-width: 100vw; max-height: 100%; object-fit: contain;
+  user-select: none; -webkit-user-drag: none; touch-action: none;
+  transition: transform 0.08s linear;
+}
+.iv-top-bar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0) 100%);
+}
+.iv-icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; border: none;
+  background: rgba(255,255,255,0.16); color: #fff;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; transition: background 0.15s;
+}
+.iv-icon-btn:active { background: rgba(255,255,255,0.28); }
+.iv-zoom-pill {
+  height: 36px; padding: 0 14px; border-radius: 999px; border: none;
+  background: rgba(255,255,255,0.16); color: #fff; font-size: 13px; font-weight: 600;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.iv-bottom-bar {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px 16px 24px;
+  background: linear-gradient(0deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0) 100%);
+}
+.iv-actions-pill {
+  display: flex; align-items: center; gap: 8px; padding: 6px;
+  border-radius: 999px; background: rgba(28, 28, 30, 0.78);
+  border: 1px solid rgba(255,255,255,0.14);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.iv-action-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 18px; border-radius: 999px; border: none;
+  background: transparent; color: #fff; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background 0.15s;
+}
+.iv-action-btn:active { background: rgba(255,255,255,0.16); }
+.iv-action-btn svg { width: 18px; height: 18px; }
+.iv-action-divider { width: 1px; height: 22px; background: rgba(255,255,255,0.18); }
+
+/* Task 9: Dedicated Voice Recording & Preview Bars */
+.voice-rec-bar, .voice-preview-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 22px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  min-height: 46px;
+}
+.voice-rec-bar[hidden], .voice-preview-bar[hidden], .composer-row[hidden] { display: none !important; }
+.voice-rec-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; flex-shrink: 0;
+  animation: recPulse 1s ease-in-out infinite;
+}
+.voice-rec-bar.paused .voice-rec-dot {
+  background: #ff9500; animation: none;
+}
+@keyframes recPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
+}
+.voice-rec-meta {
+  flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.voice-rec-timer {
+  font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-1);
+}
+.voice-rec-status {
+  font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.voice-bar-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: none; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-1); color: var(--text-1); cursor: pointer;
+}
+.voice-bar-btn svg { width: 18px; height: 18px; }
+.voice-bar-btn.danger { color: #ff3b30; background: rgba(255, 59, 48, 0.12); }
+.voice-bar-btn.primary { background: var(--accent); color: #fff; }
+.voice-preview-track {
+  flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.voice-preview-slider {
+  flex: 1; height: 4px; accent-color: var(--accent); cursor: pointer; min-width: 60px;
+}
+.voice-preview-time {
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--text-2); min-width: 36px; text-align: center;
 }
 
 /* ============================================================
@@ -1341,6 +1468,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4Z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
@@ -1462,7 +1591,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
           </div>
           <button class="view-once-chip" id="viewOnceChip" hidden title="عرض لمرة واحدة">
             <svg><use href="#i-eye"/></svg>
-            <span>View Once</span>
+            <span>عرض لمرة واحدة</span>
           </button>
           <button class="icon-btn" id="attachCancel"><svg><use href="#i-close"/></svg></button>
         </div>
@@ -1470,17 +1599,40 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         <div class="tiny-preview-bar" id="tinyPreviewBar" hidden>
           <svg><use href="#i-tiny"/></svg>
           <span class="tiny-preview-label">وضع الكتابة المصغر</span>
-          <span class="tiny-preview-size-tag" id="tinyPreviewSizeTag">X-SMALL</span>
+          <span class="tiny-preview-size-tag" id="tinyPreviewSizeTag">مصغر</span>
         </div>
 
-        <div class="composer-row">
-          <button class="icon-btn" id="attachBtn" title="إرفاق ملف"><svg><use href="#i-paperclip"/></svg></button>
+        <div class="composer-row" id="composerRow">
+          <button class="icon-btn" id="photoBtn" title="إرسال صورة من المعرض"><svg><use href="#i-image"/></svg></button>
+          <button class="icon-btn" id="attachBtn" title="إرسال ملف"><svg><use href="#i-paperclip"/></svg></button>
           <button class="icon-btn" id="emojiBtn" title="إيموجي"><svg><use href="#i-smile"/></svg></button>
           <button class="icon-btn" id="tinyBtn" title="وضع الكتابة المصغر"><svg><use href="#i-tiny"/></svg></button>
           <div class="composer-input-wrap" id="composerInputWrap"><textarea class="composer-input" id="msgInput" placeholder="اكتب رسالة..." rows="1"></textarea><div class="tiny-mirror" id="tinyMirror" aria-hidden="true" hidden><span class="tiny-mirror-inner" id="tinyMirrorInner"></span></div></div>
           <button class="icon-btn" id="privacyBtn" title="وضع الخصوصية"><svg><use href="#i-eye"/></svg></button>
           <button class="icon-btn record-btn" id="voiceBtn" title="تسجيل صوتي"><svg><use href="#i-mic"/></svg></button>
           <button class="send-btn" id="sendBtn" hidden title="إرسال (Enter)"><svg><use href="#i-send"/></svg></button>
+        </div>
+
+        <div class="voice-rec-bar" id="voiceRecordBar" hidden>
+          <button type="button" class="voice-bar-btn danger" id="voiceRecCancel" title="حذف التسجيل"><svg><use href="#i-trash"/></svg></button>
+          <div class="voice-rec-meta">
+            <span class="voice-rec-dot" id="voiceRecDot"></span>
+            <span class="voice-rec-timer" id="voiceRecTimer" dir="ltr">00:00</span>
+            <span class="voice-rec-status" id="voiceRecStatus">جاري التسجيل...</span>
+          </div>
+          <button type="button" class="voice-bar-btn" id="voiceRecPauseBtn" title="إيقاف مؤقت"><svg><use href="#i-pause"/></svg></button>
+          <button type="button" class="voice-bar-btn primary" id="voiceRecStopBtn" title="إنهاء ومعاينة"><svg><use href="#i-check"/></svg></button>
+        </div>
+
+        <div class="voice-preview-bar" id="voicePreviewBar" hidden>
+          <button type="button" class="voice-bar-btn danger" id="voicePreviewDelete" title="حذف الرسالة الصوتية"><svg><use href="#i-trash"/></svg></button>
+          <button type="button" class="voice-bar-btn" id="voicePreviewPlayBtn" title="تشغيل المعاينة"><svg><use href="#i-play"/></svg></button>
+          <div class="voice-preview-track">
+            <input type="range" class="voice-preview-slider" id="voicePreviewSlider" min="0" max="100" value="0" dir="ltr" />
+            <span class="voice-preview-time" id="voicePreviewTime" dir="ltr">00:00</span>
+          </div>
+          <button type="button" class="voice-bar-btn primary" id="voicePreviewSendBtn" title="إرسال الرسالة الصوتية"><svg><use href="#i-send"/></svg></button>
+          <audio id="voicePreviewAudio" preload="metadata" hidden></audio>
         </div>
 
         <div class="emoji-picker" id="emojiPicker">
@@ -1723,13 +1875,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
       </div>
 
-      <div style="font-size:12px; font-weight:700; color:var(--accent); margin: 16px 0 6px;">المظهر والمحادثة</div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-label">الوضع الليلي</div>
-          <div class="setting-desc">تفعيل المظهر الداكن للتطبيق بالكامل</div>
-        </div>
-        <div class="toggle" id="themeToggle"></div>
+      <div style="font-size:12px; font-weight:700; color:var(--accent); margin: 16px 0 8px;">المظهر والمحادثة</div>
+      <div class="theme-mode-tabs" id="themeModeTabs">
+        <button type="button" class="theme-mode-tab" id="lightModeBtn" data-mode="light">☀️ الوضع العادي</button>
+        <button type="button" class="theme-mode-tab" id="darkModeBtn" data-mode="dark">🌙 الوضع الليلي</button>
       </div>
       <div class="setting-row">
         <div>
@@ -1754,13 +1903,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         <button class="btn btn-secondary" id="customizeTinyBtn" type="button">تخصيص الحجم</button>
       </div>
 
-      <div style="padding: 16px 0 8px;">
-        <div class="setting-label" style="margin-bottom: 8px;">خلفية المحادثة</div>
-        <div class="wallpaper-grid" id="wallpaperGrid"></div>
-        <button class="btn btn-secondary btn-block" id="uploadWallpaperBtn" style="margin-top: 10px;">
-          <svg style="width:16px;height:16px;"><use href="#i-image"/></svg>
-          خلفية مخصصة
-        </button>
+      <div class="mode-panel" id="wallpaperModePanel">
+        <div class="mode-panel-title">
+          <span id="wallpaperModeTitle">خلفية الوضع العادي</span>
+          <span style="font-weight:400;opacity:0.8;">مستقلة لكل وضع</span>
+        </div>
+        <div class="wallpaper-choices" id="wallpaperGrid"></div>
       </div>
 
       <div style="padding: 16px 0; border-top: 1px solid var(--border); margin-top: 8px;">
@@ -1776,19 +1924,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 <div class="modal-overlay" id="tinyCustomModal">
   <div class="modal" style="max-width: 420px;">
     <div class="modal-header">
-      <h2>Customize Tiny Message</h2>
+      <h2>تخصيص الرسائل المصغرة</h2>
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
       <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <div class="setting-label">Text Size (حجم النص)</div>
+        <div class="setting-label">حجم النص</div>
         <div style="font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;" id="tinySizeValue" dir="ltr">80</div>
       </div>
       <input type="range" min="1" max="100" step="1" class="slider" id="tinySizeSlider" dir="ltr" />
       <div class="slider-labels" dir="ltr"><span>1</span><span>20</span><span>50</span><span>80</span><span>100</span></div>
 
       <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:18px;">
-        <div class="setting-label">Tiny Message Opacity (الشفافية)</div>
+        <div class="setting-label">شفافية الرسالة المصغرة</div>
         <div style="font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;" id="tinyOpacityValue" dir="ltr">100</div>
       </div>
       <input type="range" min="0" max="100" step="1" class="slider" id="tinyOpacitySlider" dir="ltr" />
@@ -1821,7 +1969,20 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 <div class="context-menu" id="contextMenu"></div>
 <div class="toast-container" id="toastContainer"></div>
 <div class="image-viewer" id="imageViewer">
-  <div id="imageViewerBar" style="position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:linear-gradient(180deg,rgba(0,0,0,0.65),transparent);z-index:10;gap:8px;"><div style="display:flex;gap:8px;"><button type="button" id="imageViewerClose" style="background:rgba(255,255,255,0.18);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:15px;cursor:pointer;">&#x2715;</button><button type="button" id="imageViewerReset" style="background:rgba(255,255,255,0.18);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer;">1:1</button></div><div style="display:flex;gap:8px;"><button type="button" id="imageViewerSave" style="background:rgba(255,255,255,0.18);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer;">&#x2B07; &#x62D;&#x641;&#x638;</button><button type="button" id="imageViewerReply" style="background:rgba(255,255,255,0.18);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer;">&#x21A9; &#x631;&#x62F;</button></div></div><img id="imageViewerImg" alt="" style="touch-action:none;" />
+  <div class="iv-top-bar" id="imageViewerBar">
+    <button type="button" class="iv-icon-btn" id="imageViewerClose" aria-label="إغلاق"><svg style="width:20px;height:20px;"><use href="#i-close"/></svg></button>
+    <button type="button" class="iv-zoom-pill" id="imageViewerReset" title="إعادة ضبط التكبير">1:1</button>
+  </div>
+  <div class="image-viewer-stage" id="imageViewerStage">
+    <img id="imageViewerImg" alt="" />
+  </div>
+  <div class="iv-bottom-bar">
+    <div class="iv-actions-pill">
+      <button type="button" class="iv-action-btn" id="imageViewerSave"><svg><use href="#i-download"/></svg><span>حفظ</span></button>
+      <span class="iv-action-divider"></span>
+      <button type="button" class="iv-action-btn" id="imageViewerReply"><svg><use href="#i-reply"/></svg><span>رد</span></button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1981,6 +2142,10 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       if (data.forceOpenConversationId) {
         state.activeConversationId = data.forceOpenConversationId;
         uiState.hasUserOpenedChat = true;
+      } else if (document.body.classList.contains('native-app') || window.innerWidth <= 768) {
+        if (!uiState.hasUserOpenedChat) {
+          state.activeConversationId = null;
+        }
       } else if (data.activeConversationId && (!state.activeConversationId || !getConversation(state.activeConversationId))) {
         state.activeConversationId = data.activeConversationId;
       }
@@ -2033,45 +2198,34 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
   },
 
-  onVoiceRecordingState: function(active, elapsedSec, errorMsg) {
+  onWallpaperSelected: function(dataUrl) {
+    if (!dataUrl) return;
+    const mode = getActiveThemeMode();
+    const mp = getModePref(mode);
+    mp.wallpaper = 'custom';
+    mp.customWallpaper = dataUrl;
+    save();
+    applyWallpaper();
+    renderWallpaperGrid();
+    showToast(mode === 'dark' ? 'تم تحديث خلفية الوضع الليلي' : 'تم تحديث خلفية الوضع العادي', 'success');
+  },
+
+  onVoiceRecordingState: function(active, elapsedSec, errorMsg, paused) {
     uiState.nativeRecording = !!active;
-    const btn = $('#voiceBtn');
+    uiState.recordingPaused = !!paused;
     if (active) {
-      recordStartTime = Date.now();
-      if (btn) {
-        btn.classList.add('recording');
-        btn.innerHTML = '<svg><use href="#i-stop"/></svg>';
-        btn.title = 'جاري التسجيل... انقر للإيقاف';
-      }
-      clearInterval(recordTimerInterval);
-      let secs = elapsedSec || 0;
-      recordTimerInterval = setInterval(() => {
-        secs++;
-        if (btn) btn.title = `جاري التسجيل: ${secs}″`;
-      }, 1000);
-      showToast('جاري التسجيل الصوتي (AAC)... انقر للإيقاف', 'info', 2000);
+      setVoiceRecordingUI(true, !!paused, typeof elapsedSec === 'number' ? elapsedSec : recordElapsedSec);
+      if (errorMsg) showToast(errorMsg, 'error', 2600);
     } else {
-      clearInterval(recordTimerInterval);
-      recordTimerInterval = null;
-      if (btn) {
-        btn.classList.remove('recording');
-        btn.innerHTML = '<svg><use href="#i-mic"/></svg>';
-        btn.title = 'تسجيل صوتي';
-      }
+      setVoiceRecordingUI(false, false, 0);
       if (errorMsg) showToast(errorMsg, 'error', 3000);
     }
   },
 
   onVoiceRecorded: function(dataUrl, durationSec, sizeBytes) {
     uiState.nativeRecording = false;
-    clearInterval(recordTimerInterval);
-    recordTimerInterval = null;
-    const btn = $('#voiceBtn');
-    if (btn) {
-      btn.classList.remove('recording');
-      btn.innerHTML = '<svg><use href="#i-mic"/></svg>';
-      btn.title = 'تسجيل صوتي';
-    }
+    uiState.recordingPaused = false;
+    setVoiceRecordingUI(false, false, 0);
     uiState.pendingAttachment = {
       type: 'voice',
       data: dataUrl,
@@ -2079,9 +2233,9 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       duration: durationSec || 1,
       size: sizeBytes || 0
     };
+    showVoicePreviewBar(uiState.pendingAttachment);
     updateAttachmentPreview();
     updateSendBtn();
-    showToast(`تم تسجيل الرسالة الصوتية (${durationSec || 1}″)`, 'success', 2000);
   },
 
   onOpenConversation: function(convId) {
@@ -2193,17 +2347,21 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       }
 
       const existingIdx = conv.messages.findIndex(m => m.id === msg.id); const isBrandNew = existingIdx < 0;
+      const chatVisibleNow = isChatActuallyVisible(conv.id);
       if (existingIdx >= 0) {
         conv.messages[existingIdx] = msg;
       } else {
         conv.messages.push(msg);
-        if (state.activeConversationId !== conv.id) {
+        if (!chatVisibleNow && msg.senderId !== 'me') {
           conv.unread = (conv.unread || 0) + 1;
         }
       }
-      conv.messages = sortMessagesCausally(conv.messages); if (uiState.typingConvs) uiState.typingConvs.delete(conv.id); if (state.activeConversationId === conv.id) { showTypingIndicator(false); checkVisibleMessagesAndMarkRead(); }          
-       renderAll(); if (state.activeConversationId === conv.id && !document.hidden && msg.senderId !== 'me') setTimeout(checkVisibleMessagesAndMarkRead, 50);
-      if (isBrandNew && msg.senderId !== 'me' && !msg.read && !msg.pending && !_notifiedIds.has(String(msg.id)) && Date.now() >= (window._suppressToastUntil || 0) && state.activeConversationId !== conv.id && !conv.muted) { markMsgNotified(msg.id);
+      conv.messages = sortMessagesCausally(conv.messages);
+      if (uiState.typingConvs) uiState.typingConvs.delete(conv.id);
+      if (chatVisibleNow) { showTypingIndicator(false); checkVisibleMessagesAndMarkRead(); }
+      renderAll();
+      if (chatVisibleNow && msg.senderId !== 'me') setTimeout(checkVisibleMessagesAndMarkRead, 50);
+      if (isBrandNew && msg.senderId !== 'me' && !msg.read && !msg.pending && !_notifiedIds.has(String(msg.id)) && Date.now() >= (window._suppressToastUntil || 0) && !chatVisibleNow && !conv.muted) { markMsgNotified(msg.id);
         const contact = getContact(conv.contactId);
         showToast((contact ? contact.name : 'رسالة جديدة') + ': ' + previewText(msg).slice(0, 40), 'info', 3000);
         playNotificationSound();
@@ -2686,7 +2844,7 @@ function previewText(msg) {
   if (!msg) return 'لا توجد رسائل بعد';
   if (msg.deleted) return 'تم حذف هذه الرسالة';
   if (msg.type === 'image') {
-    if (msg.viewOnce) return msg.viewed ? '📷 View Once (تم العرض)' : '📷 View Once';
+    if (msg.viewOnce) return msg.viewed ? '📷 عرض لمرة واحدة (تم العرض)' : '📷 عرض لمرة واحدة';
     return '📷 صورة';
   }
   if (msg.type === 'file') return '📎 ملف';
@@ -2820,7 +2978,18 @@ function renderChat() {
   if (isTypingNow) showTypingIndicator(true);
 }
 
-function sortMessagesCausally(list) { const byTs = [...(list || [])].sort((a, b) => (Number(a.ts || a.sentAt) || 0) - (Number(b.ts || b.sentAt) || 0)); const byId = new Map(byTs.map(m => [m.id, m])); const res = [], visited = new Set(), visiting = new Set(); function visit(m) { if (!m || visited.has(m.id) || visiting.has(m.id)) return; visiting.add(m.id); const pid = typeof m.replyTo === 'string' ? m.replyTo : m.replyTo?.id; if (pid && byId.has(pid)) visit(byId.get(pid)); visiting.delete(m.id); visited.add(m.id); res.push(m); } for (const m of byTs) visit(m); return res; } function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!conv || document.hidden) return; const el = $('#messages'); if (!el || el.offsetParent === null) return; const incoming = (conv.messages || []).filter(m => m.senderId !== 'me' && !m.deletedForMe); if (!incoming.length) return; const lastMsg = incoming[incoming.length - 1]; const row = el.querySelector('.msg-row[data-msg-id="' + lastMsg.id + '"]') || el.querySelector('[data-msg-id="' + lastMsg.id + '"]'); if (!row) return; const er = el.getBoundingClientRect(), rr = row.getBoundingClientRect(); if (rr.bottom > er.top && rr.top < er.bottom) { const acked = (uiState.ackedReadIds = uiState.ackedReadIds || new Set()); if (acked.has(lastMsg.id)) return; acked.add(lastMsg.id); window.KnitNative?.markMessageRead ? window.KnitNative.markMessageRead(state.activeConversationId, lastMsg.id) : window.KnitNative?.markConversationRead?.(state.activeConversationId); } } function renderMessages(forceScrollBottom) {
+function sortMessagesCausally(list) { const byTs = [...(list || [])].sort((a, b) => (Number(a.ts || a.sentAt) || 0) - (Number(b.ts || b.sentAt) || 0)); const byId = new Map(byTs.map(m => [m.id, m])); const res = [], visited = new Set(), visiting = new Set(); function visit(m) { if (!m || visited.has(m.id) || visiting.has(m.id)) return; visiting.add(m.id); const pid = typeof m.replyTo === 'string' ? m.replyTo : m.replyTo?.id; if (pid && byId.has(pid)) visit(byId.get(pid)); visiting.delete(m.id); visited.add(m.id); res.push(m); } for (const m of byTs) visit(m); return res; } function isChatActuallyVisible(convId) {
+  if (!convId || document.hidden) return false;
+  if (state.activeConversationId !== convId) return false;
+  const isMobileLayout = document.body.classList.contains('native-app') || window.innerWidth <= 768;
+  if (isMobileLayout) {
+    if (!uiState.hasUserOpenedChat) return false;
+    const sb = $('#sidebar');
+    if (sb && !sb.classList.contains('hidden')) return false;
+  }
+  return true;
+}
+function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!conv || !isChatActuallyVisible(conv.id)) return; const el = $('#messages'); if (!el || el.offsetParent === null) return; const incoming = (conv.messages || []).filter(m => m.senderId !== 'me' && !m.deletedForMe); if (!incoming.length) return; const lastMsg = incoming[incoming.length - 1]; const row = el.querySelector('.msg-row[data-msg-id="' + lastMsg.id + '"]') || el.querySelector('[data-msg-id="' + lastMsg.id + '"]'); if (!row) return; const er = el.getBoundingClientRect(), rr = row.getBoundingClientRect(); if (rr.bottom > er.top && rr.top < er.bottom) { const acked = (uiState.ackedReadIds = uiState.ackedReadIds || new Set()); if (acked.has(lastMsg.id)) return; acked.add(lastMsg.id); window.KnitNative?.markMessageRead ? window.KnitNative.markMessageRead(state.activeConversationId, lastMsg.id) : window.KnitNative?.markConversationRead?.(state.activeConversationId); } } function renderMessages(forceScrollBottom) {
   const conv = getActiveConv();
   const container = $('#messages');
   if (!conv) { container.innerHTML = ''; return; }
@@ -2883,7 +3052,7 @@ function messageHtml(m, conv, searchQ) {
       let origPreview;
       if (orig.deleted) origPreview = 'تم حذف هذه الرسالة';
       else if (orig.type === 'image') {
-        if (orig.viewOnce) origPreview = orig.viewed ? '📷 View Once (تم العرض)' : '📷 View Once';
+        if (orig.viewOnce) origPreview = orig.viewed ? '📷 عرض لمرة واحدة (تم العرض)' : '📷 عرض لمرة واحدة';
         else origPreview = '📷 صورة';
       } else if (orig.type === 'file') origPreview = '📎 ملف';
       else if (orig.type === 'voice') origPreview = '🎤 رسالة صوتية';
@@ -2921,7 +3090,7 @@ function messageHtml(m, conv, searchQ) {
             <button class="view-once-bubble" data-view-once="${m.id}" type="button">
               <div class="view-once-icon"><svg><use href="#i-eye"/></svg></div>
               <div class="view-once-info">
-                <div class="view-once-title">View Once Photo</div>
+                <div class="view-once-title">صورة للعرض لمرة واحدة</div>
                 <div class="view-once-sub">اضغط للمشاهدة مرة واحدة</div>
               </div>
             </button>`;
@@ -3329,10 +3498,11 @@ function updateAttachmentPreview() {
   const el = $('#attachmentPreview');
   const a = uiState.pendingAttachment;
   const chip = $('#viewOnceChip');
-  if (!a) {
+  if (!a || a.type === 'voice') {
     el.hidden = true;
     uiState.pendingViewOnce = false;
     if (chip) { chip.hidden = true; chip.classList.remove('active'); }
+    if (!a) hideVoicePreviewBar();
     return;
   }
   el.hidden = false;
@@ -3348,7 +3518,7 @@ function updateAttachmentPreview() {
     if (a.type === 'image') {
       chip.hidden = false;
       chip.classList.toggle('active', uiState.pendingViewOnce);
-      chip.querySelector('span').textContent = uiState.pendingViewOnce ? 'View Once ✓' : 'View Once';
+      chip.querySelector('span').textContent = uiState.pendingViewOnce ? 'عرض لمرة واحدة ✓' : 'عرض لمرة واحدة';
     } else {
       chip.hidden = true;
       uiState.pendingViewOnce = false;
@@ -3366,7 +3536,7 @@ function updateTinyModeUI() {
     input.classList.add('tiny-mode');
     input.style.caretColor = px < 8 ? 'transparent' : '';
     input.style.setProperty('--tiny-size', px + 'px');
-    $('#tinyPreviewSizeTag').textContent = 'TINY ' + state.settings.tinyScale;
+    $('#tinyPreviewSizeTag').textContent = 'مصغر ' + state.settings.tinyScale;
     bar.hidden = false;
     btn.classList.add('active');
     btn.title = 'إيقاف وضع الكتابة المصغر';
@@ -3395,6 +3565,94 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let recordStartTime = 0;
 let recordTimerInterval = null;
+let recordElapsedSec = 0;
+let webRecordCancelled = false;
+
+function formatVoiceMMSS(totalSec) {
+  const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function setVoiceRecordingUI(active, paused, elapsedSec) {
+  const row = $('#composerRow');
+  const bar = $('#voiceRecordBar');
+  const previewBar = $('#voicePreviewBar');
+  const timerEl = $('#voiceRecTimer');
+  const statusEl = $('#voiceRecStatus');
+  const pauseBtn = $('#voiceRecPauseBtn');
+  clearInterval(recordTimerInterval);
+  recordTimerInterval = null;
+  if (active) {
+    if (previewBar) previewBar.hidden = true;
+    if (row) row.hidden = true;
+    if (bar) {
+      bar.hidden = false;
+      bar.classList.toggle('paused', !!paused);
+    }
+    recordElapsedSec = Math.max(0, Math.floor(Number(elapsedSec) || 0));
+    if (timerEl) timerEl.textContent = formatVoiceMMSS(recordElapsedSec);
+    if (statusEl) statusEl.textContent = paused ? 'متوقف مؤقتاً' : 'جاري التسجيل...';
+    if (pauseBtn) {
+      pauseBtn.innerHTML = paused ? '<svg><use href="#i-mic"/></svg>' : '<svg><use href="#i-pause"/></svg>';
+      pauseBtn.title = paused ? 'استئناف التسجيل' : 'إيقاف مؤقت';
+    }
+    if (!paused) {
+      recordTimerInterval = setInterval(() => {
+        recordElapsedSec++;
+        if (timerEl) timerEl.textContent = formatVoiceMMSS(recordElapsedSec);
+        if (recordElapsedSec >= 120) stopRecording();
+      }, 1000);
+    }
+  } else {
+    if (bar) {
+      bar.hidden = true;
+      bar.classList.remove('paused');
+    }
+    const hasVoicePreview = uiState.pendingAttachment && uiState.pendingAttachment.type === 'voice';
+    if (row && !hasVoicePreview) row.hidden = false;
+  }
+}
+
+function stopVoicePreviewPlayback() {
+  const audio = $('#voicePreviewAudio');
+  const playBtn = $('#voicePreviewPlayBtn');
+  if (audio) {
+    try { audio.pause(); audio.currentTime = 0; } catch (_) {}
+  }
+  if (playBtn) playBtn.innerHTML = '<svg><use href="#i-play"/></svg>';
+}
+
+function showVoicePreviewBar(att) {
+  const row = $('#composerRow');
+  const recBar = $('#voiceRecordBar');
+  const previewBar = $('#voicePreviewBar');
+  const audio = $('#voicePreviewAudio');
+  const slider = $('#voicePreviewSlider');
+  const timeEl = $('#voicePreviewTime');
+  const playBtn = $('#voicePreviewPlayBtn');
+  if (!previewBar || !att) return;
+  if (recBar) recBar.hidden = true;
+  if (row) row.hidden = true;
+  previewBar.hidden = false;
+  if (slider) slider.value = '0';
+  if (timeEl) timeEl.textContent = formatVoiceMMSS(att.duration || 1);
+  if (playBtn) playBtn.innerHTML = '<svg><use href="#i-play"/></svg>';
+  if (audio && att.data) {
+    audio.src = att.data;
+    try { audio.load(); } catch (_) {}
+  }
+}
+
+function hideVoicePreviewBar() {
+  stopVoicePreviewPlayback();
+  const previewBar = $('#voicePreviewBar');
+  const row = $('#composerRow');
+  const recBar = $('#voiceRecordBar');
+  if (previewBar) previewBar.hidden = true;
+  if (row && (!recBar || recBar.hidden)) row.hidden = false;
+}
 
 async function toggleRecording() {
   if (window.KnitNative && window.KnitNative.startVoiceRecording) {
@@ -3405,7 +3663,10 @@ async function toggleRecording() {
     }
     return;
   }
-  if (mediaRecorder && mediaRecorder.state === 'recording') { stopRecording(); return; }
+  if (mediaRecorder && (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused')) {
+    stopRecording();
+    return;
+  }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     showToast('التسجيل الصوتي يتطلب صلاحية الميكروفون في تطبيق Android', 'error');
     return;
@@ -3413,46 +3674,81 @@ async function toggleRecording() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     recordedChunks = [];
+    webRecordCancelled = false;
     mediaRecorder = new MediaRecorder(stream);
     mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
     mediaRecorder.onstop = async () => {
       stream.getTracks().forEach(t => t.stop());
+      if (webRecordCancelled) {
+        setVoiceRecordingUI(false, false, 0);
+        return;
+      }
       const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/aac' });
       const reader = new FileReader();
       reader.onloadend = () => {
-        const duration = Math.max(1, Math.round((Date.now() - recordStartTime) / 1000));
-        uiState.pendingAttachment = { type: 'voice', data: reader.result, name: 'رسالة صوتية', duration };
+        const duration = Math.max(1, recordElapsedSec || Math.round((Date.now() - recordStartTime) / 1000));
+        uiState.pendingAttachment = { type: 'voice', data: reader.result, name: 'رسالة صوتية', duration, size: blob.size };
+        setVoiceRecordingUI(false, false, 0);
+        showVoicePreviewBar(uiState.pendingAttachment);
         updateAttachmentPreview();
         updateSendBtn();
-        showToast('تم تسجيل الرسالة الصوتية', 'success');
       };
       reader.readAsDataURL(blob);
     };
     mediaRecorder.start();
     recordStartTime = Date.now();
-    $('#voiceBtn').classList.add('recording');
-    $('#voiceBtn').innerHTML = '<svg><use href="#i-stop"/></svg>';
-    let secs = 0;
-    recordTimerInterval = setInterval(() => {
-      secs++;
-      $('#voiceBtn').title = `جاري التسجيل: ${secs}″`;
-      if (secs >= 60) stopRecording();
-    }, 1000);
-    showToast('جاري التسجيل... انقر للإيقاف', 'info');
+    uiState.recordingPaused = false;
+    setVoiceRecordingUI(true, false, 0);
   } catch (e) {
     showToast('تعذر الوصول إلى الميكروفون: تأكد من منح الإذن للتطبيق', 'error');
   }
 }
+
+function togglePauseRecording() {
+  if (window.KnitNative && uiState.nativeRecording) {
+    if (uiState.recordingPaused && window.KnitNative.resumeVoiceRecording) {
+      window.KnitNative.resumeVoiceRecording();
+    } else if (!uiState.recordingPaused && window.KnitNative.pauseVoiceRecording) {
+      window.KnitNative.pauseVoiceRecording();
+    }
+    return;
+  }
+  if (!mediaRecorder) return;
+  if (mediaRecorder.state === 'recording' && typeof mediaRecorder.pause === 'function') {
+    mediaRecorder.pause();
+    uiState.recordingPaused = true;
+    setVoiceRecordingUI(true, true, recordElapsedSec);
+  } else if (mediaRecorder.state === 'paused' && typeof mediaRecorder.resume === 'function') {
+    mediaRecorder.resume();
+    uiState.recordingPaused = false;
+    setVoiceRecordingUI(true, false, recordElapsedSec);
+  }
+}
+
+function cancelRecording() {
+  if (window.KnitNative && uiState.nativeRecording && window.KnitNative.cancelVoiceRecording) {
+    window.KnitNative.cancelVoiceRecording();
+    return;
+  }
+  webRecordCancelled = true;
+  if (mediaRecorder && (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused')) {
+    mediaRecorder.stop();
+  }
+  uiState.recordingPaused = false;
+  setVoiceRecordingUI(false, false, 0);
+}
+
 function stopRecording() {
   if (window.KnitNative && window.KnitNative.stopVoiceRecording && uiState.nativeRecording) {
     window.KnitNative.stopVoiceRecording();
     return;
   }
-  if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
-  clearInterval(recordTimerInterval);
-  $('#voiceBtn').classList.remove('recording');
-  $('#voiceBtn').innerHTML = '<svg><use href="#i-mic"/></svg>';
-  $('#voiceBtn').title = 'تسجيل صوتي';
+  webRecordCancelled = false;
+  if (mediaRecorder && (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused')) {
+    mediaRecorder.stop();
+  } else {
+    setVoiceRecordingUI(false, false, 0);
+  }
 }
 
 /* ============================================================
@@ -3509,35 +3805,60 @@ function renderEmojiPicker() {
 /* ============================================================
    WALLPAPERS
    ============================================================ */
-const WALLPAPERS = {
-  default: null,
-  blue: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-  purple: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-  sunset: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-  mint: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
-  forest: 'linear-gradient(135deg, #134e5e 0%, #71b280 100%)',
-  night: 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)',
-  peach: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
-};
+function getActiveThemeMode() {
+  return state.settings.theme === 'dark' ? 'dark' : 'light';
+}
+function ensureModePrefs() {
+  if (!state.settings.modePrefs || typeof state.settings.modePrefs !== 'object') {
+    const legacyCustom = state.settings.wallpaper === 'custom' && state.settings.customWallpaper ? state.settings.customWallpaper : null;
+    state.settings.modePrefs = {
+      light: { wallpaper: legacyCustom ? 'custom' : 'plain', customWallpaper: legacyCustom },
+      dark: { wallpaper: 'plain', customWallpaper: null },
+    };
+  }
+  if (!state.settings.modePrefs.light) state.settings.modePrefs.light = { wallpaper: 'plain', customWallpaper: null };
+  if (!state.settings.modePrefs.dark) state.settings.modePrefs.dark = { wallpaper: 'plain', customWallpaper: null };
+  return state.settings.modePrefs;
+}
+function getModePref(mode) {
+  const prefs = ensureModePrefs();
+  return mode === 'dark' ? prefs.dark : prefs.light;
+}
 function applyWallpaper() {
   const container = $('#messages');
   if (!container) return;
-  const w = state.settings.wallpaper;
-  if (w === 'custom' && state.settings.customWallpaper) {
-    container.style.background = `url("${state.settings.customWallpaper}") center/cover no-repeat`;
-  } else if (WALLPAPERS[w]) {
-    container.style.background = WALLPAPERS[w];
+  const mode = getActiveThemeMode();
+  const mp = getModePref(mode);
+  if (mp.wallpaper === 'custom' && mp.customWallpaper) {
+    container.style.background = `url("${mp.customWallpaper}") center/cover no-repeat`;
   } else {
-    container.style.background = '';
+    container.style.background = mode === 'dark' ? '#000000' : '#ffffff';
   }
 }
 function renderWallpaperGrid() {
   const grid = $('#wallpaperGrid');
-  grid.innerHTML = Object.keys(WALLPAPERS).map(key => {
-    const bg = WALLPAPERS[key] || 'var(--chat-bg)';
-    const active = state.settings.wallpaper === key ? 'active' : '';
-    return `<div class="wallpaper-option ${active}" data-wallpaper="${key}" style="background:${bg};"></div>`;
-  }).join('') + `<div class="wallpaper-option ${state.settings.wallpaper === 'custom' ? 'active' : ''}" data-wallpaper="custom" style="background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-2);"><svg style="width:20px;height:20px;"><use href="#i-plus"/></svg></div>`;
+  if (!grid) return;
+  const mode = getActiveThemeMode();
+  const mp = getModePref(mode);
+  const titleEl = $('#wallpaperModeTitle');
+  if (titleEl) titleEl.textContent = mode === 'dark' ? 'خلفية الوضع الليلي' : 'خلفية الوضع العادي';
+  const plainColor = mode === 'dark' ? '#000000' : '#ffffff';
+  const plainLabel = mode === 'dark' ? 'أسود بسيط' : 'أبيض بسيط';
+  const customStyle = mp.customWallpaper
+    ? `background-image:url('${mp.customWallpaper}');`
+    : 'background:var(--surface-2);color:var(--text-2);';
+  const customInner = mp.customWallpaper
+    ? ''
+    : '<svg style="width:22px;height:22px;"><use href="#i-image"/></svg>';
+  grid.innerHTML =
+    `<button type="button" class="wallpaper-card ${mp.wallpaper !== 'custom' ? 'active' : ''}" data-wallpaper="plain">` +
+      `<div class="wallpaper-swatch" style="background:${plainColor};"></div>` +
+      `<span class="wallpaper-card-label">${plainLabel}</span>` +
+    `</button>` +
+    `<button type="button" class="wallpaper-card ${mp.wallpaper === 'custom' ? 'active' : ''}" data-wallpaper="custom">` +
+      `<div class="wallpaper-swatch" style="${customStyle}">${customInner}</div>` +
+      `<span class="wallpaper-card-label">${mp.customWallpaper ? 'تغيير من المعرض' : 'صورة من المعرض'}</span>` +
+    `</button>`;
 }
 
 /* ============================================================
@@ -3562,9 +3883,12 @@ function playNotificationSound() {
    THEME
    ============================================================ */
 function applyTheme() {
-  document.documentElement.setAttribute('data-theme', state.settings.theme);
-  const t = $('#themeToggle');
-  if (t) t.classList.toggle('on', state.settings.theme === 'dark');
+  const mode = getActiveThemeMode();
+  document.documentElement.setAttribute('data-theme', mode);
+  $('#lightModeBtn')?.classList.toggle('active', mode === 'light');
+  $('#darkModeBtn')?.classList.toggle('active', mode === 'dark');
+  applyWallpaper();
+  renderWallpaperGrid();
 }
 
 /* ============================================================
@@ -3705,7 +4029,7 @@ function cleanupTransientUI() {
     }
     window.cleanupTransientUI = cleanupTransientUI;
     function openChatOnMobile() { cleanupTransientUI(); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); }
-function closeChatOnMobile() { cleanupTransientUI(); $('#sidebar').classList.remove('hidden'); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
+function closeChatOnMobile() { cleanupTransientUI(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
    VIEWPORT
@@ -4136,12 +4460,14 @@ function updateCallMicState() {
 }
 
 function endCall(fromNative) {
+  const overlay = $('#callOverlay');
+  const hadCall = !!uiState.call || !!(overlay && overlay.classList.contains('active'));
   clearInterval(callInterval);
   callInterval = null;
   uiState.call = null;
-  $('#callOverlay').classList.remove('active');
+  if (overlay) overlay.classList.remove('active');
   if (fromNative !== true && window.KnitNative && window.KnitNative.endVoiceCall) { window.KnitNative.endVoiceCall(); }
-  showToast('انتهت المكالمة', 'info');
+  if (hadCall) showToast('انتهت المكالمة', 'info');
 }
 
 /* ============================================================
@@ -4484,33 +4810,84 @@ function bindEvents() {
     });
   }
 
+  $('#photoBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window.KnitNative && window.KnitNative.openFilePicker) {
+      window.KnitNative.openFilePicker('image');
+    } else {
+      $('#imageInput').click();
+    }
+  });
+
   $('#attachBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    showContextMenu(rect.left, rect.bottom + 6, [
-      { label: 'صورة', icon: '#i-image', action: 'img', onClick: () => {
-        if (window.KnitNative && window.KnitNative.openFilePicker) {
-          window.KnitNative.openFilePicker('image');
-        } else {
-          $('#imageInput').click();
-        }
-      }},
-      { label: 'فيديو', icon: '#i-video', action: 'video', onClick: () => {
-        if (window.KnitNative && window.KnitNative.openFilePicker) {
-          window.KnitNative.openFilePicker('video');
-        } else {
-          $('#fileInput').click();
-        }
-      }},
-      { label: 'ملف أو مستند', icon: '#i-file', action: 'file', onClick: () => {
-        if (window.KnitNative && window.KnitNative.openFilePicker) {
-          window.KnitNative.openFilePicker('file');
-        } else {
-          $('#fileInput').click();
-        }
-      }},
-    ]);
+    if (window.KnitNative && window.KnitNative.openFilePicker) {
+      window.KnitNative.openFilePicker('file');
+    } else {
+      $('#fileInput').click();
+    }
   });
+
+  // Task 9: Voice Recording & Preview Bar Controls
+  $('#voiceRecPauseBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePauseRecording();
+  });
+  $('#voiceRecCancel')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    cancelRecording();
+  });
+  $('#voiceRecStopBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stopRecording();
+  });
+  $('#voicePreviewDelete')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    uiState.pendingAttachment = null;
+    hideVoicePreviewBar();
+    updateAttachmentPreview();
+    updateSendBtn();
+  });
+  $('#voicePreviewSendBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stopVoicePreviewPlayback();
+    hideVoicePreviewBar();
+    sendMessage();
+  });
+  (function() {
+    const audio = $('#voicePreviewAudio');
+    const playBtn = $('#voicePreviewPlayBtn');
+    const slider = $('#voicePreviewSlider');
+    const timeEl = $('#voicePreviewTime');
+    if (!audio || !playBtn) return;
+    playBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (audio.paused) {
+        audio.play().then(() => {
+          playBtn.innerHTML = '<svg><use href="#i-pause"/></svg>';
+        }).catch(() => {
+          showToast('تعذر تشغيل المعاينة الصوتية', 'error');
+        });
+      } else {
+        audio.pause();
+        playBtn.innerHTML = '<svg><use href="#i-play"/></svg>';
+      }
+    });
+    audio.addEventListener('timeupdate', () => {
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (uiState.pendingAttachment?.duration || 1);
+      if (slider) slider.value = String(Math.min(100, Math.round((audio.currentTime / dur) * 100)));
+      if (timeEl) timeEl.textContent = formatVoiceMMSS(audio.currentTime);
+    });
+    audio.addEventListener('ended', () => {
+      playBtn.innerHTML = '<svg><use href="#i-play"/></svg>';
+      if (slider) slider.value = '0';
+      if (timeEl) timeEl.textContent = formatVoiceMMSS(uiState.pendingAttachment?.duration || 1);
+    });
+    slider?.addEventListener('input', () => {
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (uiState.pendingAttachment?.duration || 1);
+      audio.currentTime = (Number(slider.value) / 100) * dur;
+    });
+  })();
 
   $('#imageInput').addEventListener('change', async (e) => {
     const file = e.target.files[0];
@@ -4743,13 +5120,21 @@ function bindEvents() {
     }
   });
 
-  $('#themeToggle').addEventListener('click', () => {
-    state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(); save();
-    if (window.KnitNative && window.KnitNative.setNativeSetting) {
-      window.KnitNative.setNativeSetting('theme', state.settings.theme);
+  function setThemeMode(mode) {
+    const next = mode === 'dark' ? 'dark' : 'light';
+    if (state.settings.theme === next) {
+      applyTheme();
+      return;
     }
-  });
+    state.settings.theme = next;
+    applyTheme();
+    save();
+    if (window.KnitNative && window.KnitNative.setNativeSetting) {
+      window.KnitNative.setNativeSetting('theme', next);
+    }
+  }
+  $('#lightModeBtn')?.addEventListener('click', () => setThemeMode('light'));
+  $('#darkModeBtn')?.addEventListener('click', () => setThemeMode('dark'));
   $('#soundToggle').addEventListener('click', () => {
     state.settings.sound = !state.settings.sound;
     $('#soundToggle').classList.toggle('on', state.settings.sound);
@@ -4779,28 +5164,42 @@ function bindEvents() {
   });
 
   $('#wallpaperGrid').addEventListener('click', (e) => {
-    const opt = e.target.closest('.wallpaper-option');
+    const opt = e.target.closest('.wallpaper-card');
     if (!opt) return;
     const key = opt.dataset.wallpaper;
-    if (key === 'custom') { $('#wallpaperInput').click(); return; }
-    state.settings.wallpaper = key;
-    save(); applyWallpaper(); renderWallpaperGrid();
+    const mode = getActiveThemeMode();
+    const mp = getModePref(mode);
+    if (key === 'custom') {
+      if (window.KnitNative && window.KnitNative.openFilePicker) {
+        window.KnitNative.openFilePicker('wallpaper');
+      } else {
+        $('#wallpaperInput').click();
+      }
+      return;
+    }
+    mp.wallpaper = 'plain';
+    save();
+    applyWallpaper();
+    renderWallpaperGrid();
   });
   $('#wallpaperInput').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onloadend = async () => {
-      const compressed = await compressImage(reader.result, 1000, 0.7);
-      state.settings.customWallpaper = compressed;
-      state.settings.wallpaper = 'custom';
-      save(); applyWallpaper(); renderWallpaperGrid();
-      showToast('تم تحديث الخلفية', 'success');
+      const compressed = await compressImage(reader.result, 1000, 0.72);
+      const mode = getActiveThemeMode();
+      const mp = getModePref(mode);
+      mp.customWallpaper = compressed;
+      mp.wallpaper = 'custom';
+      save();
+      applyWallpaper();
+      renderWallpaperGrid();
+      showToast(mode === 'dark' ? 'تم تحديث خلفية الوضع الليلي' : 'تم تحديث خلفية الوضع العادي', 'success');
     };
     reader.readAsDataURL(file);
     e.target.value = '';
   });
-  $('#uploadWallpaperBtn').addEventListener('click', () => $('#wallpaperInput').click());
 
   $('#clearDataBtn').addEventListener('click', () => {
     confirmDialog('تسجيل الخروج ومسح البيانات', 'سيتم مسح هويتك الحالية وجميع المحادثات والمفاتيح من هذا الجهاز والبدء من جديد. هل أنت متأكد؟', () => {
@@ -4851,7 +5250,7 @@ function bindEvents() {
     }
   });
 window.closeImageViewer = function() { $('#imageViewer')?.classList.remove('active'); const img = $('#imageViewerImg'); if (img) img.style.transform = 'translate(0px, 0px) scale(1)'; window._resetImageViewer?.(); window.resetMessageGestures?.(); }; 
-  $('#imageViewer').addEventListener('click', (e) => { if (e.target === $('#imageViewer')) window.closeImageViewer(); }); $('#imageViewerClose')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); }); (function() { const img = $('#imageViewerImg'); if (!img) return; let scale = 1, tx = 0, ty = 0, startDist = 0, startScale = 1, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0, mode = null; function applyTransform() { img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; } window._resetImageViewer = function() { scale = 1; tx = 0; ty = 0; applyTransform(); }; $('#imageViewerReset')?.addEventListener('click', (e) => { e.stopPropagation(); window._resetImageViewer(); }); $('#imageViewerSave')?.addEventListener('click', (e) => { e.stopPropagation(); if (window._viewerMsgId && window.KnitNative && window.KnitNative.saveOrOpenAttachment) window.KnitNative.saveOrOpenAttachment(window._viewerMsgId); }); $('#imageViewerReply')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); if (window._viewerMsgId) startReply(window._viewerMsgId); }); img.addEventListener('click', (e) => e.stopPropagation()); img.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches.length === 2) { mode = 'pinch'; startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); startScale = scale; } else if (e.touches.length === 1 && scale > 1) { mode = 'pan'; panStartX = e.touches[0].clientX; panStartY = e.touches[0].clientY; startTx = tx; startTy = ty; } else { mode = null; } }, { passive: false }); img.addEventListener('touchmove', (e) => { e.stopPropagation(); if (mode === 'pinch' && e.touches.length === 2 && startDist > 0) { e.preventDefault(); const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); scale = Math.min(5, Math.max(1, startScale * (dist / startDist))); if (scale === 1) { tx = 0; ty = 0; } applyTransform(); } else if (mode === 'pan' && e.touches.length === 1 && scale > 1) { e.preventDefault(); tx = startTx + (e.touches[0].clientX - panStartX); ty = startTy + (e.touches[0].clientY - panStartY); applyTransform(); } }, { passive: false }); img.addEventListener('touchend', (e) => { e.stopPropagation(); if (e.touches.length < 2 && mode === 'pinch') mode = null; if (e.touches.length === 0) { mode = null; if (scale <= 1) { scale = 1; tx = 0; ty = 0; applyTransform(); } } }); })(); $('#messages')?.addEventListener('scroll', () => checkVisibleMessagesAndMarkRead(), { passive: true });
+  $('#imageViewer').addEventListener('click', (e) => { if (e.target === $('#imageViewer') || e.target === $('#imageViewerStage')) window.closeImageViewer(); }); $('#imageViewerClose')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); }); (function() { const img = $('#imageViewerImg'); if (!img) return; let scale = 1, tx = 0, ty = 0, startDist = 0, startScale = 1, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0, mode = null; function applyTransform() { img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; const rBtn = $('#imageViewerReset'); if (rBtn) rBtn.textContent = scale > 1.05 ? `${scale.toFixed(1)}×` : '1:1'; } window._resetImageViewer = function() { scale = 1; tx = 0; ty = 0; applyTransform(); }; $('#imageViewerReset')?.addEventListener('click', (e) => { e.stopPropagation(); window._resetImageViewer(); }); $('#imageViewerSave')?.addEventListener('click', (e) => { e.stopPropagation(); if (window._viewerMsgId && window.KnitNative && window.KnitNative.saveOrOpenAttachment) window.KnitNative.saveOrOpenAttachment(window._viewerMsgId); }); $('#imageViewerReply')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); if (window._viewerMsgId) startReply(window._viewerMsgId); }); img.addEventListener('click', (e) => e.stopPropagation()); img.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches.length === 2) { mode = 'pinch'; startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); startScale = scale; } else if (e.touches.length === 1 && scale > 1) { mode = 'pan'; panStartX = e.touches[0].clientX; panStartY = e.touches[0].clientY; startTx = tx; startTy = ty; } else { mode = null; } }, { passive: false }); img.addEventListener('touchmove', (e) => { e.stopPropagation(); if (mode === 'pinch' && e.touches.length === 2 && startDist > 0) { e.preventDefault(); const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); scale = Math.min(5, Math.max(1, startScale * (dist / startDist))); if (scale === 1) { tx = 0; ty = 0; } applyTransform(); } else if (mode === 'pan' && e.touches.length === 1 && scale > 1) { e.preventDefault(); tx = startTx + (e.touches[0].clientX - panStartX); ty = startTy + (e.touches[0].clientY - panStartY); applyTransform(); } }, { passive: false }); img.addEventListener('touchend', (e) => { e.stopPropagation(); if (e.touches.length < 2 && mode === 'pinch') mode = null; if (e.touches.length === 0) { mode = null; if (scale <= 1) { scale = 1; tx = 0; ty = 0; applyTransform(); } } }); })(); $('#messages')?.addEventListener('scroll', () => checkVisibleMessagesAndMarkRead(), { passive: true });
 
   $('#callEnd').addEventListener('click', endCall);
   $('#callMute').addEventListener('click', (e) => {
