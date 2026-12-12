@@ -51,4 +51,19 @@ class ResponsiveUiScaleTest {
             content.contains(".tiny-text[data-tiny-k]"),
         )
     }
+
+    @Test
+    fun messageBubble_usesStandardWordWrap_andNeverShrinksInsideMsgContainer() {
+        val candidates =
+            listOf(
+                File("src/main/assets/web/index.html"),
+                File("app/src/main/assets/web/index.html"),
+            )
+        val content = candidates.first { it.exists() }.readText(Charsets.UTF_8)
+        val bubbleRule =
+            content.substringAfter(".msg-bubble:not(:has(.tiny-text)) {").substringBefore("}")
+        assertTrue("Bubble must use max-width: 100% relative to .msg", bubbleRule.contains("max-width: 100%;"))
+        assertTrue("Bubble must use word-break: normal", bubbleRule.contains("word-break: normal;"))
+        assertTrue("Bubble must use overflow-wrap: break-word", bubbleRule.contains("overflow-wrap: break-word;"))
+    }
 }

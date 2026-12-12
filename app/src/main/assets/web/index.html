@@ -1496,11 +1496,19 @@ body {
   max-height: 48px;
 }
 /* Normal message bubbles only — Tiny Text (.tiny-text / .tiny-mirror / #tinyCustomModal) is untouched */
+.msg {
+  max-width: min(82%, 460px);
+}
 .msg-bubble:not(:has(.tiny-text)) {
   font-size: clamp(13.5px, 0.94rem, 16px);
-  line-height: 1.42;
+  line-height: 1.45;
   padding: clamp(7px, 2vw, 10px) clamp(10px, 2.8vw, 14px);
-  max-width: min(82%, 440px);
+  max-width: 100%;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  hyphens: none;
 }
 .msg-meta {
   font-size: clamp(10px, 0.7rem, 11.5px);
