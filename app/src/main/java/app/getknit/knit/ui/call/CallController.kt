@@ -1,7 +1,11 @@
 package app.getknit.knit.ui.call
 
 import android.Manifest
+import android.app.Activity
 import android.app.ActivityManager
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
@@ -62,13 +66,12 @@ internal class CallController(
             state.phase == CallPhase.Alerting -> {
                 if (ringing != state.id) {
                     ringing = state.id
-                    ring(state)
-                    if (isAppInForeground() && opened != state.id) {
+                    // Launch CallActivity FIRST when app is in foreground so the system CallStyle
+                    // notification never races ahead of our dedicated call screen.
+                    if (opened != state.id && openCallScreen(state.id)) {
                         opened = state.id
-                        runCatching {
-                            context.startActivity(CallActivity.intent(context, state.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }
                     }
+                    ring(state)
                 }
             }
 
@@ -76,7 +79,11 @@ internal class CallController(
                 // The user just tapped Call, so Knit is in the foreground and may start an activity.
                 if (opened != state.id) {
                     opened = state.id
-                    context.startActivity(CallActivity.intent(context, state.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    if (!openCallScreen(state.id)) {
+                        runCatching {
+                            context.startActivity(CallActivity.intent(context, state.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
                 }
             }
 
@@ -87,7 +94,43 @@ internal class CallController(
         }
     }
 
+    private fun openCallScreen(callId: String): Boolean {
+        val liveActivity: Activity? = AppForegroundTracker.resumedActivity()
+        if (liveActivity != null) {
+            val launched =
+                runCatching {
+                    Handler(Looper.getMainLooper()).post {
+                        runCatching {
+                            liveActivity.startActivity(CallActivity.intent(liveActivity, callId))
+                        }.onFailure { err ->
+                            Log.w("KnitCall", "liveActivity.startActivity(CallActivity) failed: ${err.message}")
+                        }
+                    }
+                    true
+                }.getOrDefault(false)
+            if (launched) {
+                Log.i("KnitCall", "Launching CallActivity from live Activity=${liveActivity.javaClass.simpleName} callId=$callId")
+                return true
+            }
+        }
+        if (isAppInForeground()) {
+            val launched =
+                runCatching {
+                    context.startActivity(CallActivity.intent(context, callId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    true
+                }.onFailure { err ->
+                    Log.w("KnitCall", "context.startActivity(CallActivity) failed: ${err.message}")
+                }.getOrDefault(false)
+            if (launched) {
+                Log.i("KnitCall", "Launching CallActivity from ApplicationContext (IMPORTANCE_FOREGROUND) callId=$callId")
+                return true
+            }
+        }
+        return false
+    }
+
     private fun isAppInForeground(): Boolean {
+        if (AppForegroundTracker.isAnyActivityForeground()) return true
         val info = ActivityManager.RunningAppProcessInfo()
         ActivityManager.getMyMemoryState(info)
         return info.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND

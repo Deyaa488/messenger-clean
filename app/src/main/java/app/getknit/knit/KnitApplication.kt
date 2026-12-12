@@ -30,6 +30,7 @@ import app.getknit.knit.notifications.Notifier
 import app.getknit.knit.transfer.DirectHostGuard
 import app.getknit.knit.transfer.DirectWifi
 import app.getknit.knit.ui.backup.RestartActivity
+import app.getknit.knit.ui.call.AppForegroundTracker
 import app.getknit.knit.ui.image.BlobFetcher
 import app.getknit.knit.ui.image.BlobKeyer
 import app.getknit.knit.ui.image.LinkCardFetcher
@@ -57,6 +58,7 @@ class KnitApplication :
 
     override fun onCreate() {
         super.onCreate()
+        AppForegroundTracker.install(this)
         // The restore trampoline's process (ui/backup/RestartActivity) exists to kill this one and relaunch
         // it; it must not build a Koin graph, open the DataStore a second time or seed anything of its own.
         if (getProcessName().endsWith(RestartActivity.PROCESS_SUFFIX)) return
