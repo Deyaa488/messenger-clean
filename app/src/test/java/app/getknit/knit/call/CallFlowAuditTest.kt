@@ -14,10 +14,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallFlowAuditTest {
-    private val noTurn =
-        object : TurnSource {
-            override suspend fun turnServers(peerId: String): List<TurnServer> = emptyList()
-        }
+    private val noTurn: TurnSource = TurnSource.None
 
     private val offlineWalkie =
         object : CallWalkie {
