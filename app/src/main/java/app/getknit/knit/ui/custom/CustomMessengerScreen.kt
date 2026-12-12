@@ -181,6 +181,8 @@ fun CustomMessengerScreen(
                     // Keep mobile CSS pixel width accurate (do not force 980px desktop wide viewport)
                     useWideViewPort = false
                     loadWithOverviewMode = false
+                    // Clamp system font scaling so large accessibility settings never blow up the UI
+                    textZoom = clampWebViewTextZoom(textZoom)
                 }
             }
         }
@@ -430,3 +432,6 @@ fun CustomMessengerScreen(
         modifier = Modifier.fillMaxSize().background(if (isDark) androidx.compose.ui.graphics.Color(0xFF0F172A) else androidx.compose.ui.graphics.Color.White).systemBarsPadding().imePadding(),
     )
 }
+
+/** Bounds Android WebView textZoom so oversized system font settings never break chat bubbles or composer. */
+internal fun clampWebViewTextZoom(rawZoomPercent: Int): Int = rawZoomPercent.coerceIn(85, 115)

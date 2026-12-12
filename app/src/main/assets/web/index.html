@@ -1450,6 +1450,93 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 *, *::before, *::after { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
    input, textarea, [contenteditable="true"] { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
    #settingsModal.modal-overlay.active { padding: 0 !important; background: var(--bg) !important; align-items: stretch !important; } #settingsModal > .modal { width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; } #settingsModal .modal-body { flex: 1 !important; overflow-y: auto !important; max-height: none !important; }
+
+/* === Responsive Min/Max UI Scaling Bounds (Mini/Tiny Messages strictly excluded) === */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-size: clamp(13px, 3.7vw, 15.5px);
+}
+body {
+  font-size: clamp(13px, 0.94rem, 15.5px);
+}
+.sidebar-header, .chat-header {
+  min-height: 52px;
+  max-height: 64px;
+  padding: clamp(8px, 2vw, 12px) clamp(10px, 3vw, 16px);
+  gap: clamp(8px, 2vw, 12px);
+}
+.chat-header-name, .sidebar-title {
+  font-size: clamp(14px, 1rem, 17px);
+}
+.chat-header-sub, .chat-item-preview, .chat-item-time {
+  font-size: clamp(11px, 0.78rem, 13px);
+}
+.chat-item {
+  padding: clamp(8px, 2.2vw, 12px) clamp(10px, 3vw, 14px);
+  gap: clamp(8px, 2.5vw, 12px);
+}
+.chat-item-name {
+  font-size: clamp(13.5px, 0.95rem, 16px);
+}
+.icon-btn, .header-btn, .modal-close {
+  min-width: 34px;
+  min-height: 34px;
+  width: clamp(34px, 9.5vw, 40px);
+  height: clamp(34px, 9.5vw, 40px);
+}
+.icon-btn svg, .header-btn svg, .modal-close svg {
+  width: clamp(18px, 4.8vw, 22px);
+  height: clamp(18px, 4.8vw, 22px);
+}
+.avatar, .chat-item-avatar, .chat-header-avatar {
+  min-width: 36px;
+  min-height: 36px;
+  max-width: 48px;
+  max-height: 48px;
+}
+/* Normal message bubbles only — Tiny Text (.tiny-text / .tiny-mirror / #tinyCustomModal) is untouched */
+.msg-bubble:not(:has(.tiny-text)) {
+  font-size: clamp(13.5px, 0.94rem, 16px);
+  line-height: 1.42;
+  padding: clamp(7px, 2vw, 10px) clamp(10px, 2.8vw, 14px);
+  max-width: min(82%, 440px);
+}
+.msg-meta {
+  font-size: clamp(10px, 0.7rem, 11.5px);
+}
+.composer, .composer-wrap {
+  padding: clamp(6px, 1.8vw, 10px) clamp(8px, 2.4vw, 12px);
+  gap: clamp(6px, 1.6vw, 10px);
+}
+.composer-input:not(.tiny-mode) {
+  font-size: clamp(13.5px, 0.94rem, 16px);
+  min-height: 36px;
+  max-height: 120px;
+  padding: clamp(7px, 1.8vw, 10px) clamp(10px, 2.6vw, 14px);
+}
+.send-btn {
+  min-width: 36px;
+  min-height: 36px;
+  width: clamp(36px, 10vw, 42px);
+  height: clamp(36px, 10vw, 42px);
+}
+#settingsModal .modal-header, .modal-header {
+  padding: clamp(12px, 3vw, 16px) clamp(14px, 3.6vw, 18px);
+}
+#settingsModal .modal-title, .modal-title {
+  font-size: clamp(15px, 1.05rem, 18px);
+}
+#settingsModal .setting-row {
+  padding: clamp(10px, 2.6vw, 14px) clamp(12px, 3.2vw, 16px);
+  gap: clamp(10px, 2.5vw, 14px);
+}
+#settingsModal .setting-label, #settingsModal .setting-title {
+  font-size: clamp(13.5px, 0.94rem, 16px);
+}
+#settingsModal .setting-sub, #settingsModal .setting-desc {
+  font-size: clamp(11.5px, 0.8rem, 13.5px);
+}
    </style>
 <script>(function(){try{var p=JSON.parse(localStorage.getItem('knit-ui-prefs-v2')||'{}');var t=p.theme||localStorage.getItem('knit-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(_){}})();</script></head>
 <body>

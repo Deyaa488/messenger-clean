@@ -14,7 +14,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 
 // `internal` rather than private so ColorSchemeTest can assert over the roles directly.
 internal val LightColorScheme =
@@ -180,7 +182,16 @@ fun KnitTheme(
     // finger 1:1, and the platform's own RecyclerView keeps stretching at animator scale 0.
     // Read here, at the theme's root, so the type scale's default alignment is the layout's start (knitTypography).
     val direction = LocalLayoutDirection.current
+    val baseDensity = LocalDensity.current
+    val clampedDensity =
+        remember(baseDensity.density, baseDensity.fontScale) {
+            Density(
+                density = baseDensity.density,
+                fontScale = clampFontScale(baseDensity.fontScale),
+            )
+        }
     CompositionLocalProvider(
+        LocalDensity provides clampedDensity,
         LocalReduceMotion provides rememberReduceMotion(),
         LocalKnitColors provides knitColors,
         LocalOverscrollFactory provides rememberPlatformOverscrollFactory(glowColor = colorScheme.primary),
@@ -192,3 +203,9 @@ fun KnitTheme(
         )
     }
 }
+
+/**
+ * Bounds Compose system font scaling across phones so large accessibility display/font settings
+ * never blow up native settings screens, buttons, or headers while still respecting user readability.
+ */
+internal fun clampFontScale(rawFontScale: Float): Float = rawFontScale.coerceIn(0.85f, 1.15f)
