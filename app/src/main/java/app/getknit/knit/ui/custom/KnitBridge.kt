@@ -25,7 +25,14 @@ import android.provider.OpenableColumns
 import android.util.Base64
 import android.util.Log
 import android.webkit.JavascriptInterface
+import android.app.Activity
+import android.view.WindowManager
 import android.webkit.WebView
+import app.getknit.knit.data.SecureWindowController
+import app.getknit.knit.data.VIEW_ONCE_MARKER
+import app.getknit.knit.data.ViewOnceBlobStore
+import app.getknit.knit.data.ViewOnceConsumedStore
+import app.getknit.knit.data.ViewOnceProtectionManager
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.getknit.knit.BuildConfig
@@ -198,6 +205,47 @@ class KnitBridge(
 
     private val voiceRecorder = VoiceRecorder(context, scope)
     private val voicePlayer = VoicePlayer(context, blobs)
+    private val viewOncePrefs = context.getSharedPreferences("knit_view_once_consumed", Context.MODE_PRIVATE)
+    private val viewOnceManager =
+        ViewOnceProtectionManager(
+            windowController =
+                object : SecureWindowController {
+                    override fun setSecure(enabled: Boolean) {
+                        mainHandler.post {
+                            val win = (context as? Activity)?.window ?: return@post
+                            if (enabled) {
+                                win.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            } else {
+                                win.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            }
+                        }
+                    }
+                },
+            blobStore =
+                object : ViewOnceBlobStore {
+                    override suspend fun readBytes(hash: String): ByteArray? = blobs.bytes(hash)
+
+                    override suspend fun purge(hash: String) {
+                        blobs.purgeBlob(hash)
+                    }
+
+                    override suspend fun exists(hash: String): Boolean = blobs.exists(hash)
+                },
+            consumedStore =
+                object : ViewOnceConsumedStore {
+                    override fun isConsumed(messageId: String): Boolean =
+                        viewOncePrefs.getBoolean(messageId, false)
+
+                    override fun markConsumed(messageId: String) {
+                        viewOncePrefs.edit().putBoolean(messageId, true).apply()
+                    }
+                },
+            onClearUiCache = {
+                mainHandler.post {
+                    runCatching { webView.clearCache(true) }
+                }
+            },
+        )
     @Volatile
     private var isDestroyed = false
 
@@ -266,6 +314,7 @@ class KnitBridge(
     }
 
     fun onResumeFromKotlin() {
+        viewOnceManager.clearSecureFlagIfIdle()
         if (!jsReady) {
             debugLog("onResumeFromKotlin skipped because jsReady=false")
             return
@@ -1303,9 +1352,10 @@ class KnitBridge(
                     }
 
                 if (ingestResult is AttachmentStore.IngestResult.Success) {
+                    val viewOnceBody = if (viewOnce && staged.mime.startsWith("image/")) VIEW_ONCE_MARKER else ""
                     val sent =
                         meshController.sendChat(
-                            text = "",
+                            text = viewOnceBody,
                             attachment = ingestResult.ingested,
                             recipientId = recipientId,
                             group = groupInfo,
@@ -1536,9 +1586,10 @@ class KnitBridge(
 
                 if (ingestResult is AttachmentStore.IngestResult.Success) {
                     val replyRef = resolveReplyRef(replyTo)
+                    val viewOnceBody = if (viewOnce && type == "image") VIEW_ONCE_MARKER else ""
                     val sent =
                         meshController.sendChat(
-                            text = "",
+                            text = viewOnceBody,
                             attachment = ingestResult.ingested,
                             recipientId = recipientId,
                             group = groupInfo,
@@ -1553,6 +1604,83 @@ class KnitBridge(
             }
         }
     }
+    @JavascriptInterface
+    fun openViewOnceImage(messageId: String) {
+        if (messageId.isBlank()) return
+        debugLog("[JS->KT] openViewOnceImage(messageId=$messageId)")
+        scope.launch(Dispatchers.IO) {
+            try {
+                val msg = messageRepository.find(messageId)
+                val hash = msg?.attachmentHash
+                if (msg == null || hash == null || viewOnceManager.isConsumed(messageId)) {
+                    viewOnceManager.closeAndPurge(messageId = messageId, fallbackBlobHash = hash, clearSecureFlag = true)
+                    evaluateJs("if (window.KnitBridge && window.KnitBridge.onViewOnceConsumed) window.KnitBridge.onViewOnceConsumed('${escapeJs(messageId)}', true);")
+                    return@launch
+                }
+                val keyBase64 = msg.attachmentKey
+                val result =
+                    viewOnceManager.open(
+                        messageId = messageId,
+                        blobHash = hash,
+                        decrypt = { raw ->
+                            if (!keyBase64.isNullOrBlank()) {
+                                val keyBytes = runCatching { Base64.decode(keyBase64, Base64.NO_WRAP) }.getOrNull()
+                                if (keyBytes != null) AttachmentCrypto.open(raw, keyBytes) else null
+                            } else {
+                                raw
+                            }
+                        },
+                    )
+                when (result) {
+                    is ViewOnceProtectionManager.OpenResult.Ready -> {
+                        val mime = msg.attachmentMime ?: "image/jpeg"
+                        val dataUri = "data:$mime;base64," + Base64.encodeToString(result.bytes, Base64.NO_WRAP)
+                        result.bytes.fill(0)
+                        evaluateJs(
+                            "if (window.KnitBridge && window.KnitBridge.onViewOnceImageReady) " +
+                                "window.KnitBridge.onViewOnceImageReady('${escapeJs(messageId)}', '${escapeJs(dataUri)}');",
+                        )
+                    }
+                    ViewOnceProtectionManager.OpenResult.AlreadyViewed -> {
+                        evaluateJs("if (window.KnitBridge && window.KnitBridge.onViewOnceConsumed) window.KnitBridge.onViewOnceConsumed('${escapeJs(messageId)}', true);")
+                    }
+                    ViewOnceProtectionManager.OpenResult.Unavailable -> {
+                        evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentError) window.KnitBridge.onAttachmentError('تعذر فتح صورة المشاهدة لمرة واحدة');")
+                    }
+                }
+            } catch (e: Exception) {
+                viewOnceManager.clearSecureFlagIfIdle()
+                evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentError) window.KnitBridge.onAttachmentError('خطأ أثناء فتح الصورة المحمية');")
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun closeViewOnceImage(messageId: String) {
+        debugLog("[JS->KT] closeViewOnceImage(messageId=$messageId)")
+        scope.launch(Dispatchers.IO) {
+            val fallbackHash = if (messageId.isNotBlank()) messageRepository.find(messageId)?.attachmentHash else null
+            viewOnceManager.closeAndPurge(
+                messageId = messageId.ifBlank { null },
+                fallbackBlobHash = fallbackHash,
+                clearSecureFlag = true,
+            )
+            if (messageId.isNotBlank()) {
+                evaluateJs("if (window.KnitBridge && window.KnitBridge.onViewOnceConsumed) window.KnitBridge.onViewOnceConsumed('${escapeJs(messageId)}', false);")
+            }
+        }
+    }
+
+    fun onStopFromKotlin() {
+        if (viewOnceManager.isViewerActive()) {
+            debugLog("[KT->VO] App backgrounded while View-Once active; purging bytes and keeping FLAG_SECURE for Recents")
+            scope.launch(Dispatchers.IO) {
+                viewOnceManager.closeAndPurge(clearSecureFlag = false)
+            }
+            evaluateJs("if (window.closeImageViewer) window.closeImageViewer(true);")
+        }
+    }
+
     private val savedAttachmentHashes = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     
     @JavascriptInterface
@@ -1562,6 +1690,13 @@ class KnitBridge(
         scope.launch(Dispatchers.IO) {
             try {
                 val msg = messageRepository.find(msgId) ?: return@launch
+                if (msg.body.startsWith(VIEW_ONCE_MARKER)) {
+                    evaluateJs(
+                        "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
+                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, 'لا يمكن حفظ صور المشاهدة لمرة واحدة');",
+                    )
+                    return@launch
+                }
                 val hash = msg.attachmentHash ?: return@launch; if (savedAttachmentHashes.contains(hash)) { evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', true, 'الصورة محفوظة بالفعل في المعرض');"); return@launch }
                 val rawBlob = blobs.bytes(hash)
                 if (rawBlob == null) {
@@ -2204,8 +2339,10 @@ class KnitBridge(
                 withContext(Dispatchers.IO) { blobs.exists(hash) }
             } ?: false
 
+        val isViewOnce = (msgType == "image" && body.startsWith(VIEW_ONCE_MARKER))
+        val isViewOnceConsumed = isViewOnce && (viewOnceManager.isConsumed(id) || !hasBlob)
         val dataBase64 =
-            if (includeMedia && (msgType == "image" || msgType == "voice") && hasBlob) {
+            if (includeMedia && !isViewOnce && (msgType == "image" || msgType == "voice") && hasBlob) {
                 attachmentHash?.let { hash ->
                     val rawBlob = withContext(Dispatchers.IO) { blobs.bytes(hash) }
                     if (rawBlob != null) {
@@ -2235,7 +2372,12 @@ class KnitBridge(
         val tinyMatch = Regex("^\\u2063TINY(?::(\\d+))?\\u2063(.*)$", RegexOption.DOT_MATCHES_ALL).matchEntire(body)
         val parsedIsTiny = tinyMatch != null
         val parsedTinyScale = tinyMatch?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(1, 100) ?: 80
-        val cleanBody = tinyMatch?.groupValues?.get(2) ?: body
+        val cleanBody =
+            when {
+                tinyMatch != null -> tinyMatch.groupValues[2]
+                isViewOnce -> body.removePrefix(VIEW_ONCE_MARKER)
+                else -> body
+            }
         return UiMessage(
             id = id,
             senderId = if (isSentByMe) "me" else senderId,
@@ -2255,12 +2397,15 @@ class KnitBridge(
             read = isReadByPeer,
             failed = false,
             reactions = reactionsList,
+            viewOnce = isViewOnce,
+            viewed = isViewOnceConsumed,
             isTiny = parsedIsTiny,
             tinyScale = parsedTinyScale,
         )
     }
 
     fun destroy() {
+        viewOnceManager.forceReleaseWindow()
         debugLog("KnitBridge.destroy() cancelling all collectors and stopping recorder/player")
         isDestroyed = true
         runCatching { voiceRecorder.cancel() }

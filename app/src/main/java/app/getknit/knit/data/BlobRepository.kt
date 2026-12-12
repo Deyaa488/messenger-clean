@@ -209,6 +209,22 @@ class BlobRepository(
     }
 
     /**
+     * Unconditionally purges the blob bytes and associated attachment metadata for [hash].
+     * Used by View-Once media so the image bytes are permanently erased from storage immediately
+     * after viewing even while the "Viewed" placeholder message remains in chat history.
+     */
+    suspend fun purgeBlob(hash: String) {
+        if (hash.isBlank()) return
+        db.withWriteTransaction {
+            blobs.delete(hash)
+            verdicts.delete(hash)
+            refusals.delete(hash)
+            savedFiles.delete(hash)
+            holders.delete(hash)
+        }
+    }
+
+    /**
      * Drops the bytes of a peer's photo screening refused while content filtering is on — unless a message, a face, a
      * group photo, a carried frame or the own avatar still needs them — and **keeps its verdict**, as
      * [dropRefusedGroupPhoto] does for a group's (ADR 2026-11.4ckq). The peer goes on advertising the photo, so its row

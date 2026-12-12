@@ -233,6 +233,8 @@ fun CustomMessengerScreen(
                     }
                     meshController.heal()
                     bridge.onResumeFromKotlin()
+                } else if (event == Lifecycle.Event.ON_STOP) {
+                    bridge.onStopFromKotlin()
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
