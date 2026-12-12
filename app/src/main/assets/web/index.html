@@ -1923,17 +1923,46 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   onInitialData: function(dataJson) {
     try {
       const data = typeof dataJson === 'string' ? JSON.parse(dataJson) : dataJson;
-      if (data.currentUser) state.currentUser = data.currentUser;
+      if (data.currentUser) {
+        const incomingNodeId = data.currentUser.nodeId || '';
+        let prevStoredNodeId = '';
+        try { prevStoredNodeId = localStorage.getItem('knit-last-node-id') || ''; } catch (_) {}
+        if (incomingNodeId && prevStoredNodeId && prevStoredNodeId !== incomingNodeId) {
+          // Identity changed (e.g. backup restore or fresh account): clear stale per-conversation UI prefs
+          state.convPrefs = {};
+          state.activeConversationId = null;
+          uiState.hasUserOpenedChat = false;
+          try {
+            localStorage.removeItem('knit-notified-ids-v1');
+            localStorage.setItem('knit-ui-prefs-v2', JSON.stringify({ settings: state.settings, convPrefs: {} }));
+          } catch (_) {}
+        }
+        if (incomingNodeId) {
+          try { localStorage.setItem('knit-last-node-id', incomingNodeId); } catch (_) {}
+        }
+        state.currentUser = data.currentUser;
+      }
       if (data.contacts && Array.isArray(data.contacts)) {
         state.contacts = data.contacts;
       }
       const prevActiveId = state.activeConversationId;
+      const prevConvsById = new Map((state.conversations || []).map(c => [c.id, c]));
       if (data.conversations && Array.isArray(data.conversations)) {
         const prefs = state.convPrefs || {};
         const incomingConvs = data.conversations.map(c => {
           const p = prefs[c.id] || {};
+          const prev = prevConvsById.get(c.id);
+          let mergedMsgs = Array.isArray(c.messages) ? c.messages : [];
+          if (prev && Array.isArray(prev.messages) && prev.messages.length > 0 && mergedMsgs.length > 0) {
+            const prevBlobById = new Map();
+            prev.messages.forEach(pm => { if (pm && pm.id && pm.data) prevBlobById.set(pm.id, pm.data); });
+            if (prevBlobById.size > 0) {
+              mergedMsgs = mergedMsgs.map(m => (m && !m.data && prevBlobById.has(m.id)) ? { ...m, data: prevBlobById.get(m.id) } : m);
+            }
+          }
           return {
             ...c,
+            messages: mergedMsgs,
             pinned: p.pinned !== undefined ? p.pinned : !!c.pinned,
             muted: !!p.muted,
             archived: !!p.archived
@@ -1941,7 +1970,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         });
         // Preserve any locally-opened active conversation if not yet in incomingConvs
         if (prevActiveId && !incomingConvs.some(c => c.id === prevActiveId)) {
-          const prevConv = state.conversations.find(c => c.id === prevActiveId);
+          const prevConv = prevConvsById.get(prevActiveId);
           if (prevConv) incomingConvs.push(prevConv);
         }
         state.conversations = incomingConvs; window._suppressToastUntil = Date.now() + 2500; markAllLoadedMsgsNotified();
@@ -1952,23 +1981,55 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       if (data.forceOpenConversationId) {
         state.activeConversationId = data.forceOpenConversationId;
         uiState.hasUserOpenedChat = true;
-      } else if (data.activeConversationId && !state.activeConversationId) {
+      } else if (data.activeConversationId && (!state.activeConversationId || !getConversation(state.activeConversationId))) {
         state.activeConversationId = data.activeConversationId;
       }
-      applyTheme();
-      applyWallpaper();
-      updateUserUI();
-      updateRequestsBanner();
-      renderNearbyPeersBar();
-      renderAll();
+      try { applyTheme(); } catch (e) { console.warn('applyTheme error', e); }
+      try { applyWallpaper(); } catch (e) { console.warn('applyWallpaper error', e); }
+      try { updateUserUI(); } catch (e) { console.warn('updateUserUI error', e); }
+      try { updateRequestsBanner(); } catch (e) { console.warn('updateRequestsBanner error', e); }
+      try { renderNearbyPeersBar(); } catch (e) { console.warn('renderNearbyPeersBar error', e); }
+      try { renderAll(); } catch (e) { console.error('renderAll error in onInitialData', e); }
       if (data.forceOpenConversationId) {
         openChatOnMobile();
       }
-      applyTinyOpacity();
-      syncTinyCustomizeUI();
-      updateTinyModeUI();
+      try { applyTinyOpacity(); syncTinyCustomizeUI(); updateTinyModeUI(); } catch (_) {}
     } catch (e) {
       console.error('KnitBridge.onInitialData error', e);
+    }
+  },
+
+  onConversationLoaded: function(convId, messagesJson) {
+    try {
+      if (!convId) return;
+      const msgs = typeof messagesJson === 'string' ? JSON.parse(messagesJson) : messagesJson;
+      if (!Array.isArray(msgs)) return;
+      let conv = getConversation(convId);
+      if (!conv) {
+        const contact = getContact(convId);
+        conv = {
+          id: convId,
+          contactId: convId,
+          title: (contact && contact.name && contact.name !== 'مجهول') ? contact.name : (convId === 'nearby' ? 'غرفة الأجهزة المجاورة (Nearby)' : convId.slice(0, 10)),
+          isGroup: !!contact.isGroup || convId.startsWith('g-'),
+          isRoom: !!contact.isRoom || convId === 'nearby',
+          messages: msgs,
+          pinned: false,
+          archived: false,
+          muted: false,
+          unread: 0
+        };
+        state.conversations.push(conv);
+      } else {
+        conv.messages = msgs;
+      }
+      markAllLoadedMsgsNotified();
+      if (state.activeConversationId === convId) {
+        try { renderChat(); } catch (e) { console.error('renderChat error in onConversationLoaded', e); }
+      }
+      try { renderSidebar(); } catch (e) { console.warn('renderSidebar error in onConversationLoaded', e); }
+    } catch (e) {
+      console.error('KnitBridge.onConversationLoaded error', e);
     }
   },
 
@@ -2026,13 +2087,14 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   onOpenConversation: function(convId) {
     if (!convId) return;
     if (!state.contacts.some(c => c.id === convId)) {
+      const isNearby = convId === 'nearby';
       state.contacts.push({
         id: convId,
-        name: convId === 'nearby' ? 'غرفة الأجهزة المجاورة (Nearby)' : convId.slice(0, 10),
-        status: 'متصل',
-        online: true,
+        name: isNearby ? 'غرفة الأجهزة المجاورة (Nearby)' : convId.slice(0, 10),
+        status: isNearby ? 'متصل' : 'غير متصل',
+        online: isNearby,
         isGroup: convId.startsWith('g-'),
-        isRoom: convId === 'nearby'
+        isRoom: isNearby
       });
     }
     let conv = getConversation(convId);
@@ -2055,8 +2117,8 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     state.activeConversationId = convId;
     conv.unread = 0;
     uiState.hasUserOpenedChat = true;
-    closeAllModals();
-    renderAll();
+    try { closeAllModals(); } catch (_) {}
+    try { renderAll(); } catch (e) { console.error('renderAll error in onOpenConversation', e); }
     openChatOnMobile();
   },
 
@@ -3537,8 +3599,8 @@ function startConversation(contactId) {
     }
   }
   save();
-  closeAllModals();
-  renderAll();
+  try { closeAllModals(); } catch (_) {}
+  try { renderAll(); } catch (e) { console.error('renderAll error in openOrStartChat', e); }
   openChatOnMobile();
 }
 function addContact(name, status, behavior) {
@@ -4237,10 +4299,12 @@ function bindEvents() {
     uiState.pendingViewOnce = false;
     uiState.tinyMode = false;
     save();
-    renderAll();
-    updateReplyPreview();
-    updateAttachmentPreview();
-    updateTinyModeUI();
+    try { renderAll(); } catch (e) { console.error('renderAll error in convList click', e); }
+    try {
+      updateReplyPreview();
+      updateAttachmentPreview();
+      updateTinyModeUI();
+    } catch (_) {}
     openChatOnMobile();
   });
   convList.addEventListener('contextmenu', (e) => {

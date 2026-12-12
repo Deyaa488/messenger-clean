@@ -210,6 +210,8 @@ class KnitBridge(
     @Volatile
     private var shouldOpenMobileChat: Boolean = !initialConversationId.isNullOrBlank()
 
+    private var initialDataJob: Job? = null
+    private var openConversationJob: Job? = null
     private var meshStatusJob: Job? = null
     private var peerDirectoryJob: Job? = null
     private var conversationsWatchJob: Job? = null
@@ -327,32 +329,120 @@ class KnitBridge(
         debugLog("[JS->KT] startOrOpenConversation(peerId=$peerId)")
         activeConversationIdState = peerId
         shouldOpenMobileChat = true
-        scope.launch {
-            withContext(Dispatchers.IO) {
-                if (peerId != Conversations.NEARBY) {
-                    runCatching { settingsStore.accept(peerId) }
+        openConversationJob?.cancel()
+        openConversationJob =
+            scope.launch {
+                if (isDestroyed) return@launch
+                withContext(Dispatchers.IO) {
+                    if (peerId != Conversations.NEARBY) {
+                        runCatching { settingsStore.accept(peerId) }
+                    }
+                    if (Conversations.kindFor(peerId) == ConversationKind.DM) {
+                        runCatching { meshController.importContact(peerId) }
+                    }
                 }
-                if (Conversations.kindFor(peerId) == ConversationKind.DM) {
-                    runCatching { meshController.importContact(peerId) }
+                debugLog("[KT->ENGINE] startOrOpenConversation accept+importContact done for $peerId")
+                if (!conversationMessageJobs.containsKey(peerId)) {
+                    attachConversationCollector(peerId)
                 }
+                markConversationRead(peerId)
+                loadConversationMessages(peerId)
+                debugLog("[KT->JS] firing onOpenConversation($peerId)")
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onOpenConversation) " +
+                        "window.KnitBridge.onOpenConversation('${escapeJs(peerId)}');",
+                )
             }
-            debugLog("[KT->ENGINE] startOrOpenConversation accept+importContact done for $peerId")
-            if (!conversationMessageJobs.containsKey(peerId)) {
-                attachConversationCollector(peerId)
+    }
+
+    private suspend fun loadConversationMessages(convId: String) {
+        if (isDestroyed || convId.isBlank()) return
+        try {
+            val myNodeId = identity.nodeId()
+            val dir = withContext(Dispatchers.IO) { peerRepository.observeDirectory().first() }
+            val messages =
+                withContext(Dispatchers.IO) {
+                    messageRepository.observeNewestMessages(convId, 60).first()
+                }
+            val reactionsInConv =
+                withContext(Dispatchers.IO) {
+                    reactionRepository.observeReactionsIn(convId).first()
+                }.groupBy { it.messageId }
+
+            val sortedMessages =
+                messages.sortedWith(
+                    compareBy<MessageEntity> { if (it.senderId == myNodeId) it.sentAt else (it.arrivedAt ?: it.sentAt) }
+                        .thenBy { it.sentAt }
+                        .thenBy { it.id },
+                )
+            val effectiveTsById = HashMap<String, Long>(sortedMessages.size)
+            var lastAssignedTs = 0L
+            for (sm in sortedMessages) {
+                var t = if (sm.senderId == myNodeId) sm.sentAt else (sm.arrivedAt ?: sm.sentAt)
+                val replyTs = sm.replyToId?.let { effectiveTsById[it] }
+                if (replyTs != null && t <= replyTs) t = replyTs + 1L
+                if (t <= lastAssignedTs) t = lastAssignedTs + 1L
+                effectiveTsById[sm.id] = t
+                lastAssignedTs = t
             }
-            markConversationRead(peerId)
-            getInitialDataInternal(forceOpenId = peerId)
-            debugLog("[KT->JS] firing onOpenConversation($peerId)")
+            val maxReadIdx =
+                sortedMessages.indexOfLast { m ->
+                    m.senderId == myNodeId &&
+                        reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true
+                }
+            val maxReadSentAt =
+                messages
+                    .filter { m ->
+                        m.senderId == myNodeId &&
+                            reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true
+                    }.maxOfOrNull { it.sentAt } ?: -1L
+
+            val uiMsgs =
+                sortedMessages.mapIndexedNotNull { idx, m ->
+                    val rList = reactionsInConv[m.id]?.mapNotNull { it.emoji }?.filter { it != "\u2063READ\u2063" } ?: emptyList()
+                    runCatching {
+                        m.toUiMessageOrNull(
+                            myNodeId = myNodeId,
+                            dir = dir,
+                            blobs = blobs,
+                            reactionsList = rList,
+                            isReadByPeer = (m.senderId == myNodeId && (idx <= maxReadIdx || m.sentAt <= maxReadSentAt)),
+                            effectiveTs = effectiveTsById[m.id],
+                            includeMedia = true,
+                        )
+                    }.getOrNull()
+                }
+
+            for (m in uiMsgs) {
+                knownMessageStates[m.id] =
+                    MessageDeliverySnapshot(
+                        pending = m.pending,
+                        delivered = m.delivered,
+                        read = m.read,
+                        failed = m.failed,
+                        blobAvailable = m.blobAvailable,
+                        hasBlobData = m.data != null,
+                        reactionsKey = m.reactions.joinToString(","),
+                    )
+            }
+
+            val msgsJson = sanitizeJsonForJs(json.encodeToString(uiMsgs))
             evaluateJs(
-                "if (window.KnitBridge && window.KnitBridge.onOpenConversation) " +
-                    "window.KnitBridge.onOpenConversation('${escapeJs(peerId)}');",
+                "if (window.KnitBridge && window.KnitBridge.onConversationLoaded) " +
+                    "window.KnitBridge.onConversationLoaded('${escapeJs(convId)}', $msgsJson);",
             )
+        } catch (e: Exception) {
+            if (e !is CancellationException) {
+                Log.e(KNIT_UI_TAG, "Error loading conversation messages for $convId", e)
+            }
         }
     }
 
     private fun getInitialDataInternal(forceOpenId: String? = null) {
-        scope.launch {
-            if (isDestroyed) return@launch
+        initialDataJob?.cancel()
+        initialDataJob =
+            scope.launch {
+                if (isDestroyed) return@launch
             try {
                 val myNodeId = identity.nodeId()
                 val myAlias = Alias.aliasFor(myNodeId)
@@ -482,6 +572,7 @@ class KnitBridge(
                     }
                 }
 
+                val precomputedActiveId = explicitOpenId ?: activeConversationIdState.ifBlank { Conversations.NEARBY }
                 val uiConversations = mutableListOf<UiConversation>()
                 for (convId in visibleConvIds) {
                     if (!conversationMessageJobs.containsKey(convId)) {
@@ -489,22 +580,47 @@ class KnitBridge(
                     }
 
                     val messages =
-                        withContext(Dispatchers.IO) {
-                            messageRepository.observeNewestMessages(convId, 60).first()
-                        }
-                    val reactionsInConv =
-                        withContext(Dispatchers.IO) {
-                            reactionRepository.observeReactionsIn(convId).first()
-                        }.groupBy { it.messageId }
-
-                    val sortedMessages = messages.sortedWith(compareBy<MessageEntity> { if (it.senderId == myNodeId) it.sentAt else (it.arrivedAt ?: it.sentAt) }.thenBy { it.sentAt }.thenBy { it.id }); val effectiveTsById = HashMap<String, Long>(sortedMessages.size); var lastAssignedTs = 0L; for (sm in sortedMessages) { var t = if (sm.senderId == myNodeId) sm.sentAt else (sm.arrivedAt ?: sm.sentAt); val replyTs = sm.replyToId?.let { effectiveTsById[it] }; if (replyTs != null && t <= replyTs) t = replyTs + 1L; if (t <= lastAssignedTs) t = lastAssignedTs + 1L; effectiveTsById[sm.id] = t; lastAssignedTs = t }; val maxReadIdx = sortedMessages.indexOfLast { m -> m.senderId == myNodeId && reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true }; val maxReadSentAt = messages.filter { m -> m.senderId == myNodeId && reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true }.maxOfOrNull { it.sentAt } ?: -1L
-                    val uiMsgs =
-                        messages
-                            .sortedWith(compareBy<MessageEntity> { if (it.senderId == myNodeId) it.sentAt else (it.arrivedAt ?: it.sentAt) }.thenBy { it.sentAt }.thenBy { it.id })
-                            .mapIndexedNotNull { idx, m ->
-                                val rList = reactionsInConv[m.id]?.mapNotNull { it.emoji }?.filter { it != "\u2063READ\u2063" } ?: emptyList()
-                                m.toUiMessageOrNull(myNodeId, dir, blobs, rList, isReadByPeer = (m.senderId == myNodeId && (idx <= maxReadIdx || m.sentAt <= maxReadSentAt)), effectiveTs = effectiveTsById[m.id])
+                        runCatching {
+                            withContext(Dispatchers.IO) {
+                                messageRepository.observeNewestMessages(convId, 60).first()
                             }
+                        }.getOrDefault(emptyList())
+                    val reactionsInConv =
+                        runCatching {
+                            withContext(Dispatchers.IO) {
+                                reactionRepository.observeReactionsIn(convId).first()
+                            }.groupBy { it.messageId }
+                        }.getOrDefault(emptyMap())
+
+                    val sortedMessages = messages.sortedWith(compareBy<MessageEntity> { if (it.senderId == myNodeId) it.sentAt else (it.arrivedAt ?: it.sentAt) }.thenBy { it.sentAt }.thenBy { it.id })
+                    val effectiveTsById = HashMap<String, Long>(sortedMessages.size)
+                    var lastAssignedTs = 0L
+                    for (sm in sortedMessages) {
+                        var t = if (sm.senderId == myNodeId) sm.sentAt else (sm.arrivedAt ?: sm.sentAt)
+                        val replyTs = sm.replyToId?.let { effectiveTsById[it] }
+                        if (replyTs != null && t <= replyTs) t = replyTs + 1L
+                        if (t <= lastAssignedTs) t = lastAssignedTs + 1L
+                        effectiveTsById[sm.id] = t
+                        lastAssignedTs = t
+                    }
+                    val maxReadIdx = sortedMessages.indexOfLast { m -> m.senderId == myNodeId && reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true }
+                    val maxReadSentAt = messages.filter { m -> m.senderId == myNodeId && reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true }.maxOfOrNull { it.sentAt } ?: -1L
+                    val inlineMediaForConv = (convId == precomputedActiveId && shouldOpenMobileChat)
+                    val uiMsgs =
+                        sortedMessages.mapIndexedNotNull { idx, m ->
+                            val rList = reactionsInConv[m.id]?.mapNotNull { it.emoji }?.filter { it != "\u2063READ\u2063" } ?: emptyList()
+                            runCatching {
+                                m.toUiMessageOrNull(
+                                    myNodeId = myNodeId,
+                                    dir = dir,
+                                    blobs = blobs,
+                                    reactionsList = rList,
+                                    isReadByPeer = (m.senderId == myNodeId && (idx <= maxReadIdx || m.sentAt <= maxReadSentAt)),
+                                    effectiveTs = effectiveTsById[m.id],
+                                    includeMedia = inlineMediaForConv,
+                                )
+                            }.getOrNull()
+                        }
 
                     for (m in uiMsgs) {
                         knownMessageStates[m.id] =
@@ -590,7 +706,7 @@ class KnitBridge(
                     "[KT->JS] onInitialData: contacts=${uiContacts.size} convs=${uiConversations.size} " +
                         "active=$targetActiveId forceOpen=$explicitOpenId requests=$pendingRequestsCount",
                 )
-                val jsonStr = json.encodeToString(initialData)
+                val jsonStr = sanitizeJsonForJs(json.encodeToString(initialData))
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onInitialData($jsonStr);")
             } catch (e: Exception) {
                 if (e !is CancellationException) {
@@ -1905,7 +2021,10 @@ class KnitBridge(
         myNodeId: String,
         dir: PeerDirectory,
         blobs: BlobRepository,
-        reactionsList: List<String> = emptyList(), isReadByPeer: Boolean = false, effectiveTs: Long? = null,
+        reactionsList: List<String> = emptyList(),
+        isReadByPeer: Boolean = false,
+        effectiveTs: Long? = null,
+        includeMedia: Boolean = true,
     ): UiMessage? {
         if (kind != MessageEntity.KIND_NORMAL) {
             val actorName = if (senderId == myNodeId) "أنت" else dir.label(senderId).text.ifBlank { Alias.aliasFor(senderId) }
@@ -1955,7 +2074,7 @@ class KnitBridge(
             } ?: false
 
         val dataBase64 =
-            if ((msgType == "image" || msgType == "voice") && hasBlob) {
+            if (includeMedia && (msgType == "image" || msgType == "voice") && hasBlob) {
                 attachmentHash?.let { hash ->
                     val rawBlob = withContext(Dispatchers.IO) { blobs.bytes(hash) }
                     if (rawBlob != null) {
@@ -2015,6 +2134,8 @@ class KnitBridge(
         isDestroyed = true
         runCatching { voiceRecorder.cancel() }
         runCatching { voicePlayer.stop() }
+        initialDataJob?.cancel()
+        openConversationJob?.cancel()
         meshStatusJob?.cancel()
         peerDirectoryJob?.cancel()
         conversationsWatchJob?.cancel()
@@ -2035,13 +2156,19 @@ class KnitBridge(
             .replace("\n", "\\n")
             .replace("\r", "\\r")
 
+    private fun sanitizeJsonForJs(rawJson: String): String =
+        rawJson
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029")
+
     private fun evaluateJs(script: String) {
         if (isDestroyed) return
         mainHandler.post {
             if (!isDestroyed) {
                 try {
                     webView.evaluateJavascript(script, null)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.e(KNIT_UI_TAG, "evaluateJavascript failed (len=${script.length})", e)
                 }
             }
         }
