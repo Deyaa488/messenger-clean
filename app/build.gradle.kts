@@ -239,6 +239,10 @@ android {
         includeInBundle = true
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     packaging {
         jniLibs {
             if (!nativeSymbols) keepDebugSymbols += "**/*.so"
@@ -471,6 +475,11 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // JVM unit tests
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
 
     // Voice calls & speech
     compileOnly(libs.webrtc.android)

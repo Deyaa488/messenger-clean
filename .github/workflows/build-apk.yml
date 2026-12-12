@@ -44,6 +44,12 @@ jobs:
           ls -l gradlew
           test -x gradlew
 
+      - name: Run JVM Unit Tests
+        run: |
+          bash ./gradlew :app:testDebugUnitTest \
+            --no-daemon --stacktrace --console=plain \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+
       - name: Build Optimized Staging APK (arm64-v8a + R8)
         run: |
           bash ./gradlew :app:assembleStaging \
