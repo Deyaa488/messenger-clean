@@ -502,7 +502,7 @@ class KnitBridge(
                     )
 
                 // Determine visible conversations vs pending message requests.
-                // Include acceptedIds, verifiedIds, and allLivePeerIds in candidateConvs so newly started 1:1 DMs
+                // Include acceptedIds, verifiedIds, and onlineNeighbors in candidateConvs so newly started 1:1 DMs
                 // and accepted/verified/discovered contacts persist in the conversation list even at 0 messages.
                 val allDbConvs =
                     withContext(Dispatchers.IO) {
@@ -515,7 +515,7 @@ class KnitBridge(
                             allDbConvs +
                             acceptedIds +
                             verifiedIds +
-                            allLivePeerIds
+                            onlineNeighbors
                     ).distinct()
 
                 var pendingRequestsCount = 0
@@ -533,7 +533,7 @@ class KnitBridge(
                             verifiedNodeIds = verifiedIds,
                             authoredConversationIds = authoredConvs,
                             groupSenders = groupSenders[cid].orEmpty(),
-                        ) || (kind == ConversationKind.DM && cid in allLivePeerIds)
+                        ) || (kind == ConversationKind.DM && cid in onlineNeighbors)
                     if (accepted) {
                         visibleConvIds.add(cid)
                     } else if (cid in allDbConvs || cid in groupsById) {
@@ -566,7 +566,7 @@ class KnitBridge(
                                     id = explicitOpenId,
                                     name = label,
                                     status = "",
-                                    online = explicitOpenId in allLivePeerIds,
+                                    online = explicitOpenId in onlineNeighbors,
                                 ),
                             )
                         }
@@ -1072,6 +1072,30 @@ class KnitBridge(
         }
     }
 
+    private suspend fun resolveReplyRef(replyTo: String): ReplyRef? {
+        if (replyTo.isBlank()) return null
+        val original = messageRepository.find(replyTo) ?: return null
+        val myNodeId = identity.nodeId()
+        val authorName =
+            if (original.senderId == myNodeId) {
+                displayNameFor(settingsStore.displayName.first(), myNodeId)
+            } else {
+                val dir = peerRepository.observeDirectory().first()
+                dir.label(original.senderId).text.ifBlank { Alias.aliasFor(original.senderId) }
+            }
+        val cleanSnippet =
+            original.body
+                .replace(Regex("^\\u2063TINY:\\d+\\u2063"), "")
+                .take(100)
+        return ReplyRef(
+            messageId = original.id,
+            authorId = original.senderId,
+            author = authorName,
+            snippet = cleanSnippet,
+            hasAttachment = original.attachmentHash != null,
+        )
+    }
+
     @JavascriptInterface
     fun sendTextMessage(
         conversationId: String,
@@ -1103,20 +1127,7 @@ class KnitBridge(
                     withContext(Dispatchers.Main) { attachConversationCollector(conversationId) }
                 }
 
-                val replyRef =
-                    if (replyTo.isNotBlank()) {
-                        messageRepository.find(replyTo)?.let { original ->
-                            ReplyRef(
-                                messageId = original.id,
-                                authorId = original.senderId,
-                                author = original.replyToAuthor.orEmpty(),
-                                snippet = original.body.take(100),
-                                hasAttachment = original.attachmentHash != null,
-                            )
-                        }
-                    } else {
-                        null
-                    }
+                val replyRef = resolveReplyRef(replyTo)
                 val cleanText = text.trim()
                 val safeScale = tinyScale.coerceIn(1, 100)
                 val payloadText = if (isTiny) "\u2063TINY:$safeScale\u2063$cleanText" else cleanText
@@ -1461,20 +1472,7 @@ class KnitBridge(
                     }
 
                 if (ingestResult is AttachmentStore.IngestResult.Success) {
-                    val replyRef =
-                        if (replyTo.isNotBlank()) {
-                            messageRepository.find(replyTo)?.let { original ->
-                                ReplyRef(
-                                    messageId = original.id,
-                                    authorId = original.senderId,
-                                    author = original.replyToAuthor.orEmpty(),
-                                    snippet = original.body.take(100),
-                                    hasAttachment = original.attachmentHash != null,
-                                )
-                            }
-                        } else {
-                            null
-                        }
+                    val replyRef = resolveReplyRef(replyTo)
                     val sent =
                         meshController.sendChat(
                             text = "",

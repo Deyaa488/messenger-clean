@@ -2169,11 +2169,15 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       const msg = typeof msgJson === 'string' ? JSON.parse(msgJson) : msgJson;
       let conv = getConversation(convId);
       if (!conv) {
+        const contact = getContact(convId);
         conv = {
           id: convId,
-          contactId: msg.senderId,
+          contactId: convId,
+          title: (contact && contact.name && contact.name !== 'مجهول') ? contact.name : (convId === 'nearby' ? 'غرفة الأجهزة المجاورة (Nearby)' : convId.slice(0, 10)),
+          isGroup: convId.startsWith('g-'),
+          isRoom: convId === 'nearby',
           messages: [],
-          pinned: false,
+          pinned: convId === 'nearby',
           archived: false,
           muted: false,
           unread: 0
