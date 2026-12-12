@@ -161,35 +161,47 @@ fun CustomMessengerScreen(
             fileUploadCallback = null
         }
 
+    val hostActivity = context as? ComponentActivity
+    val canRetain = initialConversationId == null && hostActivity != null
+    val retainedSession = remember(hostActivity, canRetain) { if (canRetain) CustomWebViewCache.get(hostActivity) else null }
+    val wasReused = retainedSession != null
+
     val webView =
-        remember {
-            logUi("Creating WebView instance (initialConversationId=$initialConversationId)")
-            WebView(context).apply {
-                layoutParams =
-                    ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                settings.apply {
-                    javaScriptEnabled = true
-                    domStorageEnabled = true
-                    databaseEnabled = true
-                    allowFileAccess = true
-                    allowContentAccess = true
-                    mediaPlaybackRequiresUserGesture = false
-                    cacheMode = WebSettings.LOAD_NO_CACHE
-                    // Keep mobile CSS pixel width accurate (do not force 980px desktop wide viewport)
-                    useWideViewPort = false
-                    loadWithOverviewMode = false
-                    // Clamp system font scaling so large accessibility settings never blow up the UI
-                    textZoom = clampWebViewTextZoom(textZoom)
+        remember(retainedSession) {
+            if (retainedSession != null) {
+                logUi("Reusing retained WebView instance (zero-lag return)")
+                (retainedSession.webView.parent as? ViewGroup)?.removeView(retainedSession.webView)
+                retainedSession.webView.onResume()
+                retainedSession.webView
+            } else {
+                logUi("Creating WebView instance (initialConversationId=$initialConversationId)")
+                WebView(context).apply {
+                    layoutParams =
+                        ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
+                    settings.apply {
+                        javaScriptEnabled = true
+                        domStorageEnabled = true
+                        databaseEnabled = true
+                        allowFileAccess = true
+                        allowContentAccess = true
+                        mediaPlaybackRequiresUserGesture = false
+                        cacheMode = WebSettings.LOAD_NO_CACHE
+                        // Keep mobile CSS pixel width accurate (do not force 980px desktop wide viewport)
+                        useWideViewPort = false
+                        loadWithOverviewMode = false
+                        // Clamp system font scaling so large accessibility settings never blow up the UI
+                        textZoom = clampWebViewTextZoom(textZoom)
+                    }
                 }
             }
         }
 
     val bridge =
-        remember(webView) {
-            KnitBridge(
+        remember(webView, retainedSession) {
+            retainedSession?.bridge ?: KnitBridge(
                 context = context,
                 webView = webView,
                 identity = identity,
@@ -207,7 +219,11 @@ fun CustomMessengerScreen(
                 shareInbox = shareInbox,
                 callManager = callManager,
                 initialConversationId = initialConversationId,
-            )
+            ).also { createdBridge ->
+                if (canRetain) {
+                    CustomWebViewCache.put(hostActivity, RetainedWebSession(webView, createdBridge))
+                }
+            }
         }
 
     // Whenever a native screen (Contacts, ProfileDetails, AddContact, MessageRequests, Notification)
@@ -347,7 +363,7 @@ fun CustomMessengerScreen(
     }
 
     DisposableEffect(bridge) {
-        webView.addJavascriptInterface(bridge, "KnitNative")
+        if (!wasReused) webView.addJavascriptInterface(bridge, "KnitNative")
         webView.webViewClient =
             object : WebViewClient() {
                 override fun onPageFinished(
@@ -402,16 +418,27 @@ fun CustomMessengerScreen(
                 }
             }
 
-        logUi("Loading file:///android_asset/web/index.html")
-        webView.loadUrl("file:///android_asset/web/index.html")
+        if (!wasReused) {
+            logUi("Loading file:///android_asset/web/index.html")
+            webView.loadUrl("file:///android_asset/web/index.html")
+        } else {
+            logUi("Skipping WebView reload on retained session return")
+            bridge.onResumeFromKotlin()
+        }
 
         onDispose {
-            logUi("Disposing CustomMessengerScreen WebView and KnitBridge")
-            bridge.destroy()
-            webView.removeJavascriptInterface("KnitNative")
-            (webView.parent as? ViewGroup)?.removeView(webView)
-            webView.stopLoading()
-            webView.destroy()
+            if (canRetain && hostActivity != null && !hostActivity.isFinishing && !hostActivity.isDestroyed) {
+                logUi("Detaching retained WebView without destroying (preserving instant Back return)")
+                (webView.parent as? ViewGroup)?.removeView(webView)
+                webView.onPause()
+            } else {
+                logUi("Disposing CustomMessengerScreen WebView and KnitBridge")
+                bridge.destroy()
+                webView.removeJavascriptInterface("KnitNative")
+                (webView.parent as? ViewGroup)?.removeView(webView)
+                webView.stopLoading()
+                webView.destroy()
+            }
         }
     }
     val themeMode = settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.System).value
@@ -435,3 +462,47 @@ fun CustomMessengerScreen(
 
 /** Bounds Android WebView textZoom so oversized system font settings never break chat bubbles or composer. */
 internal fun clampWebViewTextZoom(rawZoomPercent: Int): Int = rawZoomPercent.coerceIn(85, 115)
+
+
+/**
+ * Retains the main WebView + KnitBridge across NavHost push/pop transitions to native settings
+ * screens (Relays, LoRa, Your Mesh, Diagnostics, etc.) so pressing Back returns instantaneously
+ * with `#settingsModal` still open in memory — zero reload, zero lag, and clean teardown on
+ * Activity destroy.
+ */
+private data class RetainedWebSession(
+    val webView: WebView,
+    val bridge: KnitBridge,
+)
+
+private object CustomWebViewCache {
+    private val sessions = java.util.WeakHashMap<ComponentActivity, RetainedWebSession>()
+
+    fun get(activity: ComponentActivity?): RetainedWebSession? =
+        if (activity == null || activity.isFinishing || activity.isDestroyed) null else sessions[activity]
+
+    fun put(
+        activity: ComponentActivity?,
+        session: RetainedWebSession,
+    ) {
+        if (activity == null || activity.isFinishing || activity.isDestroyed) return
+        if (sessions[activity] != null) return
+        sessions[activity] = session
+        activity.lifecycle.addObserver(
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_DESTROY) {
+                    destroy(activity)
+                }
+            },
+        )
+    }
+
+    fun destroy(activity: ComponentActivity?) {
+        val session = sessions.remove(activity) ?: return
+        runCatching { session.bridge.destroy() }
+        runCatching { session.webView.removeJavascriptInterface("KnitNative") }
+        runCatching { (session.webView.parent as? ViewGroup)?.removeView(session.webView) }
+        runCatching { session.webView.stopLoading() }
+        runCatching { session.webView.destroy() }
+    }
+}
