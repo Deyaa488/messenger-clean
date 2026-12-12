@@ -3316,7 +3316,8 @@ function displayToast(msg, type, duration, key) {
    ============================================================ */
 function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add('active'); }
 function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); }
-function closeAllModals() { $$('.modal-overlay').forEach(m => m.classList.remove('active')); }
+function closeAllModals() {
+  try { localStorage.removeItem('knit_reopen_settings_modal'); } catch (_) {} $$('.modal-overlay').forEach(m => m.classList.remove('active')); }
 
 let confirmCallback = null;
 function confirmDialog(title, text, onOk, okText = 'تأكيد') {
@@ -5162,7 +5163,12 @@ function bindEvents() {
   $$('[data-native-route]').forEach(row => {
     row.addEventListener('click', () => {
       const route = row.dataset.nativeRoute;
-      closeAllModals();
+      const fromSettings = !!row.closest('#settingsModal');
+      if (fromSettings) {
+        try { localStorage.setItem('knit_reopen_settings_modal', '1'); } catch (_) {}
+      } else {
+        closeAllModals();
+      }
       if (window.KnitNative && window.KnitNative.navigateToNativeScreen) {
         window.KnitNative.navigateToNativeScreen(route, '');
       }
@@ -5437,6 +5443,15 @@ window.closeImageViewer = function(fromBackground) {
   window.addEventListener('resize', () => {
     if (!window.KnitNative && window.innerWidth > 768) $('#sidebar').classList.remove('hidden');
   });
+  try {
+    if (localStorage.getItem('knit_reopen_settings_modal') === '1') {
+      localStorage.removeItem('knit_reopen_settings_modal');
+      setTimeout(() => {
+        if (typeof renderWallpaperGrid === 'function') renderWallpaperGrid();
+        openModal('settingsModal');
+      }, 0);
+    }
+  } catch (_) {}
 }
 
 /* ============================================================
