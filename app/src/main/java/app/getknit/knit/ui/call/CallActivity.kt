@@ -1,4 +1,6 @@
 package app.getknit.knit.ui.call
+import android.content.Context
+import app.getknit.knit.ui.theme.AppLocaleManager
 
 import android.Manifest
 import android.app.KeyguardManager
@@ -201,6 +203,10 @@ class CallActivity :
                 Toast.makeText(this, R.string.call_mic_needed_to_answer, Toast.LENGTH_LONG).show()
             }
         }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

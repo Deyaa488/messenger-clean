@@ -1,4 +1,6 @@
 package app.getknit.knit
+import android.content.Context
+import app.getknit.knit.ui.theme.AppLocaleManager
 
 import android.content.Intent
 import android.net.Uri
@@ -65,6 +67,10 @@ class MainActivity : ComponentActivity() {
 
     // Keeps the launcher's conversation shortcuts inside the chat list's universe (ADR 2026-10.jbsa).
     private val shortcutSync: ConversationShortcutSync by inject()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

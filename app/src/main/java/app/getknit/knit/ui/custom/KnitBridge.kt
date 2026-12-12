@@ -33,6 +33,7 @@ import app.getknit.knit.data.VIEW_ONCE_MARKER
 import app.getknit.knit.data.ViewOnceBlobStore
 import app.getknit.knit.data.ViewOnceConsumedStore
 import app.getknit.knit.data.ViewOnceProtectionManager
+import app.getknit.knit.ui.theme.AppLocaleManager
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.getknit.knit.BuildConfig
@@ -1604,6 +1605,19 @@ class KnitBridge(
             }
         }
     }
+    @JavascriptInterface
+    fun getAppLanguage(): String = AppLocaleManager.getLanguage(context)
+
+    @JavascriptInterface
+    fun setAppLanguage(lang: String) {
+        debugLog("[JS->KT] setAppLanguage(lang=$lang)")
+        val normalized = AppLocaleManager.setLanguage(context, lang)
+        val act = context as? Activity
+        if (act != null) {
+            AppLocaleManager.applyAndRecreate(act, normalized)
+        }
+    }
+
     @JavascriptInterface
     fun openViewOnceImage(messageId: String) {
         if (messageId.isBlank()) return

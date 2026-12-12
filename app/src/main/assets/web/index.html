@@ -1911,6 +1911,16 @@ body {
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
+      <div class="setting-row" id="appLangRow">
+        <div class="setting-info">
+          <div class="setting-label" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
+          <div class="setting-sub" data-i18n-ar="تبديل لغة التطبيق والإعدادات بين العربية والإنجليزية" data-i18n-en="Switch app and system settings language between Arabic and English">تبديل لغة التطبيق والإعدادات بين العربية والإنجليزية</div>
+        </div>
+        <select id="appLangSelect" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer;">
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+        </select>
+      </div>
       <div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">شبكة Knit والاتصال</div>
       <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
         <div>
@@ -5591,6 +5601,80 @@ document.addEventListener('DOMContentLoaded', () => {
     window.KnitNative.getInitialData();
   }
 });
+
+(function initAppLanguageSwitcher() {
+  const EN_MAP = {
+    'الإعدادات': 'Settings',
+    'لغة التطبيق': 'App Language',
+    'المظهر والوضع الليلي': 'Appearance & Dark Mode',
+    'خلفية المحادثة': 'Chat Wallpaper',
+    'مرحّلات الإنترنت': 'Internet Relays',
+    'راديو LoRa': 'LoRa Radio',
+    'حالة الشبكة (Your Mesh)': 'Network Status (Your Mesh)',
+    'التشخيصات': 'Diagnostics',
+    'النسخ الاحتياطي والاستعادة': 'Backup & Restore',
+    'المستخدمون المحظورون': 'Blocked Users',
+    'إعدادات النظام الأصلية': 'Native System Settings',
+    'المحادثات': 'Chats',
+    'بحث في المحادثات...': 'Search chats...',
+    'اكتب رسالة...': 'Type a message...',
+    'صورة للعرض لمرة واحدة': 'View-once photo',
+    'اضغط للمشاهدة مرة واحدة': 'Tap to view once',
+    'اضغط للتنزيل والمشاهدة مرة واحدة': 'Tap to download & view once',
+    'تمت مشاهدة هذه الصورة مسبقاً': 'This photo has already been viewed',
+    'حفظ': 'Save',
+    'رد': 'Reply',
+    'إغلاق': 'Close',
+  };
+  const AR_MAP = Object.fromEntries(Object.entries(EN_MAP).map(([ar, en]) => [en, ar]));
+
+  function applyWebLanguage(lang) {
+    const isEn = (lang === 'en');
+    document.documentElement.lang = isEn ? 'en' : 'ar';
+    document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+    document.querySelectorAll('[data-i18n-ar]').forEach(el => {
+      el.textContent = isEn ? el.dataset.i18nEn : el.dataset.i18nAr;
+    });
+    const map = isEn ? EN_MAP : AR_MAP;
+    document.querySelectorAll('#settingsModal .setting-label, #settingsModal .setting-title, #settingsModal .modal-title, #imageViewerSave span, #imageViewerReply span').forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (map[t]) el.textContent = map[t];
+    });
+    const searchEl = document.getElementById('searchInput');
+    if (searchEl) searchEl.placeholder = isEn ? 'Search chats...' : 'بحث في المحادثات...';
+    const msgEl = document.getElementById('msgInput');
+    if (msgEl) msgEl.placeholder = isEn ? 'Type a message...' : 'اكتب رسالة...';
+  }
+
+  let currentLang = 'ar';
+  try {
+    if (window.KnitNative && window.KnitNative.getAppLanguage) {
+      currentLang = window.KnitNative.getAppLanguage() || 'ar';
+    } else {
+      currentLang = localStorage.getItem('knit_app_lang') || 'ar';
+    }
+  } catch (_) {}
+
+  const sel = document.getElementById('appLangSelect');
+  if (sel) {
+    sel.value = currentLang === 'en' ? 'en' : 'ar';
+    applyWebLanguage(sel.value);
+    sel.addEventListener('change', () => {
+      const next = sel.value === 'en' ? 'en' : 'ar';
+      try {
+        localStorage.setItem('knit_app_lang', next);
+        localStorage.setItem('knit_reopen_settings_modal', '1');
+      } catch (_) {}
+      applyWebLanguage(next);
+      if (window.KnitNative && window.KnitNative.setAppLanguage) {
+        window.KnitNative.setAppLanguage(next);
+      }
+    });
+  } else {
+    applyWebLanguage(currentLang);
+  }
+})();
+
 </script>
 </body>
 </html>

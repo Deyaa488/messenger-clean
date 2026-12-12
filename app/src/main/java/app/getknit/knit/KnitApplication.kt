@@ -1,4 +1,6 @@
 package app.getknit.knit
+import android.content.Context
+import app.getknit.knit.ui.theme.AppLocaleManager
 
 import android.app.Application
 import android.util.Log
@@ -55,6 +57,10 @@ class KnitApplication :
     // Resolved lazily — first touched in newImageLoader(), which Coil calls well after startKoin().
     private val blobDao: BlobDao by inject()
     private val linkCards: LinkCardStore by inject()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     override fun onCreate() {
         super.onCreate()
