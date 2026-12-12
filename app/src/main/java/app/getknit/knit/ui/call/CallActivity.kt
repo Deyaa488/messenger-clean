@@ -4,7 +4,6 @@ import app.getknit.knit.ui.theme.AppLocaleManager
 
 import android.Manifest
 import android.app.KeyguardManager
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
