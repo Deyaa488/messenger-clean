@@ -33,6 +33,7 @@ import app.getknit.knit.data.VIEW_ONCE_MARKER
 import app.getknit.knit.data.ViewOnceBlobStore
 import app.getknit.knit.data.ViewOnceConsumedStore
 import app.getknit.knit.data.ViewOnceProtectionManager
+import app.getknit.knit.data.DevBubbleColorCodec
 import app.getknit.knit.ui.theme.AppLocaleManager
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -137,6 +138,7 @@ data class UiMessage(
     val viewed: Boolean = false,
     val isTiny: Boolean = false,
     val tinyScale: Int = 80,
+    val bubbleColor: String? = null,
     val replyTo: String? = null,
     val pending: Boolean = false,
     val delivered: Boolean = false,
@@ -2388,14 +2390,16 @@ class KnitBridge(
 
         val senderLabel = if (isSentByMe) "أنا" else dir.label(senderId).text.ifBlank { Alias.aliasFor(senderId) }
 
-        val tinyMatch = Regex("^\\u2063TINY(?::(\\d+))?\\u2063(.*)$", RegexOption.DOT_MATCHES_ALL).matchEntire(body)
+        val colorDecoded = DevBubbleColorCodec.decode(body)
+        val bodyWithoutColor = colorDecoded.text
+        val tinyMatch = Regex("^\\u2063TINY(?::(\\d+))?\\u2063(.*)$", RegexOption.DOT_MATCHES_ALL).matchEntire(bodyWithoutColor)
         val parsedIsTiny = tinyMatch != null
         val parsedTinyScale = tinyMatch?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(1, 100) ?: 80
         val cleanBody =
             when {
                 tinyMatch != null -> tinyMatch.groupValues[2]
-                isViewOnce -> body.removePrefix(VIEW_ONCE_MARKER)
-                else -> body
+                isViewOnce -> bodyWithoutColor.removePrefix(VIEW_ONCE_MARKER)
+                else -> bodyWithoutColor
             }
         return UiMessage(
             id = id,
@@ -2420,6 +2424,7 @@ class KnitBridge(
             viewed = isViewOnceConsumed,
             isTiny = parsedIsTiny,
             tinyScale = parsedTinyScale,
+            bubbleColor = colorDecoded.bubbleColor,
         )
     }
 
