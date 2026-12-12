@@ -1,6 +1,7 @@
 package app.getknit.knit.ui.call
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
@@ -62,6 +63,12 @@ internal class CallController(
                 if (ringing != state.id) {
                     ringing = state.id
                     ring(state)
+                    if (isAppInForeground() && opened != state.id) {
+                        opened = state.id
+                        runCatching {
+                            context.startActivity(CallActivity.intent(context, state.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
                 }
             }
 
@@ -78,6 +85,12 @@ internal class CallController(
                 NotificationManagerCompat.from(context).cancel(CallNotifications.TAG_RING, CallNotifications.ID)
             }
         }
+    }
+
+    private fun isAppInForeground(): Boolean {
+        val info = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(info)
+        return info.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
 
     private suspend fun ring(state: CallState) {

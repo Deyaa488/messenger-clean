@@ -2470,6 +2470,15 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   },
 
   onCallEvent: function(event, peerId) {
+    // Native CallActivity is the single call UI owner on Android; never open duplicate WebView #callOverlay.
+    if (window.KnitNative) {
+      const overlay = document.getElementById('callOverlay');
+      if (overlay) overlay.classList.remove('active');
+      const inc = document.getElementById('callIncomingActions');
+      if (inc) inc.hidden = true;
+      uiState.call = null;
+      return;
+    }
     const statusEl = document.getElementById('callStatus');
     const timerEl = document.getElementById('callTimer');
     const overlay = document.getElementById('callOverlay');
@@ -4410,7 +4419,10 @@ let callInterval = null;
 function startCall() {
   const conv = getActiveConv();
   if (!conv) { showToast('اختر محادثة أولاً', 'error'); return; }
- 
+  if (window.KnitNative && window.KnitNative.startVoiceCall) {
+    window.KnitNative.startVoiceCall(conv.contactId || conv.id);
+    return;
+  }
   const contact = getContact(conv.contactId);
   const overlay = $('#callOverlay');
   const avatar = $('#callAvatar');
