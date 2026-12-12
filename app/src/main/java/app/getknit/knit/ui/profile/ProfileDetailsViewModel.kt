@@ -354,7 +354,7 @@ class ProfileDetailsViewModel(
                 displayName = label.text,
                 alias = label.alias,
                 discriminator = label.discriminator,
-                status = peer?.status.orEmpty(),
+                status = app.getknit.knit.data.DevCosmeticsCodec.strip(peer?.status.orEmpty()).trim(),
                 avatarHash = peer?.avatarHash,
                 reach = reach,
                 isBlocked = nodeId in blocked,

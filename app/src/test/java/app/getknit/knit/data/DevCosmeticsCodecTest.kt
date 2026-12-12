@@ -49,4 +49,39 @@ class DevCosmeticsCodecTest {
         assertEquals("none", fx.profileEffect)
         assertFalse(fx.particles)
     }
+
+    @Test
+    fun attachToProfileStatus_survivesTextLimitsCleanReceived_andNeverLeaksRawFx() {
+        val cosmetics =
+            DevCosmetics(
+                badge = true,
+                glowPrimary = "#FF0000",
+                glowSecondary = "#0000FF",
+                glowSpeed = 1,
+                frame = "royal_gold",
+                profileEffect = "aurora_wave",
+            )
+        val wire = DevCosmeticsCodec.attachToProfileStatus("Haaahhaaaa", cosmetics, app.getknit.knit.TextLimits.STATUS)
+        assertTrue(wire.length <= app.getknit.knit.TextLimits.STATUS)
+
+        val received = app.getknit.knit.TextLimits.cleanReceived(wire, app.getknit.knit.TextLimits.STATUS)
+        val decoded = DevCosmeticsCodec.decode(received)
+        assertEquals("Haaahhaaaa", decoded.cleanText)
+        assertFalse(decoded.cleanText.contains("FX:"))
+        assertNotNull(decoded.cosmetics)
+        assertEquals("royal_gold", decoded.cosmetics?.frame)
+        assertEquals("aurora_wave", decoded.cosmetics?.profileEffect)
+    }
+
+    @Test
+    fun formatPeerRenamedNotice_usesProperArabicBidiIsolationAndEnglish() {
+        val ar = DevCosmeticsCodec.formatPeerRenamedNotice("Deyaa", "Developer", isEnglish = false)
+        assertTrue(ar.contains("قام"))
+        assertTrue(ar.contains("\u2068Deyaa\u2069"))
+        assertTrue(ar.contains("\u2068Developer\u2069"))
+        assertTrue(ar.contains("بتغيير اسمه إلى"))
+
+        val en = DevCosmeticsCodec.formatPeerRenamedNotice("Deyaa", "Developer", isEnglish = true)
+        assertEquals("ℹ️ Deyaa changed their name to Developer", en)
+    }
 }

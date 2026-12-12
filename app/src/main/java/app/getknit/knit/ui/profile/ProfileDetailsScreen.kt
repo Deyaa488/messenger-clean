@@ -633,9 +633,10 @@ private fun PeerHeader(
             }
         }
 
-        if (state.status.isNotBlank()) {
+        val cleanStatus = app.getknit.knit.data.DevCosmeticsCodec.strip(state.status).trim()
+        if (cleanStatus.isNotBlank()) {
             Text(
-                text = state.status,
+                text = cleanStatus,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )

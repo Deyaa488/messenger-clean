@@ -548,10 +548,10 @@ internal fun CallScreen(
                 )
                 if (inline) {
                     Spacer(Modifier.height(8.dp))
-                    InlineFace(state, name, avatarHash, caller?.status, view, note, clock)
+                    InlineFace(state, name, avatarHash, caller?.status?.let { app.getknit.knit.data.DevCosmeticsCodec.strip(it).trim() }, view, note, clock)
                 } else {
                     if (card) Spacer(Modifier.height(8.dp)) else Spacer(Modifier.weight(0.6f))
-                    StackedFace(state, name, avatarHash, caller?.status, view, note, compact = card, clock)
+                    StackedFace(state, name, avatarHash, caller?.status?.let { app.getknit.knit.data.DevCosmeticsCodec.strip(it).trim() }, view, note, compact = card, clock)
                 }
                 if (transcribed != null) {
                     // The transcript scrolls itself, to keep its newest line in view.

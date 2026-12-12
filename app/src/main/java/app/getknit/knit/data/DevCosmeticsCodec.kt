@@ -29,6 +29,8 @@ data class DevCosmetics(
 object DevCosmeticsCodec {
     private val HEX_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
     private val MARKER_REGEX = Regex("\\u2063FX:([^\\u2063]{1,220})\\u2063")
+    private val UNTERMINATED_MARKER_REGEX =
+        Regex("\\u2063?FX:(?:(?:b|c1|c2|sp|t|pt|fr|pe|hg)=[^|\\u2063\\s]{1,32}(?:\\|)?)+\\u2063?")
 
     val ALLOWED_FRAMES =
         setOf("none", "neon_blue", "royal_gold", "aurora", "crimson_pulse", "cyber_rgb", "emerald_ring", "plasma_violet")
@@ -94,7 +96,43 @@ object DevCosmeticsCodec {
         return if (tag.isEmpty()) stripped else "$tag$stripped"
     }
 
-    fun strip(raw: String): String = MARKER_REGEX.replace(raw, "")
+    /**
+     * Attaches cosmetics to a profile status while guaranteeing the closing `\u2063` marker is
+     * never truncated by [maxLength] (e.g. `TextLimits.STATUS = 100`).
+     */
+    fun attachToProfileStatus(
+        cleanBio: String,
+        cosmetics: DevCosmetics?,
+        maxLength: Int = 100,
+    ): String {
+        val stripped = strip(cleanBio).trim()
+        val tag = encodeTag(cosmetics)
+        if (tag.isEmpty()) return stripped.take(maxLength)
+        if (tag.length >= maxLength) return tag.take(maxLength)
+        val remaining = (maxLength - tag.length).coerceAtLeast(0)
+        return tag + stripped.take(remaining)
+    }
+
+    fun strip(raw: String): String =
+        UNTERMINATED_MARKER_REGEX.replace(MARKER_REGEX.replace(raw, ""), "")
+
+    /**
+     * Formats the peer-renamed system notice with proper BiDi isolation (`\u2068...\u2069`)
+     * so Latin display names never scramble Arabic word order.
+     */
+    fun formatPeerRenamedNotice(
+        fromName: String,
+        toName: String,
+        isEnglish: Boolean,
+    ): String {
+        val f = fromName.trim().ifBlank { "?" }
+        val t = toName.trim().ifBlank { "?" }
+        return if (isEnglish) {
+            "ℹ️ $f changed their name to $t"
+        } else {
+            "ℹ️ قام \u2068$f\u2069 بتغيير اسمه إلى \u2068$t\u2069"
+        }
+    }
 
     fun decode(raw: String): DecodedText {
         val match = MARKER_REGEX.find(raw) ?: return DecodedText(null, raw)

@@ -1777,7 +1777,7 @@ class KnitBridge(
                 val curName = settingsStore.displayName.first()
                 val curRawBio = settingsStore.status.first()
                 val cleanBio = DevCosmeticsCodec.strip(curRawBio)
-                val encodedBio = DevCosmeticsCodec.attachToText(cleanBio, parsed)
+                val encodedBio = DevCosmeticsCodec.attachToProfileStatus(cleanBio, parsed, app.getknit.knit.TextLimits.STATUS)
                 settingsStore.setProfile(curName, encodedBio)
                 getInitialData()
             } catch (e: Exception) {
@@ -2033,7 +2033,7 @@ class KnitBridge(
             try {
                 val savedCosmeticsJson = devLocalPrefs.getString("cosmetics_json", "").orEmpty()
                 val savedCosmetics = savedCosmeticsJson.takeIf { it.isNotBlank() }?.let { runCatching { json.decodeFromString<DevCosmetics>(it) }.getOrNull() }
-                val finalBio = DevCosmeticsCodec.attachToText(bio.trim(), savedCosmetics)
+                val finalBio = DevCosmeticsCodec.attachToProfileStatus(bio.trim(), savedCosmetics, app.getknit.knit.TextLimits.STATUS)
                 settingsStore.setProfile(name.trim(), finalBio)
                 var avatarSaved = true
                 if (avatarBase64.isNotBlank() && !avatarBase64.startsWith("unchanged")) {
@@ -2444,7 +2444,8 @@ class KnitBridge(
                     MessageEntity.KIND_MEMBER_REJOINED -> "↩️ عاد $actorName إلى المجموعة"
                     MessageEntity.KIND_PEER_RENAMED -> {
                         val rename = PeerRename.decode(body)
-                        "ℹ️ غيّر ${rename.from} اسمه إلى ${rename.to ?: actorName}"
+                        val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
+                        DevCosmeticsCodec.formatPeerRenamedNotice(rename.from, rename.to ?: actorName, isEn)
                     }
                     else -> return null
                 }

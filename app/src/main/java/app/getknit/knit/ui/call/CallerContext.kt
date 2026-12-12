@@ -150,7 +150,7 @@ internal suspend fun callerContext(
             anyMessages = newest != null,
         )
     return CallerContext(
-        status = peer?.status.orEmpty().trim(),
+        status = app.getknit.knit.data.DevCosmeticsCodec.strip(peer?.status.orEmpty()).trim(),
         relationship = relationshipText(context, relationship),
         namedRelationship = relationshipText(context, relationship, groupNames),
         lastMessage = newest?.let { LastMessage(fromMe = it.senderId == me, sentAt = it.sentAt, message = it) },

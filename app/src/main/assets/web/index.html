@@ -1487,13 +1487,28 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       CONNECTED DEVICES HOLD GRADIENT, ANIMATED BUBBLE STYLES)
       ============================================================ */
    @keyframes devBadgePulse {
-     0%, 100% { filter: drop-shadow(0 0 3px var(--badge-c1, #1D9BF0)) drop-shadow(0 0 7px var(--badge-c1, #1D9BF0)); transform: scale(1); }
-     50% { filter: drop-shadow(0 0 7px var(--badge-c1, #1D9BF0)) drop-shadow(0 0 14px var(--badge-c1, #1D9BF0)); transform: scale(1.08); }
+     0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent, 0 0 6px 1px color-mix(in srgb, var(--badge-c1, #1D9BF0) 55%, transparent); }
+     50% { transform: scale(1.07); box-shadow: 0 0 0 2px color-mix(in srgb, var(--badge-c1, #1D9BF0) 22%, transparent), 0 0 12px 3px color-mix(in srgb, var(--badge-c1, #1D9BF0) 65%, transparent); }
    }
    @keyframes devBadgeChatGold {
-     0% { color: var(--badge-c1, #1D9BF0); filter: drop-shadow(0 0 4px var(--badge-c1, #1D9BF0)); transform: scale(1); }
-     45% { color: var(--badge-c2, #F59E0B); filter: drop-shadow(0 0 10px var(--badge-c2, #F59E0B)) drop-shadow(0 0 18px var(--badge-c2, #F59E0B)); transform: scale(1.12); }
-     100% { color: var(--badge-c2, #F59E0B); filter: drop-shadow(0 0 8px var(--badge-c2, #F59E0B)) drop-shadow(0 0 16px var(--badge-c2, #F59E0B)); transform: scale(1.06); }
+     0% { color: var(--badge-c1, #1D9BF0); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--badge-c1, #1D9BF0) 55%, transparent); transform: scale(1); }
+     45% { color: var(--badge-c2, #F59E0B); box-shadow: 0 0 0 3px color-mix(in srgb, var(--badge-c2, #F59E0B) 28%, transparent), 0 0 14px 4px color-mix(in srgb, var(--badge-c2, #F59E0B) 75%, transparent); transform: scale(1.1); }
+     100% { color: var(--badge-c2, #F59E0B); box-shadow: 0 0 0 2px color-mix(in srgb, var(--badge-c2, #F59E0B) 22%, transparent), 0 0 11px 2px color-mix(in srgb, var(--badge-c2, #F59E0B) 68%, transparent); transform: scale(1.04); }
+   }
+   @keyframes devBubbleContinuousWave {
+     0%, 100% { transform: translateY(0px) rotate(0deg); }
+     25% { transform: translateY(-2.5px) rotate(-0.45deg); }
+     50% { transform: translateY(0.5px) rotate(0deg); }
+     75% { transform: translateY(-2px) rotate(0.45deg); }
+   }
+   @keyframes devBubbleSheen {
+     0% { transform: translateX(-140%) skewX(-20deg); }
+     100% { transform: translateX(240%) skewX(-20deg); }
+   }
+   @keyframes devIncomingSpark {
+     0% { opacity: 0; transform: translate(0, 0) scale(0.35) rotate(0deg); }
+     20% { opacity: 1; }
+     100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -110px)) scale(1.15) rotate(180deg); }
    }
    @keyframes devGoldTextGlow {
      0%, 100% { text-shadow: 0 0 10px var(--badge-c2, #F59E0B), 0 0 22px rgba(245,158,11,0.55); }
@@ -1536,16 +1551,34 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
      100% { opacity: 0; transform: translateY(-48px) scale(0.4); }
    }
 
+   .chat-header-name, .conv-name { padding-block: 3px; line-height: 1.3; }
    .verified-badge.dev-glow {
+     position: relative;
+     border-radius: 50%;
+     width: 18px;
+     height: 18px;
      color: var(--badge-c1, #1D9BF0);
+     background: transparent;
+     overflow: visible;
      animation: devBadgePulse var(--badge-dur, 2.2s) ease-in-out infinite;
    }
-   .verified-badge.dev-glow svg path { fill: currentColor; }
+   .verified-badge.dev-glow svg { width: 18px; height: 18px; position: relative; z-index: 1; }
+   .verified-badge.dev-glow svg .badge-bg { fill: currentColor; }
+   .verified-badge.dev-glow svg .badge-check { fill: #FFFFFF; }
    .verified-badge.dev-glow.in-chat-gold {
      color: var(--badge-c2, #F59E0B);
-     animation: devBadgeChatGold var(--badge-dur, 2.2s) ease-in-out forwards, devBadgePulse var(--badge-dur, 2.2s) ease-in-out infinite;
      --badge-c1: var(--badge-c2, #F59E0B);
+     animation: devBadgeChatGold var(--badge-dur, 2.2s) ease-in-out forwards, devBadgePulse var(--badge-dur, 2.2s) ease-in-out infinite;
    }
+   .dev-msg-burst-layer {
+     position: fixed; inset: 0; pointer-events: none; z-index: 940; overflow: hidden;
+   }
+   .dev-msg-spark {
+     position: absolute; font-size: 15px; line-height: 1;
+     text-shadow: 0 0 10px currentColor;
+     animation: devIncomingSpark 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+   }
+   .msg-system, .system-msg { unicode-bidi: plaintext; }
 
    /* Item 2: Animated Avatar Frames */
    .avatar-frame-wrap {
@@ -1665,16 +1698,22 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    .nearby-peer-chip.dev-hold-emerald_cyan { background-image: linear-gradient(120deg, #059669, #0D9488, #0284C7, #34D399) !important; }
 
    /* Item 5: Animated, Gradient, Wave & Prism Message Bubbles (Visible to ALL Recipients) */
-   .msg .msg-bubble.dev-fx-grad_sunset { background: linear-gradient(125deg, #F97316, #E11D48, #9333EA, #F97316) !important; background-size: 260% 260% !important; animation: devGradFlow 4.5s ease infinite; color: #fff !important; }
-   .msg .msg-bubble.dev-fx-grad_ocean { background: linear-gradient(125deg, #0284C7, #0D9488, #2563EB, #06B6D4) !important; background-size: 260% 260% !important; animation: devGradFlow 5s ease infinite; color: #fff !important; }
-   .msg .msg-bubble.dev-fx-grad_aurora { background: linear-gradient(125deg, #10B981, #6366F1, #EC4899, #14B8A6) !important; background-size: 260% 260% !important; animation: devGradFlow 5.5s ease infinite; color: #fff !important; }
-   .msg .msg-bubble.dev-fx-grad_gold { background: linear-gradient(125deg, #B45309, #F59E0B, #FDE047, #D97706) !important; background-size: 260% 260% !important; animation: devGradFlow 4s ease infinite; color: #111827 !important; font-weight: 600; }
-   .msg .msg-bubble.dev-fx-grad_cyber { background: linear-gradient(125deg, #7C3AED, #EC4899, #06B6D4, #7C3AED) !important; background-size: 260% 260% !important; animation: devGradFlow 3.8s ease infinite; color: #fff !important; }
-   .msg .msg-bubble.dev-fx-wave_mint { background: linear-gradient(135deg, #0D9488, #10B981) !important; color: #fff !important; animation: devBubbleWave 2.8s ease-in-out infinite; }
-   .msg .msg-bubble.dev-fx-wave_rose { background: linear-gradient(135deg, #DB2777, #F43F5E) !important; color: #fff !important; animation: devBubbleWave 2.8s ease-in-out infinite; }
-   .msg .msg-bubble.dev-fx-wave_indigo { background: linear-gradient(135deg, #4338CA, #6366F1) !important; color: #fff !important; animation: devBubbleWave 3s ease-in-out infinite; }
-   .msg .msg-bubble.dev-fx-glass_prism { background: linear-gradient(135deg, rgba(56,189,248,0.88), rgba(168,85,247,0.86), rgba(244,114,182,0.88)) !important; background-size: 220% 220% !important; animation: devGradFlow 5s ease infinite; border: 1.5px solid rgba(255,255,255,0.45); color: #fff !important; box-shadow: 0 4px 16px rgba(139,92,246,0.3); }
-   .msg .msg-bubble.dev-fx-pulse_ember { background: linear-gradient(135deg, #9A3412, #EA580C) !important; color: #fff !important; animation: devEmberPulse 2.4s ease-in-out infinite; }
+   .msg .msg-bubble[class*="dev-fx-"] { position: relative; overflow: hidden; will-change: transform, background-position; }
+   .msg .msg-bubble[class*="dev-fx-"]::after {
+     content: ''; position: absolute; inset: 0; pointer-events: none;
+     background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.22) 50%, transparent 70%);
+     animation: devBubbleSheen 3.6s linear infinite;
+   }
+   .msg .msg-bubble.dev-fx-grad_sunset { background: linear-gradient(125deg, #F97316, #E11D48, #9333EA, #F97316) !important; background-size: 300% 300% !important; animation: devGradFlow 3.6s ease infinite, devBubbleContinuousWave 3.8s ease-in-out infinite; color: #fff !important; }
+   .msg .msg-bubble.dev-fx-grad_ocean { background: linear-gradient(125deg, #0284C7, #0D9488, #2563EB, #06B6D4) !important; background-size: 300% 300% !important; animation: devGradFlow 4s ease infinite, devBubbleContinuousWave 4.2s ease-in-out infinite; color: #fff !important; }
+   .msg .msg-bubble.dev-fx-grad_aurora { background: linear-gradient(125deg, #10B981, #6366F1, #EC4899, #14B8A6) !important; background-size: 300% 300% !important; animation: devGradFlow 4.2s ease infinite, devBubbleContinuousWave 4s ease-in-out infinite; color: #fff !important; }
+   .msg .msg-bubble.dev-fx-grad_gold { background: linear-gradient(125deg, #B45309, #F59E0B, #FDE047, #D97706) !important; background-size: 300% 300% !important; animation: devGradFlow 3.4s ease infinite, devBubbleContinuousWave 3.6s ease-in-out infinite; color: #111827 !important; font-weight: 600; }
+   .msg .msg-bubble.dev-fx-grad_cyber { background: linear-gradient(125deg, #7C3AED, #EC4899, #06B6D4, #7C3AED) !important; background-size: 300% 300% !important; animation: devGradFlow 3.2s ease infinite, devBubbleContinuousWave 3.5s ease-in-out infinite; color: #fff !important; }
+   .msg .msg-bubble.dev-fx-wave_mint { background: linear-gradient(135deg, #0D9488, #10B981, #34D399, #0D9488) !important; background-size: 260% 260% !important; color: #fff !important; animation: devGradFlow 3.6s ease infinite, devBubbleContinuousWave 2.8s ease-in-out infinite; }
+   .msg .msg-bubble.dev-fx-wave_rose { background: linear-gradient(135deg, #DB2777, #F43F5E, #FB7185, #DB2777) !important; background-size: 260% 260% !important; color: #fff !important; animation: devGradFlow 3.6s ease infinite, devBubbleContinuousWave 2.8s ease-in-out infinite; }
+   .msg .msg-bubble.dev-fx-wave_indigo { background: linear-gradient(135deg, #4338CA, #6366F1, #818CF8, #4338CA) !important; background-size: 260% 260% !important; color: #fff !important; animation: devGradFlow 3.8s ease infinite, devBubbleContinuousWave 3s ease-in-out infinite; }
+   .msg .msg-bubble.dev-fx-glass_prism { background: linear-gradient(135deg, rgba(56,189,248,0.9), rgba(168,85,247,0.88), rgba(244,114,182,0.9)) !important; background-size: 260% 260% !important; animation: devGradFlow 4s ease infinite, devBubbleContinuousWave 3.8s ease-in-out infinite; border: 1.5px solid rgba(255,255,255,0.45); color: #fff !important; box-shadow: 0 4px 16px rgba(139,92,246,0.3); }
+   .msg .msg-bubble.dev-fx-pulse_ember { background: linear-gradient(135deg, #9A3412, #EA580C, #F97316, #9A3412) !important; background-size: 260% 260% !important; color: #fff !important; animation: devGradFlow 3.4s ease infinite, devEmberPulse 2.4s ease-in-out infinite, devBubbleContinuousWave 3.4s ease-in-out infinite; }
 
    /* Unified Dev Settings Form Helpers */
    .dev-section-hdr { font-size: 11.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; margin: 16px 0 8px; padding-top: 10px; border-top: 1px solid var(--border); }
@@ -2136,8 +2175,12 @@ body {
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
-      <div class="avatar-edit" id="profileAvatarEdit">
-        <div class="avatar xl" id="profileAvatar">أ</div>
+      <div class="dev-profile-hero" id="myProfileDevHero" style="padding-top:10px;padding-bottom:6px;">
+        <div class="dev-profile-fx-layer" id="myProfileFxLayer"></div>
+        <div class="avatar-edit" id="profileAvatarEdit" style="margin-bottom:4px;position:relative;z-index:2;">
+          <div class="avatar xl" id="profileAvatar">أ</div>
+        </div>
+        <div id="myProfileDevTitleSlot" style="position:relative;z-index:2;"></div>
       </div>
       <div id="myIdentityBox" style="background:var(--surface-2); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12px; text-align:center;">
         <div style="color:var(--text-2); margin-bottom:4px;">اللقب التلقائي: <strong id="profileAliasText" style="color:var(--text-1);">—</strong></div>
@@ -2892,7 +2935,16 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       if (uiState.typingConvs) uiState.typingConvs.delete(conv.id);
       if (chatVisibleNow) { showTypingIndicator(false); checkVisibleMessagesAndMarkRead(); }
       renderAll();
-      if (chatVisibleNow && msg.senderId !== 'me') setTimeout(checkVisibleMessagesAndMarkRead, 50);
+      if (chatVisibleNow && msg.senderId !== 'me') {
+        setTimeout(checkVisibleMessagesAndMarkRead, 50);
+        if (isBrandNew && window.playDevIncomingMessageBurst) {
+          const senderPeer = getContact(msg.senderId) || getContact(conv.contactId);
+          const incFx = msg.senderCosmetics || (window._getPeerCosmetics ? window._getPeerCosmetics(senderPeer) : null);
+          if (incFx && (incFx.badge || (incFx.frame && incFx.frame !== 'none') || msg.bubbleColor)) {
+            window.playDevIncomingMessageBurst(incFx);
+          }
+        }
+      }
       if (isBrandNew && msg.senderId !== 'me' && !msg.read && !msg.pending && !_notifiedIds.has(String(msg.id)) && Date.now() >= (window._suppressToastUntil || 0) && !chatVisibleNow && !conv.muted) { markMsgNotified(msg.id);
         const contact = getContact(conv.contactId);
         showToast((contact ? contact.name : 'رسالة جديدة') + ': ' + previewText(msg).slice(0, 40), 'info', 3000);
@@ -5197,15 +5249,30 @@ function updateUserUI() {
       myAvEl.classList.add('avatar-frame-wrap', 'frame-' + myFx.frame);
     }
   }
-  if (user.bio) $('#myStatus').textContent = user.bio;
+  const stripFxText = (txt) => String(txt || '').replace(/\u2063FX:[^\u2063]{1,220}\u2063/g, '').replace(/\u2063?FX:(?:(?:b|c1|c2|sp|t|pt|fr|pe|hg)=[^|\u2063\s]{1,32}\|?)+\u2063?/g, '').trim();
+  const cleanMyBio = stripFxText(user.bio);
+  if (cleanMyBio) $('#myStatus').textContent = cleanMyBio;
   const pa = $('#profileAvatar');
+  const myFrameCls = (myFx && myFx.frame && myFx.frame !== 'none') ? (' avatar-frame-wrap frame-' + myFx.frame) : '';
   if (user.avatar) {
-    pa.outerHTML = `<div class="avatar xl" id="profileAvatar"><img src="${user.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;"/></div>`;
+    pa.outerHTML = `<div class="avatar xl${myFrameCls}" id="profileAvatar"><img src="${user.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/></div>`;
   } else {
-    pa.outerHTML = `<div class="avatar xl" id="profileAvatar" style="background:linear-gradient(135deg,${c1},${c2});">${escapeHtml(getInitial(user.name))}</div>`;
+    pa.outerHTML = `<div class="avatar xl${myFrameCls}" id="profileAvatar" style="background:linear-gradient(135deg,${c1},${c2});">${escapeHtml(getInitial(user.name))}</div>`;
+  }
+  const myTitleSlot = $('#myProfileDevTitleSlot');
+  if (myTitleSlot) {
+    if (myFx && myFx.badge) {
+      const dur = myFx.glowSpeed === 3 ? '1.1s' : (myFx.glowSpeed === 1 ? '3.4s' : '2.1s');
+      const particlesHtml = myFx.particles !== false
+        ? '<div class="dev-orbit-ring"><span class="dev-orbit-dot d1"></span><span class="dev-orbit-dot d2"></span><span class="dev-orbit-dot d3"></span><span class="dev-orbit-dot d4"></span></div>'
+        : '';
+      myTitleSlot.innerHTML = `<div style="font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px;">${escapeHtml(user.name)}${window._renderDevBadgeHtml ? window._renderDevBadgeHtml(myFx, true) : ''}</div><div class="dev-title-orbit-wrap" style="--badge-c1:${escapeHtml(myFx.glowPrimary || '#1D9BF0')};--badge-c2:${escapeHtml(myFx.glowSecondary || '#F59E0B')};--badge-dur:${dur};">${particlesHtml}<span class="dev-hero-title">${escapeHtml(myFx.title || 'Developer')}</span></div>`;
+    } else {
+      myTitleSlot.innerHTML = '';
+    }
   }
   $('#profileNameInput').value = user.name === '...' ? '' : user.name;
-  $('#profileBioInput').value = user.bio || '';
+  $('#profileBioInput').value = cleanMyBio;
   const aliasEl = $('#profileAliasText');
   if (aliasEl) aliasEl.textContent = user.alias || '—';
   const nodeEl = $('#profileNodeIdText');
@@ -5273,7 +5340,14 @@ function bindEvents() {
     renderWallpaperGrid();
     openModal('settingsModal');
   });
-  $('#profileBtn').addEventListener('click', () => { updateUserUI(); openModal('profileModal'); });
+  $('#profileBtn').addEventListener('click', () => {
+    updateUserUI();
+    openModal('profileModal');
+    const myFx = window._getMyDevCosmetics ? window._getMyDevCosmetics() : (state.currentUser && state.currentUser.cosmetics);
+    if (myFx && myFx.profileEffect && myFx.profileEffect !== 'none' && window._playProfileEntranceOnLayer) {
+      window._playProfileEntranceOnLayer('myProfileFxLayer', myFx.profileEffect, myFx);
+    }
+  });
 
   $('#searchInput').addEventListener('input', debounce((e) => {
     uiState.search = e.target.value;
@@ -6399,7 +6473,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dur = fx.glowSpeed === 3 ? '1.1s' : (fx.glowSpeed === 1 ? '3.4s' : '2.1s');
     const c1 = fx.glowPrimary || '#1D9BF0';
     const c2 = fx.glowSecondary || '#F59E0B';
-    return `<span class="verified-badge dev-glow${inChatGold ? ' in-chat-gold' : ''}" style="--badge-c1:${escapeHtml(c1)};--badge-c2:${escapeHtml(c2)};--badge-dur:${dur};" title="${escapeHtml(fx.title || 'Developer')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg></span>`;
+    return `<span class="verified-badge dev-glow${inChatGold ? ' in-chat-gold' : ''}" style="--badge-c1:${escapeHtml(c1)};--badge-c2:${escapeHtml(c2)};--badge-dur:${dur};" title="${escapeHtml(fx.title || 'Developer')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="badge-bg" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path class="badge-check" d="M10.54 16.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg></span>`;
   };
 
   // --- Item 3: Profile Open Animation Modal (#peerProfileModal) ---
@@ -6474,7 +6548,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const bioEl = document.getElementById('peerProfileBio');
     if (bioEl) {
-      const cleanBio = String(peer.status || '').replace(/\u2063FX:[^\u2063]{1,220}\u2063/g, '').trim();
+      const cleanBio = String(peer.status || '').replace(/\u2063FX:[^\u2063]{1,220}\u2063/g, '').replace(/\u2063?FX:(?:(?:b|c1|c2|sp|t|pt|fr|pe|hg)=[^|\u2063\s]{1,32}\|?)+\u2063?/g, '').trim();
       bioEl.textContent = cleanBio || window._t('جهة اتصال على شبكة Knit', 'Knit mesh contact');
     }
     document.getElementById('peerProfileModal')?.classList.add('active');
@@ -6492,14 +6566,76 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Tap on chat header avatar/name opens #peerProfileModal for 1:1 contacts
-  document.getElementById('chatHeaderInfo')?.addEventListener('click', (e) => {
-    const conv = (typeof getActiveConv === 'function') ? getActiveConv() : null;
-    if (conv && !conv.isGroup && !conv.isRoom && conv.id !== 'nearby') {
-      e.stopImmediatePropagation();
-      window.openPeerProfileModal(conv.contactId);
+  window._playProfileEntranceOnLayer = function(layerId, effect, fx) {
+    const layer = document.getElementById(layerId);
+    if (!layer) return;
+    layer.innerHTML = '';
+    if (!effect || effect === 'none') return;
+    const c1 = (fx && fx.glowPrimary) || '#1D9BF0';
+    const c2 = (fx && fx.glowSecondary) || '#F59E0B';
+    if (effect === 'gold_burst' || effect === 'neon_rings') {
+      for (let i = 0; i < 3; i++) {
+        const ring = document.createElement('div');
+        ring.className = 'dev-fx-ring';
+        ring.style.borderColor = i % 2 === 0 ? c2 : c1;
+        ring.style.animationDelay = (i * 0.14) + 's';
+        layer.appendChild(ring);
+      }
+    } else if (effect === 'aurora_wave' || effect === 'prism_shimmer') {
+      const w = document.createElement('div');
+      w.className = 'dev-fx-wave';
+      w.style.background = `linear-gradient(120deg, transparent, ${c1}55, ${c2}66, transparent)`;
+      layer.appendChild(w);
+    } else if (effect === 'star_orbit') {
+      const syms = ['✦','★','✧','✦','★','✧'];
+      syms.forEach((sym, i) => {
+        const st = document.createElement('span');
+        st.className = 'dev-fx-star';
+        st.textContent = sym;
+        st.style.left = (15 + i * 14) + '%';
+        st.style.top = (35 + (i % 3) * 18) + '%';
+        st.style.color = i % 2 === 0 ? c2 : c1;
+        st.style.animationDelay = (i * 0.12) + 's';
+        layer.appendChild(st);
+      });
     }
-  }, true);
+    setTimeout(() => { if (layer) layer.innerHTML = ''; }, 1700);
+  };
+
+  // Item 5: Screen-wide sparkle/star burst when a new incoming message arrives from a developer
+  window.playDevIncomingMessageBurst = function(fx) {
+    if (!fx) return;
+    const layer = document.createElement('div');
+    layer.className = 'dev-msg-burst-layer';
+    const c1 = fx.glowPrimary || '#1D9BF0';
+    const c2 = fx.glowSecondary || '#F59E0B';
+    const syms = ['✦', '★', '✧', '✦', '✨', '★'];
+    for (let i = 0; i < 14; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'dev-msg-spark';
+      sp.textContent = syms[i % syms.length];
+      sp.style.left = (12 + Math.random() * 76) + '%';
+      sp.style.bottom = (14 + Math.random() * 24) + '%';
+      sp.style.color = i % 2 === 0 ? c2 : c1;
+      sp.style.setProperty('--dx', ((Math.random() - 0.5) * 120).toFixed(0) + 'px');
+      sp.style.setProperty('--dy', (-90 - Math.random() * 140).toFixed(0) + 'px');
+      sp.style.animationDelay = (i * 0.045) + 's';
+      layer.appendChild(sp);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 1850);
+  };
+
+  // FIX #2: Tap on chat header avatar/name (.chat-header-info & #chatAvatar) opens #peerProfileModal for 1:1 contacts
+  ['.chat-header-info', '#chatAvatar'].forEach((sel) => {
+    document.querySelector(sel)?.addEventListener('click', (e) => {
+      const conv = (typeof getActiveConv === 'function') ? getActiveConv() : null;
+      if (conv && !conv.isGroup && !conv.isRoom && conv.id !== 'nearby') {
+        e.stopImmediatePropagation();
+        window.openPeerProfileModal(conv.contactId);
+      }
+    }, true);
+  });
 
   // --- Item 4: Long-press animated gradient on Connected Devices chips (active ONLY while pressing) ---
   const chipsContainer = document.getElementById('nearbyPeersChips');
