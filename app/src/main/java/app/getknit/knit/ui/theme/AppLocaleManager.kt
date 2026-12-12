@@ -28,9 +28,11 @@ object AppLocaleManager {
     val languageFlow: StateFlow<String> = _languageFlow.asStateFlow()
 
     private class LocalizedActivityContextWrapper(
-        base: Context,
+        private val activityBase: Context,
         private val configContext: Context,
-    ) : ContextWrapper(base) {
+    ) : ContextWrapper(activityBase) {
+        override fun getBaseContext(): Context = activityBase
+
         override fun getResources(): Resources = configContext.resources
 
         override fun getAssets(): AssetManager = configContext.assets
