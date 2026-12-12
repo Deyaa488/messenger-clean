@@ -2283,10 +2283,27 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
   },
 
-  onMeshStateChanged: function(nodeCount, statusText) {
+  onMeshStateChanged: function(nodeCount, statusText, meshEnabled) {
+    if (typeof meshEnabled === 'boolean') {
+      state.meshEnabled = meshEnabled;
+    }
     const myStatus = document.getElementById('myStatus');
     if (myStatus) {
       myStatus.textContent = statusText || (nodeCount > 0 ? ('متصل بـ ' + nodeCount + ' أجهزة (Mesh)') : 'البحث عن أجهزة قريبة...');
+      if (state.meshEnabled === false) {
+        myStatus.style.cursor = 'pointer';
+        myStatus.style.color = 'var(--red, #ff3b30)';
+        myStatus.onclick = () => {
+          if (window.KnitNative && window.KnitNative.restartMeshService) {
+            window.KnitNative.restartMeshService();
+            showToast('جاري إعادة تشغيل خدمة الشبكة...', 'info', 2000);
+          }
+        };
+      } else {
+        myStatus.style.cursor = '';
+        myStatus.style.color = '';
+        myStatus.onclick = null;
+      }
     }
   },
 

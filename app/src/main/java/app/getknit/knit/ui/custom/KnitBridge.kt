@@ -61,6 +61,7 @@ import app.getknit.knit.identity.Alias
 import app.getknit.knit.identity.Identity
 import app.getknit.knit.identity.displayNameFor
 import app.getknit.knit.mesh.MeshController
+import app.getknit.knit.mesh.MeshService
 import app.getknit.knit.mesh.crypto.AttachmentCrypto
 import app.getknit.knit.mesh.protocol.ReplyRef
 import app.getknit.knit.ui.share.ShareInbox
@@ -1040,7 +1041,14 @@ class KnitBridge(
                         settingsStore.setOpenToChat(value.toBoolean())
                     }
                     "meshEnabled" -> {
-                        settingsStore.setMeshEnabled(value.toBoolean())
+                        val enable = value.toBoolean()
+                        settingsStore.setMeshEnabled(enable)
+                        if (enable) {
+                            MeshService.start(context)
+                            meshController.heal()
+                        } else {
+                            MeshService.stop(context)
+                        }
                     }
                     "typingIndicators" -> {
                         settingsStore.setTypingIndicatorsEnabled(value.toBoolean())
@@ -1728,6 +1736,18 @@ class KnitBridge(
     }
 
     @JavascriptInterface
+    fun restartMeshService() {
+        debugLog("[JS->KT] restartMeshService()")
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { settingsStore.setMeshEnabled(true) }
+            }
+            MeshService.start(context)
+            meshController.heal()
+        }
+    }
+
+    @JavascriptInterface
     fun startVoiceCall(peerId: String) {
         debugLog("[JS->KT] startVoiceCall(peerId=$peerId)")
         if (peerId.isBlank() || Conversations.kindFor(peerId) != ConversationKind.DM) {
@@ -1882,19 +1902,24 @@ class KnitBridge(
                 }
             }
         }
-        // 1. Live Neighbor Count
+        // 1. Live Neighbor Count + Mesh Service Enabled State
         meshStatusJob =
             scope.launch {
-                meshController.neighborCount.collect { count ->
+                combine(meshController.neighborCount, settingsStore.meshEnabled) { count, enabled ->
+                    count to enabled
+                }.collect { (count, enabled) ->
                     if (isDestroyed) return@collect
-                    debugLog("[MESH->KT] neighborCount=$count")
+                    debugLog("[MESH->KT] neighborCount=$count meshEnabled=$enabled")
                     val statusText =
-                        if (count > 0) {
-                            "متصل بـ $count أجهزة قريبة"
-                        } else {
-                            "البحث عن أجهزة قريبة..."
+                        when {
+                            !enabled -> "الخدمة متوقفة — اضغط لإعادة التشغيل"
+                            count > 0 -> "متصل بـ $count أجهزة قريبة"
+                            else -> "البحث عن أجهزة قريبة..."
                         }
-                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onMeshStateChanged($count, '${escapeJs(statusText)}');")
+                    val reportedCount = if (enabled) count else 0
+                    evaluateJs(
+                        "if (window.KnitBridge) window.KnitBridge.onMeshStateChanged($reportedCount, '${escapeJs(statusText)}', $enabled);",
+                    )
                 }
             }
 

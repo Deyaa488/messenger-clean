@@ -218,11 +218,23 @@ fun KnitApp(startRoute: String? = null) {
         DisposableEffect(lifecycleOwner) {
             val observer =
                 LifecycleEventObserver { _, event ->
+                    val route = currentRoute
+                    val pastOnboarding = route != null && route != Routes.ONBOARDING
+                    if (event == Lifecycle.Event.ON_START) {
+                        appScope.launch {
+                            val enabled = settings.meshEnabled.first()
+                            if (shouldRestoreMeshOnAppOpen(pastOnboarding, hasRadioPermissions(context), enabled)) {
+                                settings.setMeshEnabled(true)
+                                startGate.record(MeshService.start(context))
+                                meshManager.heal()
+                            }
+                        }
+                        return@LifecycleEventObserver
+                    }
                     if (event != Lifecycle.Event.ON_RESUME) return@LifecycleEventObserver
                     appScope.launch { textModel.warmUp() }
-                    val route = currentRoute
                     appScope.launch {
-                        if (shouldStartMeshFromUi(route != null && route != Routes.ONBOARDING, settings.meshEnabled.first())) {
+                        if (shouldStartMeshFromUi(pastOnboarding, settings.meshEnabled.first())) {
                             startGate.record(MeshService.start(context))
                         }
                     }

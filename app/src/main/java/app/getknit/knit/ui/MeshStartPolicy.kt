@@ -18,3 +18,17 @@ fun shouldStartMeshFromUi(
     meshEnabled: Boolean,
     seedDemo: Boolean = BuildConfig.SEED_DEMO,
 ): Boolean = !seedDemo && pastOnboarding && meshEnabled
+
+/**
+ * Whether reopening the app (`ON_START`, i.e. cold launch or returning from background/recents) should
+ * re-enable and restart [app.getknit.knit.mesh.MeshService] after the user previously tapped Stop on the
+ * ongoing notification. Tapping Stop while the app stays on screen only triggers `ON_RESUME` when the
+ * notification shade closes (not `ON_START`), so the user's explicit Stop is respected while open, while
+ * reopening the app later cleanly restores mesh discovery and messaging.
+ */
+fun shouldRestoreMeshOnAppOpen(
+    pastOnboarding: Boolean,
+    hasRadioPermissions: Boolean,
+    meshEnabled: Boolean,
+    seedDemo: Boolean = BuildConfig.SEED_DEMO,
+): Boolean = !seedDemo && pastOnboarding && hasRadioPermissions && !meshEnabled
