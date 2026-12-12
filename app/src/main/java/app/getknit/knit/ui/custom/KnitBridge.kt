@@ -1779,7 +1779,7 @@ class KnitBridge(
                 val cleanBio = DevCosmeticsCodec.strip(curRawBio)
                 val encodedBio = DevCosmeticsCodec.attachToText(cleanBio, parsed)
                 settingsStore.setProfile(curName, encodedBio)
-                refreshState()
+                getInitialData()
             } catch (e: Exception) {
                 Log.e(KNIT_UI_TAG, "Error saving dev cosmetics", e)
             }
