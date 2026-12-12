@@ -33,6 +33,7 @@ import app.getknit.knit.call.CallKind
 import app.getknit.knit.call.CallManager
 import app.getknit.knit.call.CallPhase
 import app.getknit.knit.call.CallRefusal
+import app.getknit.knit.mesh.protocol.CallPayload
 import app.getknit.knit.data.AttachmentStore
 import app.getknit.knit.data.AvatarStore
 import app.getknit.knit.data.BlobRepository
@@ -1748,7 +1749,7 @@ class KnitBridge(
             return
         }
         scope.launch {
-            val liveRefusal = calls.start(peerId, CallKind.LIVE) ?: return@launch; val refusal = if (liveRefusal == CallRefusal.NO_LIVE) calls.start(peerId, CallKind.AUTO) else liveRefusal
+            val refusal = calls.start(peerId, CallKind.AUTO)
             debugLog("[KT->CALL] calls.start($peerId, CallKind.AUTO) -> refusal=$refusal")
             if (refusal != null) {
                 val msg =
@@ -1774,11 +1775,38 @@ class KnitBridge(
     }
 
     @JavascriptInterface
-    fun setCallMuted(muted: Boolean) { (context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager)?.isMicrophoneMute = muted } @JavascriptInterface fun setCallSpeaker(speakerOn: Boolean) { val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return; am.mode = android.media.AudioManager.MODE_IN_COMMUNICATION; @Suppress("DEPRECATION") am.isSpeakerphoneOn = speakerOn } @JavascriptInterface fun acceptVoiceCall() { if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { mainHandler.post { onRequestAudioPermission?.invoke() }; return }
+    fun setCallMuted(muted: Boolean) {
+        callManager?.let { calls ->
+            scope.launch {
+                runCatching { calls.setMuted(muted) }
+            }
+        }
+        runCatching {
+            (context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager)?.isMicrophoneMute = muted
+        }
+    }
+
+    @JavascriptInterface
+    fun setCallSpeaker(speakerOn: Boolean) {
+        runCatching {
+            val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+            am.mode = android.media.AudioManager.MODE_IN_COMMUNICATION
+            @Suppress("DEPRECATION")
+            am.isSpeakerphoneOn = speakerOn
+        }
+    }
+
+    @JavascriptInterface
+    fun acceptVoiceCall() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            mainHandler.post { onRequestAudioPermission?.invoke() }
+            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('يرجى السماح بإذن الميكروفون لقبول المكالمة');")
+            return
+        }
         val calls = callManager ?: return
         val id = activeCallId ?: calls.state.value?.id ?: return
         scope.launch {
-            calls.answer(id)
+            runCatching { calls.answer(id) }
         }
     }
 
@@ -1787,7 +1815,9 @@ class KnitBridge(
         val calls = callManager ?: return
         val id = activeCallId ?: calls.state.value?.id
         scope.launch {
-            if (id != null) calls.decline(id, 0) else calls.hangUp()
+            runCatching {
+                if (id != null) calls.decline(id, CallPayload.REASON_USER) else calls.hangUp()
+            }
         }
     }
 
@@ -1810,14 +1840,16 @@ class KnitBridge(
             scope.launch {
                 var lastPhase: CallPhase? = null
                 var lastCallId: String? = null
+                var lastPeerId: String? = null
                 calls.state.collect { callState ->
                     if (callState == null) {
                         if (lastCallId != null || lastPhase != null) {
-                            val endedId = lastCallId ?: activeCallId ?: ""
+                            val endedPeer = lastPeerId ?: ""
                             activeCallId = null
                             lastPhase = null
                             lastCallId = null
-                            evaluateJs("if (window.KnitBridge && window.KnitBridge.onCallEvent) window.KnitBridge.onCallEvent('ended', '${escapeJs(endedId)}');")
+                            lastPeerId = null
+                            evaluateJs("if (window.KnitBridge && window.KnitBridge.onCallEvent) window.KnitBridge.onCallEvent('ended', '${escapeJs(endedPeer)}');")
                         }
                         return@collect
                     }
@@ -1825,15 +1857,26 @@ class KnitBridge(
                     if (callState.phase != lastPhase || callState.id != lastCallId) {
                         lastPhase = callState.phase
                         lastCallId = callState.id
-                        val eventName = when (callState.phase) {
-                            CallPhase.Alerting -> { if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { mainHandler.post { onRequestAudioPermission?.invoke() } }; "incoming" }
-                            CallPhase.Connected -> "connected"
-                            CallPhase.Ended -> "ended"
-                            else -> null
-                        }
-                        if (eventName != null) {
-                            evaluateJs("if (window.KnitBridge && window.KnitBridge.onCallEvent) window.KnitBridge.onCallEvent('$eventName', '${escapeJs(callState.id)}');")
-                        }
+                        lastPeerId = callState.peerId
+                        val eventName =
+                            when (callState.phase) {
+                                CallPhase.Calling -> "calling"
+                                CallPhase.Ringing -> "ringing"
+                                CallPhase.Alerting -> {
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                        mainHandler.post { onRequestAudioPermission?.invoke() }
+                                    }
+                                    "incoming"
+                                }
+                                CallPhase.Connecting -> "connecting"
+                                CallPhase.Connected -> "connected"
+                                CallPhase.Reconnecting -> "reconnecting"
+                                CallPhase.Ended -> "ended"
+                            }
+                        evaluateJs(
+                            "if (window.KnitBridge && window.KnitBridge.onCallEvent) " +
+                                "window.KnitBridge.onCallEvent('$eventName', '${escapeJs(callState.peerId)}');",
+                        )
                         if (callState.phase == CallPhase.Ended) {
                             activeCallId = null
                         }

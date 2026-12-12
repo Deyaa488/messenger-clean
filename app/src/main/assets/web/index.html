@@ -2291,20 +2291,83 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   },
 
   onCallEvent: function(event, peerId) {
-    if (event === 'incoming') {
+    const statusEl = document.getElementById('callStatus');
+    const timerEl = document.getElementById('callTimer');
+    const overlay = document.getElementById('callOverlay');
+    if (event === 'calling' || event === 'ringing' || event === 'connecting' || event === 'reconnecting') {
+      const peer = getContact(peerId);
+      const name = (peer && peer.name && peer.name !== 'مجهول') ? peer.name : (peerId || 'مكالمة');
+      if (overlay && !overlay.classList.contains('active')) {
+        const av = document.getElementById('callAvatar');
+        if (av) {
+          const [c1, c2] = getAvatarGradient(name);
+          av.innerHTML = (peer && peer.avatar) ? '<img src="' + peer.avatar + '" alt=""/>' : escapeHtml(getInitial(name));
+          av.style.background = (peer && peer.avatar) ? '#eee' : 'linear-gradient(135deg,' + c1 + ',' + c2 + ')';
+        }
+        const nameEl = document.getElementById('callName');
+        if (nameEl) nameEl.textContent = name;
+        overlay.classList.add('active');
+      }
+      if (!uiState.call) uiState.call = { peerId, startTs: null, connected: false, muted: false, speaker: false };
+      const labels = {
+        calling: 'جاري الاتصال...',
+        ringing: 'يرن لدى الطرف الآخر...',
+        connecting: 'جاري تأسيس القناة الصوتية...',
+        reconnecting: 'جاري إعادة الاتصال...'
+      };
+      if (statusEl) statusEl.textContent = labels[event] || 'جاري الاتصال...';
+      const inc = document.getElementById('callIncomingActions');
+      if (inc) inc.hidden = true;
+    } else if (event === 'incoming') {
       const peer = getContact(peerId);
       showToast('مكالمة واردة من ' + (peer ? peer.name : 'مجهول'), 'info', 4000);
-      const overlay = document.getElementById('callOverlay'); if (overlay) { const name = (peer && peer.name) ? peer.name : (peerId || 'Incoming'); const av = document.getElementById('callAvatar'); if (av) { const [c1, c2] = getAvatarGradient(name); av.innerHTML = (peer && peer.avatar) ? '<img src="' + peer.avatar + '" alt=""/>' : escapeHtml(getInitial(name)); av.style.background = (peer && peer.avatar) ? '#eee' : 'linear-gradient(135deg,' + c1 + ',' + c2 + ')'; } document.getElementById('callName').textContent = name; document.getElementById('callStatus').textContent = '\u0645\u0643\u0627\u0644\u0645\u0629 \u0648\u0627\u0631\u062f\u0629...'; document.getElementById('callTimer').textContent = '00:00'; document.getElementById('callTimer').classList.remove('active'); document.getElementById('callMicState').hidden = true; overlay.classList.add('active'); uiState.call = { peerId, startTs: null, connected: false, muted: false, speaker: false, incoming: true }; let inc = document.getElementById('callIncomingActions'); if (!inc) { inc = document.createElement('div'); inc.id = 'callIncomingActions'; inc.style.cssText = 'display:flex;gap:16px;justify-content:center;margin-top:16px;'; inc.innerHTML = '<button id="callAcceptBtn" type="button" style="background:#16a34a;color:#fff;border:none;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;">\u0642\u0628\u0648\u0644</button><button id="callDeclineBtn" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;">\u0631\u0641\u0636</button>'; const actions = overlay.querySelector('.call-actions'); if (actions && actions.parentNode) actions.parentNode.insertBefore(inc, actions); else overlay.appendChild(inc); document.getElementById('callAcceptBtn').onclick = () => { if (window.KnitNative && window.KnitNative.acceptVoiceCall) window.KnitNative.acceptVoiceCall(); }; document.getElementById('callDeclineBtn').onclick = () => { if (window.KnitNative && window.KnitNative.declineVoiceCall) window.KnitNative.declineVoiceCall(); inc.hidden = true; endCall(); }; } inc.hidden = false; }
-    } else if (event === 'connected') {
-      if (!uiState.call) { uiState.call = { peerId, startTs: null, connected: false, muted: false, speaker: false }; } if (uiState.call) {
-        uiState.call.connected = true;
-        uiState.call.startTs = uiState.call.startTs || now();
-        document.getElementById('callStatus').textContent = 'متصل (Wi-Fi Direct)';
-        document.getElementById('callTimer').classList.add('active'); const inc = document.getElementById('callIncomingActions'); if (inc) inc.hidden = true;
-        updateCallMicState(); clearInterval(callInterval); callInterval = setInterval(() => { if (!uiState.call || !uiState.call.startTs) return; const s = Math.floor((now() - uiState.call.startTs) / 1000); const t = document.getElementById('callTimer'); if (t) t.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
+      if (overlay) {
+        const name = (peer && peer.name && peer.name !== 'مجهول') ? peer.name : (peerId || 'مكالمة واردة');
+        const av = document.getElementById('callAvatar');
+        if (av) {
+          const [c1, c2] = getAvatarGradient(name);
+          av.innerHTML = (peer && peer.avatar) ? '<img src="' + peer.avatar + '" alt=""/>' : escapeHtml(getInitial(name));
+          av.style.background = (peer && peer.avatar) ? '#eee' : 'linear-gradient(135deg,' + c1 + ',' + c2 + ')';
+        }
+        document.getElementById('callName').textContent = name;
+        if (statusEl) statusEl.textContent = 'مكالمة واردة...';
+        if (timerEl) { timerEl.textContent = '00:00'; timerEl.classList.remove('active'); }
+        document.getElementById('callMicState').hidden = true;
+        overlay.classList.add('active');
+        uiState.call = { peerId, startTs: null, connected: false, muted: false, speaker: false, incoming: true };
+        let inc = document.getElementById('callIncomingActions');
+        if (!inc) {
+          inc = document.createElement('div');
+          inc.id = 'callIncomingActions';
+          inc.style.cssText = 'display:flex;gap:16px;justify-content:center;margin-top:16px;';
+          inc.innerHTML = '<button id="callAcceptBtn" type="button" style="background:#16a34a;color:#fff;border:none;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;">قبول</button><button id="callDeclineBtn" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;">رفض</button>';
+          const actions = overlay.querySelector('.call-actions');
+          if (actions && actions.parentNode) actions.parentNode.insertBefore(inc, actions); else overlay.appendChild(inc);
+          document.getElementById('callAcceptBtn').onclick = () => { if (window.KnitNative && window.KnitNative.acceptVoiceCall) window.KnitNative.acceptVoiceCall(); };
+          document.getElementById('callDeclineBtn').onclick = () => { if (window.KnitNative && window.KnitNative.declineVoiceCall) window.KnitNative.declineVoiceCall(); inc.hidden = true; endCall(true); };
+        }
+        inc.hidden = false;
       }
+    } else if (event === 'connected') {
+      if (!uiState.call) { uiState.call = { peerId, startTs: null, connected: false, muted: false, speaker: false }; }
+      uiState.call.connected = true;
+      uiState.call.startTs = uiState.call.startTs || now();
+      if (statusEl) statusEl.textContent = 'متصل';
+      if (timerEl) timerEl.classList.add('active');
+      const inc = document.getElementById('callIncomingActions');
+      if (inc) inc.hidden = true;
+      updateCallMicState();
+      clearInterval(callInterval);
+      callInterval = setInterval(() => {
+        if (!uiState.call || !uiState.call.startTs) return;
+        const s = Math.floor((now() - uiState.call.startTs) / 1000);
+        const t = document.getElementById('callTimer');
+        if (t) t.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      }, 1000);
     } else if (event === 'ended') {
-      const inc = document.getElementById('callIncomingActions'); if (inc) inc.hidden = true; endCall(true);
+      const inc = document.getElementById('callIncomingActions');
+      if (inc) inc.hidden = true;
+      endCall(true);
     }
   }
 };
@@ -4027,25 +4090,13 @@ function startCall() {
   $('#callMute').innerHTML = '<svg><use href="#i-mic"/></svg>';
   overlay.classList.add('active');
   uiState.call = { peerId: conv.contactId || conv.id, startTs: null, connected: false, muted: false, speaker: false }; const incAct = $('#callIncomingActions'); if (incAct) incAct.hidden = true; const cEnd = $('#callEnd'); if (cEnd) cEnd.hidden = false;
-  if (window.KnitNative && window.KnitNative.startVoiceCall) { window.KnitNative.startVoiceCall(conv.contactId || conv.id); return; }
-
-  setTimeout(() => {
-    if (!uiState.call) return;
-    uiState.call.connected = true;
-    uiState.call.startTs = now();
-    statusEl.textContent = 'متصل';
-    timerEl.classList.add('active');
-    updateCallMicState();
-    const tick = () => {
-      if (!uiState.call || !uiState.call.connected) return;
-      const elapsed = Math.floor((now() - uiState.call.startTs) / 1000);
-      const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
-      const ss = String(elapsed % 60).padStart(2, '0');
-      timerEl.textContent = `${mm}:${ss}`;
-    };
-    tick();
-    callInterval = setInterval(tick, 1000);
-  }, 2200);
+  if (window.KnitNative && window.KnitNative.startVoiceCall) {
+    window.KnitNative.startVoiceCall(conv.contactId || conv.id);
+    return;
+  }
+  uiState.call = null;
+  overlay.classList.remove('active');
+  showToast('خدمة المكالمات الصوتية غير متاحة خارج تطبيق Android', 'error');
 }
 
 function updateCallMicState() {
