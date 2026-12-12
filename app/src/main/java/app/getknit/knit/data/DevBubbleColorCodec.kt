@@ -28,6 +28,7 @@ object DevBubbleColorCodec {
             "FX:wave_indigo",
             "FX:glass_prism",
             "FX:pulse_ember",
+            "FX:stars_burst",
         )
 
     data class DecodedMessage(

@@ -38,4 +38,12 @@ class DevBubbleColorCodecTest {
         assertNull(decoded.bubbleColor)
         assertEquals("Normal text", decoded.text)
     }
+
+    @Test
+    fun starsBurstToken_roundTripsCleanlyAsOptionalPerMessageEffect() {
+        val wire = DevBubbleColorCodec.encode("FX:stars_burst", "Happy birthday!")
+        val decoded = DevBubbleColorCodec.decode(wire)
+        assertEquals("FX:stars_burst", decoded.bubbleColor)
+        assertEquals("Happy birthday!", decoded.text)
+    }
 }

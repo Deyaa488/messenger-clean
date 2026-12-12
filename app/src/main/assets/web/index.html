@@ -1555,20 +1555,79 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    .verified-badge.dev-glow {
      position: relative;
      border-radius: 50%;
-     width: 18px;
-     height: 18px;
+     width: 17px;
+     height: 17px;
      color: var(--badge-c1, #1D9BF0);
      background: transparent;
      overflow: visible;
-     animation: devBadgePulse var(--badge-dur, 2.2s) ease-in-out infinite;
+     box-shadow: none;
+     animation: none;
    }
-   .verified-badge.dev-glow svg { width: 18px; height: 18px; position: relative; z-index: 1; }
+   .verified-badge.dev-glow svg { width: 17px; height: 17px; position: relative; z-index: 1; }
    .verified-badge.dev-glow svg .badge-bg { fill: currentColor; }
    .verified-badge.dev-glow svg .badge-check { fill: #FFFFFF; }
    .verified-badge.dev-glow.in-chat-gold {
      color: var(--badge-c2, #F59E0B);
      --badge-c1: var(--badge-c2, #F59E0B);
-     animation: devBadgeChatGold var(--badge-dur, 2.2s) ease-in-out forwards, devBadgePulse var(--badge-dur, 2.2s) ease-in-out infinite;
+     animation: devBadgeChatGold var(--badge-dur, 2.2s) ease-in-out forwards;
+   }
+   .msg-sender-header {
+     display: inline-flex;
+     align-items: center;
+     gap: 4px;
+     font-size: 11.5px;
+     font-weight: 700;
+     color: var(--accent);
+     margin: 0 4px 3px;
+     padding-block: 1px;
+     cursor: pointer;
+     line-height: 1.25;
+   }
+   .msg-sender-header .verified-badge,
+   .msg-sender-header .verified-badge svg { width: 14px; height: 14px; margin-inline-start: 2px; }
+   .msg .msg-bubble.dev-fx-stars_burst {
+     border: 1.5px solid rgba(250, 204, 21, 0.55);
+     box-shadow: 0 2px 12px rgba(250, 204, 21, 0.22);
+   }
+   .avatar-crop-stage {
+     position: relative;
+     width: 280px;
+     height: 280px;
+     margin: 8px auto 12px;
+     border-radius: 14px;
+     overflow: hidden;
+     background: #0b0e14;
+     touch-action: none;
+     user-select: none;
+     cursor: grab;
+   }
+   .avatar-crop-stage:active { cursor: grabbing; }
+   .avatar-crop-stage canvas { width: 100%; height: 100%; display: block; }
+   .avatar-crop-controls {
+     display: flex;
+     flex-direction: column;
+     gap: 10px;
+     margin-top: 6px;
+   }
+   .avatar-crop-shape-row {
+     display: flex;
+     justify-content: center;
+     gap: 8px;
+   }
+   .avatar-crop-shape-btn {
+     padding: 6px 14px;
+     border-radius: 999px;
+     border: 1px solid var(--border);
+     background: var(--surface-2);
+     color: var(--text);
+     font-size: 12.5px;
+     font-weight: 600;
+     cursor: pointer;
+   }
+   .avatar-crop-shape-btn.active {
+     background: var(--accent);
+     color: #fff;
+     border-color: var(--accent);
    }
    .dev-msg-burst-layer {
      position: fixed; inset: 0; pointer-events: none; z-index: 940; overflow: hidden;
@@ -2415,15 +2474,44 @@ body {
   <div class="modal" style="max-width:380px;">
     <div class="modal-header">
       <div class="modal-title" data-i18n-ar="رمز المطورين" data-i18n-en="Developer Code">رمز المطورين</div>
-      <button type="button" class="icon-btn" data-close-modal aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body" style="padding:16px;">
       <p style="font-size:13px;color:var(--text-2);margin:0 0 12px;" data-i18n-ar="أدخل الرمز السري لفتح إعدادات المطورين المحلية." data-i18n-en="Enter the secret code to unlock local developer settings.">أدخل الرمز السري لفتح إعدادات المطورين المحلية.</p>
       <input type="text" id="devCodeInput" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="••••• ••••• ••••• ••••• ••••• •••••" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:15px;font-family:monospace;direction:ltr;text-align:center;" />
       <div id="devCodeError" style="font-size:12px;color:var(--red);margin-top:8px;min-height:16px;"></div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
-        <button type="button" class="btn secondary" data-close-modal data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
+        <button type="button" class="btn secondary" data-close data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
         <button type="button" class="btn primary" id="devCodeSubmitBtn" data-i18n-ar="تأكيد" data-i18n-en="Confirm">تأكيد</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="avatarCropModal" style="z-index:1060;">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-header">
+      <h2 data-i18n-ar="تحديد وقص صورة البروفايل" data-i18n-en="Crop Profile Photo">تحديد وقص صورة البروفايل</h2>
+      <button type="button" class="icon-btn" id="avatarCropCloseBtn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="avatar-crop-stage" id="avatarCropStage">
+        <canvas id="avatarCropCanvas" width="280" height="280"></canvas>
+      </div>
+      <div class="avatar-crop-controls">
+        <div class="avatar-crop-shape-row">
+          <button type="button" class="avatar-crop-shape-btn active" id="cropShapeCircleBtn" data-i18n-ar="إطار دائري" data-i18n-en="Circle Frame">إطار دائري</button>
+          <button type="button" class="avatar-crop-shape-btn" id="cropShapeSquareBtn" data-i18n-ar="إطار مربع" data-i18n-en="Square Frame">إطار مربع</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:12px;color:var(--text-2);" data-i18n-ar="تكبير" data-i18n-en="Zoom">تكبير</span>
+          <input type="range" id="avatarCropZoom" min="1" max="3.5" step="0.02" value="1" style="flex:1;" />
+        </div>
+        <div style="font-size:11.5px;color:var(--text-2);text-align:center;" data-i18n-ar="اسحب الصورة لتحريكها أو قرّب بأصابعك للتكبير" data-i18n-en="Drag to reposition or pinch / slide to zoom">اسحب الصورة لتحريكها أو قرّب بأصابعك للتكبير</div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button type="button" class="btn btn-secondary" id="avatarCropCancelBtn" style="flex:1;" data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
+          <button type="button" class="btn btn-primary" id="avatarCropApplyBtn" style="flex:1;" data-i18n-ar="اعتماد الصورة" data-i18n-en="Apply Photo">اعتماد الصورة</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2433,7 +2521,7 @@ body {
   <div class="modal" style="max-width:460px;max-height:88vh;display:flex;flex-direction:column;">
     <div class="modal-header">
       <div class="modal-title" data-i18n-ar="إعدادات المطورين" data-i18n-en="Developer Settings">إعدادات المطورين</div>
-      <button type="button" class="icon-btn" data-close-modal aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body" style="padding:14px 16px;overflow-y:auto;flex:1;">
 
@@ -2531,7 +2619,7 @@ body {
   <div class="modal" style="max-width:400px;overflow:hidden;">
     <div class="modal-header">
       <div class="modal-title" id="peerProfileModalTitle" data-i18n-ar="الملف الشخصي" data-i18n-en="Profile">الملف الشخصي</div>
-      <button type="button" class="icon-btn" data-close-modal aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body" style="padding:14px 16px 18px;">
       <div class="dev-profile-hero" id="peerProfileHero">
@@ -2937,12 +3025,10 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       renderAll();
       if (chatVisibleNow && msg.senderId !== 'me') {
         setTimeout(checkVisibleMessagesAndMarkRead, 50);
-        if (isBrandNew && window.playDevIncomingMessageBurst) {
+        if (isBrandNew && msg.bubbleColor === 'FX:stars_burst' && window.playDevIncomingMessageBurst) {
           const senderPeer = getContact(msg.senderId) || getContact(conv.contactId);
-          const incFx = msg.senderCosmetics || (window._getPeerCosmetics ? window._getPeerCosmetics(senderPeer) : null);
-          if (incFx && (incFx.badge || (incFx.frame && incFx.frame !== 'none') || msg.bubbleColor)) {
-            window.playDevIncomingMessageBurst(incFx);
-          }
+          const incFx = msg.senderCosmetics || (window._getPeerCosmetics ? window._getPeerCosmetics(senderPeer) : null) || { glowPrimary: '#38BDF8', glowSecondary: '#F59E0B' };
+          window.playDevIncomingMessageBurst(incFx);
         }
       }
       if (isBrandNew && msg.senderId !== 'me' && !msg.read && !msg.pending && !_notifiedIds.has(String(msg.id)) && Date.now() >= (window._suppressToastUntil || 0) && !chatVisibleNow && !conv.muted) { markMsgNotified(msg.id);
@@ -3644,12 +3730,13 @@ function messageHtml(m, conv, searchQ) {
 
   let bodyContent = '';
 
-  // Show sender name header in group chats and public rooms for received messages
+  // Item 2: Separate sender name line ABOVE the message bubble (outside bubble borders) in groups/Community
+  let senderHeaderHtml = '';
   if (!isSent && (conv.isGroup || conv.isRoom || conv.id === 'nearby') && m.senderName) {
     const senderPeer = getContact(m.senderId);
     const sFx = m.senderCosmetics || (window._getPeerCosmetics ? window._getPeerCosmetics(senderPeer) : null);
     const sBadge = (sFx && sFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(sFx, false) : '';
-    bodyContent += `<div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:3px;cursor:pointer;display:inline-flex;align-items:center;" data-sender-profile="${escapeHtml(m.senderId)}">${escapeHtml(m.senderName)}${sBadge}</div>`;
+    senderHeaderHtml = `<div class="msg-sender-header" data-sender-profile="${escapeHtml(m.senderId)}"><span>${escapeHtml(m.senderName)}</span>${sBadge}</div>`;
   }
 
   // Reply preview — compact, inline
@@ -3786,6 +3873,7 @@ function messageHtml(m, conv, searchQ) {
   }
   return `
     <div class="${classes.join(' ')}" data-msg-id="${m.id}" data-sender-id="${m.senderId}">
+      ${senderHeaderHtml}
       <div class="msg-bubble ${emojiOnly ? 'emoji-only' : ''}${m.type === 'image' && !m.viewOnce ? ' image-bubble' : ''}${bubbleFxClass}"${bubbleInlineStyle}>${bodyContent}</div>
       ${progressHtml}
       ${reactionsHtml}
@@ -5640,6 +5728,16 @@ function bindEvents() {
   });
 
   $$('[data-close]').forEach(btn => btn.addEventListener('click', closeAllModals));
+  document.addEventListener('click', (e) => {
+    const closeBtn = e.target.closest('[data-close], [data-close-modal]');
+    if (!closeBtn) return;
+    const parentModal = closeBtn.closest('.modal-overlay');
+    if (parentModal) {
+      parentModal.classList.remove('active');
+    } else {
+      closeAllModals();
+    }
+  });
   $$('.modal-overlay').forEach(overlay => {
     overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('active'); });
   });
@@ -5777,20 +5875,183 @@ function bindEvents() {
   });
 
   $('#profileAvatarEdit').addEventListener('click', () => $('#avatarInput').click());
-  $('#avatarInput').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const compressed = await compressImage(reader.result, 240, 0.8);
-      state.currentUser.avatar = compressed;
+  (function initAvatarCropper() {
+    const modal = $('#avatarCropModal');
+    const stage = $('#avatarCropStage');
+    const canvas = $('#avatarCropCanvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    const zoomSlider = $('#avatarCropZoom');
+    const circleBtn = $('#cropShapeCircleBtn');
+    const squareBtn = $('#cropShapeSquareBtn');
+    let img = null;
+    let scale = 1, baseScale = 1, offX = 0, offY = 0;
+    let cropShape = 'circle';
+    let pointers = new Map();
+    let lastPan = null, lastPinchDist = null;
+
+    function clampOffsets() {
+      if (!img || !canvas) return;
+      const drawW = img.width * baseScale * scale;
+      const drawH = img.height * baseScale * scale;
+      const maxX = Math.max(0, (drawW - canvas.width) / 2);
+      const maxY = Math.max(0, (drawH - canvas.height) / 2);
+      offX = Math.max(-maxX, Math.min(maxX, offX));
+      offY = Math.max(-maxY, Math.min(maxY, offY));
+    }
+
+    function drawCrop() {
+      if (!img || !ctx || !canvas) return;
+      clampOffsets();
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#0b0e14';
+      ctx.fillRect(0, 0, w, h);
+      const drawW = img.width * baseScale * scale;
+      const drawH = img.height * baseScale * scale;
+      const dx = (w - drawW) / 2 + offX;
+      const dy = (h - drawH) / 2 + offY;
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+
+      // Dim outside crop frame
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.54)';
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      const pad = 16;
+      if (cropShape === 'circle') {
+        ctx.arc(w / 2, h / 2, (w / 2) - pad, 0, Math.PI * 2, true);
+      } else {
+        ctx.rect(w - pad, pad, -(w - pad * 2), h - pad * 2);
+      }
+      ctx.fill('evenodd');
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (cropShape === 'circle') {
+        ctx.arc(w / 2, h / 2, (w / 2) - pad, 0, Math.PI * 2);
+      } else {
+        ctx.rect(pad, pad, w - pad * 2, h - pad * 2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function openCropper(dataUrl) {
+      const loaded = new Image();
+      loaded.onload = () => {
+        img = loaded;
+        const size = canvas ? canvas.width : 280;
+        baseScale = Math.max(size / img.width, size / img.height);
+        scale = 1;
+        offX = 0;
+        offY = 0;
+        if (zoomSlider) zoomSlider.value = '1';
+        drawCrop();
+        modal?.classList.add('active');
+      };
+      loaded.src = dataUrl;
+    }
+
+    if (zoomSlider) {
+      zoomSlider.addEventListener('input', () => {
+        scale = parseFloat(zoomSlider.value) || 1;
+        drawCrop();
+      });
+    }
+    circleBtn?.addEventListener('click', () => {
+      cropShape = 'circle';
+      circleBtn.classList.add('active');
+      squareBtn?.classList.remove('active');
+      drawCrop();
+    });
+    squareBtn?.addEventListener('click', () => {
+      cropShape = 'square';
+      squareBtn.classList.add('active');
+      circleBtn?.classList.remove('active');
+      drawCrop();
+    });
+
+    if (stage) {
+      stage.addEventListener('pointerdown', (e) => {
+        stage.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          lastPan = { x: e.clientX, y: e.clientY };
+          lastPinchDist = null;
+        } else if (pointers.size === 2) {
+          const pts = Array.from(pointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1 && lastPan) {
+          offX += (e.clientX - lastPan.x);
+          offY += (e.clientY - lastPan.y);
+          lastPan = { x: e.clientX, y: e.clientY };
+          drawCrop();
+        } else if (pointers.size === 2) {
+          const pts = Array.from(pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist && lastPinchDist > 0) {
+            scale = Math.max(1, Math.min(3.5, scale * (dist / lastPinchDist)));
+            if (zoomSlider) zoomSlider.value = String(scale.toFixed(2));
+            drawCrop();
+          }
+          lastPinchDist = dist;
+        }
+      });
+      const endPtr = (e) => {
+        pointers.delete(e.pointerId);
+        if (pointers.size === 1) {
+          const p = Array.from(pointers.values())[0];
+          lastPan = { x: p.x, y: p.y };
+        } else {
+          lastPan = null;
+        }
+        lastPinchDist = null;
+      };
+      stage.addEventListener('pointerup', endPtr);
+      stage.addEventListener('pointercancel', endPtr);
+    }
+
+    const closeCrop = () => { modal?.classList.remove('active'); img = null; };
+    $('#avatarCropCancelBtn')?.addEventListener('click', closeCrop);
+    $('#avatarCropCloseBtn')?.addEventListener('click', closeCrop);
+    $('#avatarCropApplyBtn')?.addEventListener('click', () => {
+      if (!img || !canvas) return;
+      const out = document.createElement('canvas');
+      out.width = 512;
+      out.height = 512;
+      const octx = out.getContext('2d');
+      const pad = 16;
+      const cropBox = canvas.width - pad * 2;
+      const ratio = out.width / cropBox;
+      const drawW = img.width * baseScale * scale;
+      const drawH = img.height * baseScale * scale;
+      const dx = (canvas.width - drawW) / 2 + offX;
+      const dy = (canvas.height - drawH) / 2 + offY;
+      octx.fillStyle = '#000';
+      octx.fillRect(0, 0, out.width, out.height);
+      octx.drawImage(img, (dx - pad) * ratio, (dy - pad) * ratio, drawW * ratio, drawH * ratio);
+      const croppedDataUrl = out.toDataURL('image/jpeg', 0.86);
+      state.currentUser.avatar = croppedDataUrl;
       save();
       updateUserUI();
-      showToast('تم تحديث الصورة', 'success');
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  });
+      closeCrop();
+      showToast(window._t ? window._t('تم قص وتحديث الصورة', 'Photo cropped & updated') : 'تم قص وتحديث الصورة', 'success');
+    });
+
+    $('#avatarInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onloadend = () => { if (reader.result) openCropper(reader.result); };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+  })();
   $('#saveProfileBtn').addEventListener('click', () => {
     const name = $('#profileNameInput').value.trim();
     if (!name) { showToast('أدخل اسمك', 'error'); return; }
@@ -6401,6 +6662,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   const ANIMATED_PALETTE = [
+    { token: 'FX:stars_burst', ar: 'تأثير النجوم المتطايرة ✨', en: 'Star Burst Effect ✨', bg: 'linear-gradient(135deg,#F59E0B,#38BDF8,#A855F7)' },
     { token: 'FX:grad_sunset', ar: 'تدرج غروب متحرك', en: 'Animated Sunset', bg: 'linear-gradient(125deg,#F97316,#E11D48,#9333EA)' },
     { token: 'FX:grad_ocean', ar: 'تدرج محيط متحرك', en: 'Animated Ocean', bg: 'linear-gradient(125deg,#0284C7,#0D9488,#2563EB)' },
     { token: 'FX:grad_aurora', ar: 'شفق قطبي متحرك', en: 'Animated Aurora', bg: 'linear-gradient(125deg,#10B981,#6366F1,#EC4899)' },
