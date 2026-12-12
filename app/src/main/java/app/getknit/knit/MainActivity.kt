@@ -2,6 +2,10 @@ package app.getknit.knit
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -128,11 +132,16 @@ class MainActivity : ComponentActivity() {
             }
             val appLang by AppLocaleManager.languageFlow.collectAsStateWithLifecycle()
             val localizedContext = remember(appLang) { AppLocaleManager.wrapContext(this@MainActivity, appLang) }
+            val localizedConfig = remember(localizedContext) { localizedContext.resources.configuration }
             val layoutDirection = if (appLang == AppLocaleManager.LANG_EN) LayoutDirection.Ltr else LayoutDirection.Rtl
             val storage by storageGate.state.collectAsStateWithLifecycle()
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
+                LocalConfiguration provides localizedConfig,
                 LocalLayoutDirection provides layoutDirection,
+                LocalActivityResultRegistryOwner provides this@MainActivity,
+                LocalOnBackPressedDispatcherOwner provides this@MainActivity,
+                LocalActivity provides this@MainActivity,
             ) {
             KnitTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
                 when (val state = storage) {

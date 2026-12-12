@@ -50,6 +50,7 @@ import app.getknit.knit.data.PeerRepository
 import app.getknit.knit.data.ReactionRepository
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.di.CALLS_WIRED
+import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.ThemeMode
 import app.getknit.knit.identity.Identity
 import app.getknit.knit.mesh.MeshController
@@ -161,7 +162,7 @@ fun CustomMessengerScreen(
             fileUploadCallback = null
         }
 
-    val hostActivity = context as? ComponentActivity
+    val hostActivity = AppLocaleManager.findComponentActivity(context)
     val canRetain = initialConversationId == null && hostActivity != null
     val retainedSession = remember(hostActivity, canRetain) { if (canRetain) CustomWebViewCache.get(hostActivity) else null }
     val wasReused = retainedSession != null
@@ -175,7 +176,7 @@ fun CustomMessengerScreen(
                 retainedSession.webView
             } else {
                 logUi("Creating WebView instance (initialConversationId=$initialConversationId)")
-                WebView(context).apply {
+                WebView(hostActivity ?: context).apply {
                     layoutParams =
                         ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -367,7 +368,7 @@ fun CustomMessengerScreen(
                 if (onBackFromChat != null) {
                     onBackFromChat()
                 } else {
-                    (context as? ComponentActivity)?.finish()
+                    (hostActivity ?: AppLocaleManager.findComponentActivity(context))?.finish()
                 }
             }
         }

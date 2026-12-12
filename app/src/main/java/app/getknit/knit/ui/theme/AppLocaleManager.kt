@@ -2,7 +2,11 @@ package app.getknit.knit.ui.theme
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.AssetManager
 import android.content.res.Configuration
+import android.content.res.Resources
+import androidx.activity.ComponentActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,11 +27,38 @@ object AppLocaleManager {
     private val _languageFlow = MutableStateFlow(LANG_AR)
     val languageFlow: StateFlow<String> = _languageFlow.asStateFlow()
 
+    private class LocalizedActivityContextWrapper(
+        base: Context,
+        private val configContext: Context,
+    ) : ContextWrapper(base) {
+        override fun getResources(): Resources = configContext.resources
+
+        override fun getAssets(): AssetManager = configContext.assets
+    }
+
     fun normalize(raw: String?): String =
         when (raw?.trim()?.lowercase(Locale.ROOT)?.substringBefore('-')?.substringBefore('_')) {
             LANG_EN -> LANG_EN
             else -> LANG_AR
         }
+
+    fun findActivity(context: Context?): Activity? {
+        var ctx = context
+        while (ctx is ContextWrapper) {
+            if (ctx is Activity) return ctx
+            ctx = ctx.baseContext
+        }
+        return ctx as? Activity
+    }
+
+    fun findComponentActivity(context: Context?): ComponentActivity? {
+        var ctx = context
+        while (ctx is ContextWrapper) {
+            if (ctx is ComponentActivity) return ctx
+            ctx = ctx.baseContext
+        }
+        return ctx as? ComponentActivity
+    }
 
     fun getLanguage(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -64,7 +95,15 @@ object AppLocaleManager {
         val config = Configuration(base.resources.configuration)
         config.setLocale(locale)
         config.setLayoutDirection(locale)
-        return base.createConfigurationContext(config)
+        val configContext = base.createConfigurationContext(config)
+        // Preserve the Activity in the ContextWrapper chain so Compose's
+        // LocalActivityResultRegistryOwner, LocalOnBackPressedDispatcherOwner, and LocalActivity
+        // always resolve MainActivity instead of crashing with IllegalStateException on launch.
+        return if (findActivity(base) != null) {
+            LocalizedActivityContextWrapper(base, configContext)
+        } else {
+            configContext
+        }
     }
 
     fun applyImmediately(

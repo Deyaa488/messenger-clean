@@ -215,7 +215,7 @@ class KnitBridge(
                 object : SecureWindowController {
                     override fun setSecure(enabled: Boolean) {
                         mainHandler.post {
-                            val win = (context as? Activity)?.window ?: return@post
+                            val win = AppLocaleManager.findActivity(context)?.window ?: return@post
                             if (enabled) {
                                 win.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                             } else {
