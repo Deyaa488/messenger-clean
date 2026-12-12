@@ -78,4 +78,33 @@
     <string name="call_settings_prefer_mesh_subtitle">يجعل زر الاتصال في المحادثة يبدأ مكالمة Mesh افتراضياً.</string>
     <string name="call_settings_full_screen_on">ترن المكالمات بملء الشاشة حتى عند قفل الهاتف.</string>
     <string name="call_settings_full_screen_off">تصل المكالمات كإشعار فقط؛ فعّل «السماح بالإشعارات بملء الشاشة» لـ Knit.</string>
+
+    <!-- CallActivity status & network error messages -->
+    <string name="call_mic_needed_to_answer">يحتاج Knit إلى إذن الميكروفون للرد على المكالمة</string>
+    <string name="call_status_calling">جاري الاتصال…</string>
+    <string name="call_status_ringing">يرن…</string>
+    <string name="call_status_incoming_walkie">مكالمة لاسلكي واردة</string>
+    <string name="call_status_incoming_voice">مكالمة صوتية واردة</string>
+    <string name="call_status_connecting">جاري تأسيس الاتصال…</string>
+    <string name="call_status_connected">متصل</string>
+    <string name="call_status_reconnecting">جاري إعادة الاتصال…</string>
+    <string name="call_status_dropped">انقطعت المكالمة</string>
+    <string name="call_status_ended">انتهت المكالمة</string>
+    <string name="call_calling_unreachable">تعذر الوصول إلى %1$s حالياً — تحقق من الشبكة</string>
+    <string name="call_calling_unproven">بانتظار استجابة هاتف %1$s…</string>
+    <string name="call_ended_connection_lost">انقطع الاتصال بالشبكة</string>
+    <string name="call_ended_unreachable">تعذر الوصول إلى %1$s — تحقق من الشبكة أو Wi-Fi</string>
+    <string name="call_ended_unproven">لم يستجب هاتف %1$s — تحقق من الاتصال</string>
+    <string name="call_ended_busy">الطرف الآخر مشغول</string>
+    <string name="call_ended_no_answer">لا يوجد رد</string>
+    <string name="call_ended_no_route">تعذر الوصول — تحقق من الشبكة أو اتصال Wi-Fi Direct</string>
+    <string name="call_ended_media">صيغة الصوت غير مدعومة</string>
+    <string name="call_ended_error">تعذر إتمام المكالمة — حدث خطأ في الاتصال</string>
+    <string name="call_action_close">إغلاق</string>
+    <string name="call_action_call_back">إعادة الاتصال</string>
+    <string name="call_action_decline">رفض</string>
+    <string name="call_action_answer">رد</string>
+    <string name="call_action_mute">كتم</string>
+    <string name="call_action_end">إنهاء</string>
+    <string name="call_action_end_call">إنهاء المكالمة</string>
 </resources>

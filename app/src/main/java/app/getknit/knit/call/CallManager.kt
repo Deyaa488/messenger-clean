@@ -136,7 +136,7 @@ data class CallTimings(
     // §3.8: the caller's second and last restart, this long after the first, while the call is still lost.
     val restartRetryMs: Long = 8_000L,
     // C-3.4-1: an OFFER whose signed sentAt is further than this from now never alerts.
-    val staleOfferMs: Long = 60_000L,
+    val staleOfferMs: Long = 600_000L,
     // §3.10: a callee's "joining" older than this on arrival is not acted on — custody can hand the caller a RINGING
     // that was lost to the callee's own radio hand-over long after the callee gave its join up.
     val directCommitMaxAgeMs: Long = 8_000L,
@@ -731,9 +731,9 @@ class CallManager(
     ) {
         val invite = l.invite ?: return
         if (p.dx != CallPayload.DIRECT_JOINING || l.directCommitted) return
-        val joinAgeMs = clock() - sentAt
-        if (joinAgeMs > timings.directCommitMaxAgeMs) {
-            log("call ${l.id}: wifi_direct_host_skipped reason=stale_join ageMs=$joinAgeMs maxAgeMs=${timings.directCommitMaxAgeMs}")
+        val callElapsedMs = clock() - l.startedAt
+        if (callElapsedMs > timings.ringOutMs) {
+            log("call ${l.id}: wifi_direct_host_skipped reason=stale_join callElapsedMs=$callElapsedMs maxAgeMs=${timings.ringOutMs}")
             return
         }
         l.directCommitted = true
@@ -1614,6 +1614,7 @@ class CallManager(
      */
     private fun fallback(l: Live): List<Send> {
         if (!l.walkieOk) {
+            l.unreachable = true
             log("call ${l.id}: ending with reason=no_route phase=${l.phase} directCommitted=${l.directCommitted} iceServers=${l.ice.size} walkieOk=false")
             return finish(l, CallPayload.REASON_NO_ROUTE, CallPayload.PHASE_END)
         }

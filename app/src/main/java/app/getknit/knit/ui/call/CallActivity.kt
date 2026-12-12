@@ -218,7 +218,13 @@ class CallActivity :
                     state.phase == CallPhase.Ended -> {
                         // The service stops with the call; a Call back starts it again.
                         serviceStarted = false
-                        delay(if (state.dropped) DROPPED_LINGER_MS else ENDED_LINGER_MS)
+                        val lingerMs =
+                            when {
+                                state.dropped -> DROPPED_LINGER_MS
+                                state.reason == CallPayload.REASON_NO_ROUTE || state.unreachable -> 4_500L
+                                else -> ENDED_LINGER_MS
+                            }
+                        delay(lingerMs)
                         finish()
                     }
 
