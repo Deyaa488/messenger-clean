@@ -94,12 +94,10 @@ class ViewOnceProtectionManager(
             return OpenResult.AlreadyViewed
         }
 
-        val decrypted =
-            try {
-                decrypt(raw)
-            } finally {
-                raw.fill(0)
-            }
+        val decrypted = decrypt(raw)
+        if (decrypted !== raw) {
+            raw.fill(0)
+        }
 
         if (decrypted == null) {
             setSecureInternal(false)
