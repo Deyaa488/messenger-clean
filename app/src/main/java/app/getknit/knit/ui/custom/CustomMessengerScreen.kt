@@ -337,6 +337,12 @@ fun CustomMessengerScreen(
                    if (window.hideContextMenu) window.hideContextMenu(); else ctxm.classList.remove('active', 'open');
                    return true;
                }
+               var devSheet = document.getElementById('devColorSheet');
+               if (devSheet && devSheet.classList.contains('active')) {
+                   if (window.closeDevColorSheet) window.closeDevColorSheet();
+                   else devSheet.classList.remove('active');
+                   return true;
+               }
                var langPage = document.getElementById('languagePageModal');
                if (langPage && langPage.classList.contains('active')) {
                    langPage.classList.remove('active');
