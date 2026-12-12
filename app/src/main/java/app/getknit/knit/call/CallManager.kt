@@ -396,18 +396,30 @@ class CallManager(
         peerId: String,
         kind: CallKind = CallKind.AUTO,
     ): CallRefusal? {
-        if (peerId == selfId()) return CallRefusal.SELF
+        if (peerId == selfId()) {
+            log("call refused: reason=self_call")
+            return CallRefusal.SELF
+        }
         val asWalkie =
             when (kind) {
                 CallKind.LIVE -> false
                 CallKind.WALKIE -> walkie.enabled
                 CallKind.AUTO -> prefersWalkie(peerId)
             }
-        if (!asWalkie && !liveEnabled) return CallRefusal.NO_LIVE
-        if (!asWalkie && relayBlocked()) return CallRefusal.NO_RELAY
+        if (!asWalkie && !liveEnabled) {
+            log("call refused: reason=no_live_media peer=${peerId.take(8)} kind=$kind")
+            return CallRefusal.NO_LIVE
+        }
+        if (!asWalkie && relayBlocked()) {
+            log("call refused: reason=no_route_relay_without_turn peer=${peerId.take(8)} relayAll=true turnAvailable=${turn.turnAvailable()} liveCreds=${liveCredentials().size}")
+            return CallRefusal.NO_RELAY
+        }
         val l =
             mutex.withLock {
-                if (live?.phase?.let { it != CallPhase.Ended } == true) return CallRefusal.BUSY
+                if (live?.phase?.let { it != CallPhase.Ended } == true) {
+                    log("call refused: reason=busy peer=${peerId.take(8)} activeCall=${live?.id} activePhase=${live?.phase}")
+                    return CallRefusal.BUSY
+                }
                 Live(id = newId(), peerId = peerId, outgoing = true, startedAt = clock(), phase = CallPhase.Calling).also {
                     it.walkie = asWalkie
                     live = it
@@ -586,6 +598,7 @@ class CallManager(
                 liveEnabled && p.m and CallPayload.MEDIA_AUDIO != 0 && sdp != null && SdpGuard.accepts(sdp)
             }
         if (!media) {
+            log("call ${p.id} from ${sender.take(8)} refused: reason=media_unsupported walkie=${isWalkieOnly(p)} liveEnabled=$liveEnabled walkieEnabled=${walkie.enabled} hasSdp=${sdp != null}")
             bury(p.id, CallPayload.PHASE_DECLINE, CallPayload.REASON_MEDIA)
             refused(sender, p, CallEndReason.MEDIA)
             return listOf(Send(sender, CallPayload(id = p.id, ph = CallPayload.PHASE_DECLINE, rsn = CallPayload.REASON_MEDIA)))
@@ -653,7 +666,7 @@ class CallManager(
         missedCalls.trySend(MissedCall(sender, now, noRelay = true))
         loggedCalls.trySend(CallLogged(sender, now, CallRecord(id = p.id, outgoing = false, walkie = false, missed = true)))
         refused(sender, p, CallEndReason.NO_ROUTE, missed = true)
-        log("call ${p.id} from $sender: relay all calls, but no TURN server; declined")
+        log("call ${p.id} from ${sender.take(8)} refused: reason=no_route_relay_without_turn relayAll=true turnAvailable=${turn.turnAvailable()} liveCreds=${liveCredentials().size}")
         return listOf(Send(sender, CallPayload(id = p.id, ph = CallPayload.PHASE_DECLINE, rsn = CallPayload.REASON_NO_ROUTE)))
     }
 
@@ -689,9 +702,18 @@ class CallManager(
         l: Live,
         prewarm: Boolean,
     ): Boolean {
-        val invite = l.invite ?: return false
-        if (l.directCommitted || !direct.canJoin(l.peerId, prewarm)) return false
+        val invite = l.invite
+        if (invite == null) {
+            log("call ${l.id}: wifi_direct_join_skipped reason=no_invite prewarm=$prewarm relayAll=${relayAll()}")
+            return false
+        }
+        if (l.directCommitted) return false
+        if (!direct.canJoin(l.peerId, prewarm)) {
+            log("call ${l.id}: wifi_direct_join_skipped reason=can_join_false prewarm=$prewarm")
+            return false
+        }
         l.directCommitted = true
+        log("call ${l.id}: wifi_direct_joining prewarm=$prewarm")
         direct.join(l.id, l.peerId, invite)
         return true
     }
@@ -709,8 +731,9 @@ class CallManager(
     ) {
         val invite = l.invite ?: return
         if (p.dx != CallPayload.DIRECT_JOINING || l.directCommitted) return
-        if (clock() - sentAt > timings.directCommitMaxAgeMs) {
-            log("call ${l.id}: the peer's join is stale; not hosting")
+        val joinAgeMs = clock() - sentAt
+        if (joinAgeMs > timings.directCommitMaxAgeMs) {
+            log("call ${l.id}: wifi_direct_host_skipped reason=stale_join ageMs=$joinAgeMs maxAgeMs=${timings.directCommitMaxAgeMs}")
             return
         }
         l.directCommitted = true
@@ -740,7 +763,7 @@ class CallManager(
         }
         refused(sender, p, CallEndReason.STALE, missed = missed)
         if (tomb == null) bury(p.id, CallPayload.PHASE_OFFER, null)
-        log("call ${p.id} from $sender: ${if (tomb == null) "stale offer" else "offer after its end"}")
+        log("call ${p.id} from ${sender.take(8)} refused: reason=${if (tomb == null) "clock_skew_or_stale_offer" else "tombstone_after_end"} skewMs=${sentAt - now} absSkewMs=${abs(sentAt - now)} staleOfferMs=${timings.staleOfferMs} missed=$missed")
         return true
     }
 
@@ -1466,6 +1489,7 @@ class CallManager(
             }
 
             else -> {
+                log("call ${l.id}: ice_failed_no_route phase=${l.phase} directCommitted=${l.directCommitted} directPending=${direct.pending(l.id)} iceServers=${l.ice.size}")
                 fallback(l)
             }
         }
@@ -1589,7 +1613,10 @@ class CallManager(
      * sees ours close, so both sides land in the walkie without a frame between them.
      */
     private fun fallback(l: Live): List<Send> {
-        if (!l.walkieOk) return finish(l, CallPayload.REASON_NO_ROUTE, CallPayload.PHASE_END)
+        if (!l.walkieOk) {
+            log("call ${l.id}: ending with reason=no_route phase=${l.phase} directCommitted=${l.directCommitted} iceServers=${l.ice.size} walkieOk=false")
+            return finish(l, CallPayload.REASON_NO_ROUTE, CallPayload.PHASE_END)
+        }
         l.servers?.cancel()
         l.session?.close()
         l.session = null
