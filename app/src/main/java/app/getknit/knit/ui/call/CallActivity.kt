@@ -139,7 +139,10 @@ import app.getknit.knit.ui.chat.messagePreview
 import app.getknit.knit.ui.components.Avatar
 import app.getknit.knit.ui.preview.KnitPreview
 import app.getknit.knit.ui.preview.PREVIEW_NOW
+import androidx.compose.foundation.isSystemInDarkTheme
 import app.getknit.knit.ui.theme.KnitTheme
+import app.getknit.knit.ui.theme.ThemeMode
+import app.getknit.knit.ui.theme.ThemePreferences
 import app.getknit.knit.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -163,6 +166,7 @@ class CallActivity :
     ComponentActivity(),
     KoinComponent {
     private val calls: CallManager by inject()
+    private val themePrefs: ThemePreferences by inject()
     private val peers: PeerRepository by inject()
     private val messages: MessageRepository by inject()
     private val groups: GroupRepository by inject()
@@ -234,7 +238,18 @@ class CallActivity :
                 }
             }
         }
-        setContent { KnitTheme { Host() } }
+        setContent {
+            val dynamicColor by themePrefs.dynamicColor.collectAsState()
+            val themeMode by themePrefs.themeMode.collectAsState()
+            val isSystemDark = isSystemInDarkTheme()
+            val darkTheme =
+                when (themeMode) {
+                    ThemeMode.Dark -> true
+                    ThemeMode.Light -> false
+                    ThemeMode.System -> isSystemDark
+                }
+            KnitTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) { Host() }
+        }
     }
 
     @Composable

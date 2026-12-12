@@ -44,6 +44,7 @@ class ThemePreferences(
     scope: CoroutineScope,
 ) {
     val dynamicColor: StateFlow<Boolean> = dynamicColorSource.stateIn(scope, SharingStarted.Eagerly, false)
+    val themeMode: StateFlow<ThemeMode> = themeModeSource.stateIn(scope, SharingStarted.Eagerly, ThemeMode.System)
 
     init {
         scope.launch { themeModeSource.distinctUntilChanged().collect(nightMode::apply) }

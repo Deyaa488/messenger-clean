@@ -33,7 +33,11 @@ import app.getknit.knit.ui.relay.relayInviteFrom
 import app.getknit.knit.ui.share.ShareInbox
 import app.getknit.knit.ui.share.SharedContent
 import app.getknit.knit.ui.signout.SignOut
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.view.WindowCompat
 import app.getknit.knit.ui.theme.KnitTheme
+import app.getknit.knit.ui.theme.ThemeMode
 import app.getknit.knit.ui.theme.ThemePreferences
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,8 +98,25 @@ class MainActivity : ComponentActivity() {
             // collectAsStateWithLifecycle seeds the first composition from the StateFlow's current value,
             // and keeps the theme live when the switch is toggled in Settings without leaving the app.
             val dynamicColor by themePrefs.dynamicColor.collectAsStateWithLifecycle()
+            val themeMode by themePrefs.themeMode.collectAsStateWithLifecycle()
+            val isSystemDark = isSystemInDarkTheme()
+            val darkTheme =
+                when (themeMode) {
+                    ThemeMode.Dark -> true
+                    ThemeMode.Light -> false
+                    ThemeMode.System -> isSystemDark
+                }
+            LaunchedEffect(darkTheme) {
+                val barColor = if (darkTheme) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                window.statusBarColor = barColor
+                window.navigationBarColor = barColor
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
             val storage by storageGate.state.collectAsStateWithLifecycle()
-            KnitTheme(dynamicColor = dynamicColor) {
+            KnitTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
                 when (val state = storage) {
                     StorageGate.State.Ready -> {
                         // A build with calls puts a way back to a live call above every screen (experimental voice calls).
