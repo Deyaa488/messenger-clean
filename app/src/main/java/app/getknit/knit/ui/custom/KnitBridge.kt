@@ -70,6 +70,7 @@ import app.getknit.knit.ui.voice.VoicePlayer
 import app.getknit.knit.ui.voice.VoiceRecorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -1929,7 +1930,7 @@ class KnitBridge(
                 meshController.typing.collect { typingMap ->
                     if (isDestroyed) return@collect
                     val activeTypingConvs = typingMap.filterValues { it.isNotEmpty() }.keys.toList()
-                    val jsonArr = json.encodeToString(activeTypingConvs)
+                    val jsonArr = sanitizeJsonForJs(json.encodeToString(activeTypingConvs))
                     evaluateJs("if (window.KnitBridge && window.KnitBridge.onTypingChanged) window.KnitBridge.onTypingChanged($jsonArr);")
                 }
             }
@@ -1993,7 +1994,7 @@ class KnitBridge(
                             "[MESH->KT] peerDirectory updated: dirPeers=${dir.peers.size} " +
                                 "liveNeighbors=${onlineSet.size} uiPeers=${uiPeers.size} -> firing onPeersUpdated",
                         )
-                        val jsonStr = json.encodeToString(uiPeers)
+                        val jsonStr = sanitizeJsonForJs(json.encodeToString(uiPeers))
                         evaluateJs("if (window.KnitBridge) window.KnitBridge.onPeersUpdated($jsonStr);")
                     } catch (e: Exception) {
                         if (e !is CancellationException) {
@@ -2027,7 +2028,7 @@ class KnitBridge(
         if (convId.isBlank() || conversationMessageJobs.containsKey(convId)) return
         debugLog("Attaching conversation message collector for convId=$convId")
         val job =
-            scope.launch {
+            scope.launch(start = CoroutineStart.LAZY) {
                 val myNodeId = identity.nodeId()
               var isFirstEmission = true
               combine(
@@ -2071,7 +2072,7 @@ class KnitBridge(
                                     "pending=${uiMsg.pending} delivered=${uiMsg.delivered} blob=${uiMsg.blobAvailable}",
                             )
                         if (!isFirstEmission) {
-                            val msgJson = json.encodeToString(uiMsg)
+                            val msgJson = sanitizeJsonForJs(json.encodeToString(uiMsg))
                             evaluateJs("if (window.KnitBridge) window.KnitBridge.onMessageReceived('${escapeJs(convId)}', $msgJson);")
                         }}
                         
@@ -2079,7 +2080,11 @@ class KnitBridge(
                 isFirstEmission = false
                 }
             }
-        conversationMessageJobs[convId] = job
+        if (conversationMessageJobs.putIfAbsent(convId, job) == null) {
+            job.start()
+        } else {
+            job.cancel()
+        }
     }
 
     private suspend fun MessageEntity.toUiMessageOrNull(
