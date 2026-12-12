@@ -5,7 +5,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -59,7 +59,7 @@ class ConnectedDevicesAuditTest {
                     scope = backgroundScope,
                 )
 
-            advanceUntilIdle()
+            runCurrent()
 
             // peer-A is on both BT and Wi-Fi Aware -> deduplicated to 1 entry; remote-peer-C is internet-only -> excluded from shortRangeReachable
             val initialIds = composite.shortRangeReachable.value.map { it.nodeId }.toSet()
@@ -68,13 +68,13 @@ class ConnectedDevicesAuditTest {
 
             // peer-A disconnects from Bluetooth but remains connected on Wi-Fi Aware -> still connected
             btPeers.value = setOf(Peer("peer-B"))
-            advanceUntilIdle()
+            runCurrent()
             assertEquals(setOf("peer-A", "peer-B"), composite.shortRangeReachable.value.map { it.nodeId }.toSet())
 
             // peer-A disconnects from Wi-Fi Aware and peer-B disconnects from Bluetooth -> 0 connected nearby devices
             awarePeers.value = emptySet()
             btPeers.value = emptySet()
-            advanceUntilIdle()
+            runCurrent()
             assertTrue("Disconnected peers must be removed from shortRangeReachable", composite.shortRangeReachable.value.isEmpty())
         }
 
@@ -94,7 +94,7 @@ class ConnectedDevicesAuditTest {
                     scope = backgroundScope,
                 )
 
-            advanceUntilIdle()
+            runCurrent()
 
             // LoRa is in composite.reachable, NOT in composite.shortRangeReachable
             assertTrue(composite.shortRangeReachable.value.isEmpty())
