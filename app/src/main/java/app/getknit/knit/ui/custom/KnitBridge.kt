@@ -470,8 +470,6 @@ class KnitBridge(
 
                 val dir = withContext(Dispatchers.IO) { peerRepository.observeDirectory().first() }
                 val onlineNeighbors = meshController.neighbors.value.map { it.nodeId }.toSet()
-                val reachablePeers = meshController.reachable.value.map { it.nodeId }.toSet()
-                val allLivePeerIds = onlineNeighbors + reachablePeers
 
                 val blockedIds = withContext(Dispatchers.IO) { settingsStore.blockedNodeIds.first() }
                 val acceptedIds = withContext(Dispatchers.IO) { settingsStore.acceptedConversations.first() }
@@ -492,7 +490,7 @@ class KnitBridge(
                     buildUiContactsList(
                         myNodeId = myNodeId,
                         dir = dir,
-                        onlineNeighbors = allLivePeerIds,
+                        onlineNeighbors = onlineNeighbors,
                         blockedIds = blockedIds,
                         activeGroups = activeGroups,
                         acceptedIds = acceptedIds,
@@ -805,7 +803,7 @@ class KnitBridge(
                                     else -> ""
                                 }
                             },
-                        online = isOnlineNow || p.openToChat,
+                        online = isOnlineNow,
                         avatar = avatarB64,
                         verified = p.verified,
                     ),
@@ -1933,11 +1931,10 @@ class KnitBridge(
                 combine(
                     peerRepository.observeDirectory(),
                     meshController.neighbors,
-                    meshController.reachable,
                     groupRepository.observeGroups(),
                     settingsStore.blockedNodeIds,
-                ) { dir, neighbors, reachable, groups, blockedIds ->
-                    val liveSet = (neighbors.map { it.nodeId } + reachable.map { it.nodeId }).toSet()
+                ) { dir, neighbors, groups, blockedIds ->
+                    val liveSet = neighbors.map { it.nodeId }.toSet()
                     Triple(dir, liveSet, groups.filter { !it.left } to blockedIds)
                 }.collect { (dir, onlineSet, groupsAndBlocked) ->
                     if (isDestroyed) return@collect
