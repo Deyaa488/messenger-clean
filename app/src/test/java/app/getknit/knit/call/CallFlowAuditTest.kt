@@ -3,7 +3,7 @@ package app.getknit.knit.call
 import app.getknit.knit.mesh.protocol.CallPayload
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,7 +71,7 @@ class CallFlowAuditTest {
             // 1. Alice places AUTO call (falls back cleanly to walkie over mesh when offline)
             val refusal = alice.start("bob", CallKind.AUTO)
             assertNull("AUTO call over mesh should not be refused", refusal)
-            advanceUntilIdle()
+            runCurrent()
 
             assertEquals(CallPhase.Ringing, alice.state.value?.phase)
             assertEquals("bob", alice.state.value?.peerId)
@@ -82,7 +82,7 @@ class CallFlowAuditTest {
             val bobCallId = bob.state.value?.id
             assertNotNull(bobCallId)
             assertTrue(bob.answer(bobCallId!!))
-            advanceUntilIdle()
+            runCurrent()
 
             assertEquals(CallPhase.Connected, alice.state.value?.phase)
             assertEquals(CallPhase.Connected, bob.state.value?.phase)
@@ -98,7 +98,7 @@ class CallFlowAuditTest {
 
             // 5. Bob hangs up -> both sides end cleanly with REASON_USER
             bob.hangUp()
-            advanceUntilIdle()
+            runCurrent()
 
             assertEquals(CallPhase.Ended, alice.state.value?.phase)
             assertEquals(CallPayload.REASON_USER, alice.state.value?.reason)
@@ -150,12 +150,12 @@ class CallFlowAuditTest {
                 )
 
             assertNull(alice.start("bob", CallKind.AUTO))
-            advanceUntilIdle()
+            runCurrent()
 
             val bobCallId = bob.state.value?.id
             assertNotNull(bobCallId)
             bob.decline(bobCallId!!, CallPayload.REASON_USER)
-            advanceUntilIdle()
+            runCurrent()
 
             assertEquals(CallPhase.Ended, alice.state.value?.phase)
             assertEquals(CallPayload.REASON_USER, alice.state.value?.reason)

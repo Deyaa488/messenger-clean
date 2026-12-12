@@ -16,12 +16,14 @@ class ConnectedDevicesAuditTest {
     private fun fakeTransport(
         kind: TransportKind,
         viaInternet: Boolean = false,
+        shortRange: Boolean = (kind == TransportKind.Bluetooth || kind == TransportKind.WifiAware),
         neighbors: MutableStateFlow<Set<Peer>>,
         reachable: MutableStateFlow<Set<Peer>> = neighbors,
     ): MeshTransport =
         mockk<MeshTransport>(relaxed = true).also { t ->
             every { t.kind } returns kind
             every { t.viaInternet } returns viaInternet
+            every { t.shortRange } returns shortRange
             every { t.neighbors } returns neighbors
             every { t.reachable } returns reachable
             every { t.near } returns reachable
