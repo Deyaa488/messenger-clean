@@ -236,6 +236,10 @@ object NotificationChannels {
             ),
         )
 
+        // Also ensure dedicated Call notification channels exist immediately at startup so Calls and
+        // Messages are always separated in Android System Settings (Settings > Apps > Knit > Notifications).
+        runCatching { app.getknit.knit.ui.call.CallNotif.ensureChannels(context) }
+
         // Drop the pre-reorg flat channels + the pre-bump DEFAULT/LOW channels so they don't linger.
         manager.deleteNotificationChannel(LEGACY_MESSAGES)
         manager.deleteNotificationChannel(LEGACY_MENTIONS)
@@ -257,4 +261,34 @@ object NotificationChannels {
         .setGroup(group)
         .apply { if (group == GROUP_MESSAGES) setSound(messageSound(context), soundAttributes) }
         .build()
+
+    /**
+     * Ensures a dedicated Android Notification Channel exists for a specific 1:1 DM conversation,
+     * allowing the user to pick a custom notification sound per contact directly in Android System
+     * Settings (Settings > Apps > Knit > Notifications).
+     */
+    fun ensureDmChannel(
+        context: Context,
+        conversationId: String,
+        displayName: String,
+    ): String {
+        val safeSuffix = conversationId.replace(Regex("[^A-Za-z0-9_-]"), "").take(24)
+        if (safeSuffix.isBlank()) return DMS
+        val channelId = "knit_dm_$safeSuffix"
+        val manager = NotificationManagerCompat.from(context)
+        val label = displayName.trim().ifBlank { conversationId.take(10) }
+        val builder =
+            NotificationChannelCompat
+                .Builder(channelId, NotificationManagerCompat.IMPORTANCE_HIGH)
+                .setName(label)
+                .setDescription(context.getString(R.string.channel_dms_desc))
+                .setGroup(GROUP_MESSAGES)
+                .setSound(messageSound(context), soundAttributes)
+                .setVibrationEnabled(true)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            builder.setConversationId(DMS, conversationId)
+        }
+        runCatching { manager.createNotificationChannel(builder.build()) }
+        return channelId
+    }
 }

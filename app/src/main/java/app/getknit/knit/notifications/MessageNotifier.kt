@@ -135,7 +135,7 @@ class MessageNotifier internal constructor(
         selfName: String,
         selfAvatarBytes: ByteArray?,
     ) {
-        if (incoming.body.contains("\u2063READ\u2063")) return
+        if (NotificationTextFormatter.isControlMessage(incoming.body)) return
         // The user is already looking at this conversation — nothing to surface.
         if (incoming.conversationId == visibleConversationId) return
         val self = Self(selfId, selfName, selfAvatarBytes).also { lastSelf = it }
@@ -439,8 +439,12 @@ class MessageNotifier internal constructor(
         // A 1:1 DM shows the peer's name as the title (from the message Person); a group/room/mention
         // shows the resolved conversation title instead.
         if (isGroupConversation) style.setConversationTitle(displayTitle(r.kind, r.title))
+        val isEnNotif = app.getknit.knit.AppLocaleManager.getLanguage(context) == app.getknit.knit.AppLocaleManager.LANG_EN
         r.messages.forEach { m ->
-            style.addMessage(m.body, m.sentAt, personOf(m.senderId, m.senderName, m.avatarBytes))
+            val safeBody = NotificationTextFormatter.formatForNotification(m.body, isEnNotif)
+            if (safeBody.isNotBlank()) {
+                style.addMessage(safeBody, m.sentAt, personOf(m.senderId, m.senderName, m.avatarBytes))
+            }
         }
 
         // The conversation avatar (group photo / peer avatar, the Nearby room's Knit mark, else a generated
@@ -453,7 +457,12 @@ class MessageNotifier internal constructor(
         val avatar = shortcuts.avatarOf(conversation, title)
         shortcuts.push(conversation, title, avatar)
 
-        val channelId = if (r.isMention) NotificationChannels.MENTIONS else NotificationChannels.channelFor(r.kind)
+        val channelId =
+            when {
+                r.isMention -> NotificationChannels.MENTIONS
+                r.kind == ConversationKind.DM -> NotificationChannels.ensureDmChannel(context, r.conversationId, title)
+                else -> NotificationChannels.channelFor(r.kind)
+            }
         val builder =
             NotificationCompat
                 .Builder(context, channelId)

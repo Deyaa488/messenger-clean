@@ -36,7 +36,13 @@ import app.getknit.knit.data.ViewOnceProtectionManager
 import app.getknit.knit.data.DevBubbleColorCodec
 import app.getknit.knit.data.ConversationPinStore
 import app.getknit.knit.data.DevCosmetics
+import app.getknit.knit.data.CommunityModerationCodec
+import app.getknit.knit.data.CommunityModerationEngine
+import app.getknit.knit.data.DeleteForEveryoneCodec
+import app.getknit.knit.data.DeletedMessagesStore
 import app.getknit.knit.data.DevCosmeticsCodec
+import app.getknit.knit.data.ModerationSnapshot
+import app.getknit.knit.data.SharedPrefsModerationStorage
 import app.getknit.knit.ui.theme.AppLocaleManager
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -151,6 +157,7 @@ data class UiMessage(
     val read: Boolean = false,
     val failed: Boolean = false,
     val reactions: List<String> = emptyList(),
+    val deleted: Boolean = false,
 )
 
 @Serializable
@@ -177,6 +184,7 @@ data class UiInitialData(
     val forceOpenConversationId: String? = null,
     val requestCount: Int = 0,
     val meshEnabled: Boolean = true,
+    val moderation: ModerationSnapshot? = null,
 )
 
 /**
@@ -217,6 +225,19 @@ class KnitBridge(
     private val viewOncePrefs = context.getSharedPreferences("knit_view_once_consumed", Context.MODE_PRIVATE)
     private val pinStore = ConversationPinStore(context.getSharedPreferences("knit_conv_prefs", Context.MODE_PRIVATE))
     private val devLocalPrefs = context.getSharedPreferences("knit_dev_local", Context.MODE_PRIVATE)
+    private val moderationEngine by lazy { CommunityModerationEngine(SharedPrefsModerationStorage(context)) }
+    private val deletedMessagesStore by lazy { DeletedMessagesStore(context) }
+    private val avatarB64Cache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private suspend fun cachedAvatarB64(hash: String?): String? {
+        if (hash.isNullOrBlank()) return null
+        avatarB64Cache[hash]?.let { return it }
+        val bytes = withContext(Dispatchers.IO) { blobs.bytes(hash) } ?: return null
+        val encoded = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+        if (avatarB64Cache.size > 120) avatarB64Cache.clear()
+        avatarB64Cache[hash] = encoded
+        return encoded
+    }
 
     private fun isDevVoReopenEnabled(): Boolean = devLocalPrefs.getBoolean("vo_reopen", false)
 
@@ -521,11 +542,7 @@ class KnitBridge(
                 val myStatus = withContext(Dispatchers.IO) { settingsStore.status.first() }
                 val openToChat = withContext(Dispatchers.IO) { settingsStore.openToChat.first() }
                 val myAvatarHash = withContext(Dispatchers.IO) { settingsStore.ownAvatarHash.first() }
-                val myAvatarBytes = withContext(Dispatchers.IO) { myAvatarHash?.let { blobs.bytes(it) } }
-                val myAvatarB64 =
-                    myAvatarBytes?.let {
-                        "data:image/jpeg;base64," + Base64.encodeToString(it, Base64.NO_WRAP)
-                    }
+                val myAvatarB64 = cachedAvatarB64(myAvatarHash)
 
                 val decodedMyStatus = DevCosmeticsCodec.decode(myStatus)
                 val currentUser =
@@ -770,6 +787,7 @@ class KnitBridge(
                         forceOpenConversationId = explicitOpenId,
                         requestCount = pendingRequestsCount,
                         meshEnabled = meshEnabled,
+                        moderation = moderationEngine.snapshot(includeAuditLog = devLocalPrefs.getBoolean("unlocked", false)),
                     )
 
                 debugLog(
@@ -855,12 +873,7 @@ class KnitBridge(
             if (p.nodeId != myNodeId && p.nodeId !in blockedIds) {
                 addedPeerIds.add(p.nodeId)
                 val label = dir.label(p.nodeId).text.ifBlank { displayNameFor(p.name, p.nodeId) }
-                val avatarB64 =
-                    p.avatarHash?.let { h ->
-                        withContext(Dispatchers.IO) { blobs.bytes(h) }?.let { b ->
-                            "data:image/jpeg;base64," + Base64.encodeToString(b, Base64.NO_WRAP)
-                        }
-                    }
+                val avatarB64 = cachedAvatarB64(p.avatarHash)
                 val isOnlineNow = p.nodeId in onlineNeighbors
                 val decodedPeerStatus = DevCosmeticsCodec.decode(p.status)
                 val isEnLang = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
@@ -1200,6 +1213,17 @@ class KnitBridge(
                 }
 
                 val replyRef = resolveReplyRef(replyTo)
+                if (kind == ConversationKind.NEARBY) {
+                    val myId = identity.nodeId()
+                    if (!devLocalPrefs.getBoolean("unlocked", false)) {
+                        val mute = moderationEngine.activeMuteFor(myId)
+                        if (mute != null) {
+                            val minsLeft = ((mute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
+                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onMessageSendFailed('nearby', 'تم تقييد كتابتك في المجتمع (المتبقي ~$minsLeft دقيقة)');")
+                            return@launch
+                        }
+                    }
+                }
                 val cleanText = text.trim()
                 val safeScale = tinyScale.coerceIn(1, 100)
                 val payloadText = if (isTiny) "\u2063TINY:$safeScale\u2063$cleanText" else cleanText
@@ -1343,6 +1367,17 @@ class KnitBridge(
                 }
                 if (kind == ConversationKind.DM) {
                     runCatching { meshController.importContact(conversationId) }
+                }
+                if (kind == ConversationKind.NEARBY) {
+                    val myId = identity.nodeId()
+                    if (!devLocalPrefs.getBoolean("unlocked", false)) {
+                        val mute = moderationEngine.activeMuteFor(myId)
+                        if (mute != null) {
+                            val minsLeft = ((mute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
+                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تم تقييد الإرسال في المجتمع (المتبقي ~$minsLeft دقيقة)');")
+                            return@launch
+                        }
+                    }
                 }
                 if (kind == ConversationKind.NEARBY && !staged.mime.startsWith("image/")) {
                     evaluateJs(
@@ -1591,6 +1626,17 @@ class KnitBridge(
                 }
                 if (kind == ConversationKind.DM) {
                     runCatching { meshController.importContact(conversationId) }
+                }
+                if (kind == ConversationKind.NEARBY) {
+                    val myId = identity.nodeId()
+                    if (!devLocalPrefs.getBoolean("unlocked", false)) {
+                        val mute = moderationEngine.activeMuteFor(myId)
+                        if (mute != null) {
+                            val minsLeft = ((mute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
+                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تم تقييد الإرسال في المجتمع (المتبقي ~$minsLeft دقيقة)');")
+                            return@launch
+                        }
+                    }
                 }
                 val rawBytes = Base64.decode(dataBase64.substringAfter("base64,"), Base64.NO_WRAP)
 
@@ -1968,9 +2014,219 @@ class KnitBridge(
         scope.launch(Dispatchers.IO) {
             try {
                 val msg = messageRepository.find(msgId) ?: return@launch
-                localDelete.delete(msg.id, msg.attachmentHash)
+                val myNodeId = identity.nodeId()
+                if (forEveryone) {
+                    if (!DeleteForEveryoneCodec.canDeleteForEveryone(myNodeId, msg.senderId)) {
+                        evaluateJs("if (window.showToast) window.showToast('يمكن حذف رسائلك فقط لدى الجميع', 'error');")
+                        return@launch
+                    }
+                    deletedMessagesStore.markDeleted(msg.id)
+                    val kind = Conversations.kindFor(msg.conversationId)
+                    val groupInfo =
+                        if (kind == ConversationKind.GROUP) {
+                            groupRepository.find(msg.conversationId)?.toGroupInfo()
+                        } else {
+                            null
+                        }
+                    val recipientId = if (kind == ConversationKind.DM) msg.conversationId else null
+                    val delWire = DeleteForEveryoneCodec.encode(msg.id)
+                    meshController.sendChat(
+                        text = delWire,
+                        recipientId = recipientId,
+                        group = groupInfo,
+                        replyTo = null,
+                    )
+                    if (!msg.attachmentHash.isNullOrBlank()) {
+                        runCatching { localDelete.delete(msg.id, msg.attachmentHash) }
+                    }
+                    getInitialData()
+                } else {
+                    localDelete.delete(msg.id, msg.attachmentHash)
+                }
             } catch (e: Exception) {
-                Log.e(KNIT_UI_TAG, "Error deleting local message", e)
+                Log.e(KNIT_UI_TAG, "Error deleting message", e)
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun forwardMessage(
+        msgId: String,
+        targetsJson: String,
+    ) {
+        debugLog("[JS->KT] forwardMessage(msgId=$msgId, targets=$targetsJson)")
+        scope.launch(Dispatchers.IO) {
+            try {
+                val src = messageRepository.find(msgId)
+                if (src == null) {
+                    evaluateJs("if (window.showToast) window.showToast('تعذر العثور على الرسالة', 'error');")
+                    return@launch
+                }
+                if (src.body.contains(VIEW_ONCE_MARKER)) {
+                    evaluateJs("if (window.showToast) window.showToast('لا يمكن إعادة توجيه صور المشاهدة لمرة واحدة', 'error');")
+                    return@launch
+                }
+                val targets = runCatching { json.decodeFromString<List<String>>(targetsJson) }.getOrDefault(emptyList()).distinct()
+                if (targets.isEmpty()) return@launch
+
+                val fxDec = DevCosmeticsCodec.decode(src.body)
+                val colDec = DevBubbleColorCodec.decode(fxDec.cleanText)
+                val cleanText = Regex("^\u2063TINY(?::\d+)?\u2063").replace(colDec.text, "").trim()
+                val rawBytes = src.attachmentHash?.let { blobs.bytes(it) }
+                val mime = src.attachmentMime.orEmpty()
+
+                var sentCount = 0
+                for (targetConvId in targets) {
+                    val kind = Conversations.kindFor(targetConvId)
+                    val groupInfo =
+                        if (kind == ConversationKind.GROUP) {
+                            groupRepository.find(targetConvId)?.toGroupInfo()
+                        } else {
+                            null
+                        }
+                    val recipientId = if (kind == ConversationKind.DM) targetConvId else null
+                    if (kind == ConversationKind.DM || kind == ConversationKind.GROUP) {
+                        settingsStore.accept(targetConvId)
+                    }
+                    if (kind == ConversationKind.DM) {
+                        runCatching { meshController.importContact(targetConvId) }
+                    }
+
+                    val ok =
+                        if (rawBytes != null && rawBytes.isNotEmpty()) {
+                            if (kind == ConversationKind.NEARBY && !mime.startsWith("image/")) {
+                                false
+                            } else {
+                                val safeName = (src.attachmentName ?: "forward.bin").replace(Regex("[^A-Za-z0-9._-]"), "_")
+                                val tmpFile = java.io.File(context.cacheDir, "fwd_${System.currentTimeMillis()}_$safeName")
+                                try {
+                                    tmpFile.writeBytes(rawBytes)
+                                    val uri = android.net.Uri.fromFile(tmpFile)
+                                    val ingested =
+                                        when {
+                                            mime.startsWith("image/") -> attachmentStore.ingest(uri, screen = false)
+                                            mime.startsWith("video/") -> attachmentStore.ingestVideo(uri, screen = false)
+                                            else -> attachmentStore.ingestFile(uri, screen = false)
+                                        }
+                                    if (ingested is AttachmentStore.IngestResult.Success) {
+                                        meshController.sendChat(
+                                            text = cleanText,
+                                            attachment = ingested.ingested,
+                                            recipientId = recipientId,
+                                            group = groupInfo,
+                                            replyTo = null,
+                                        )
+                                    } else {
+                                        false
+                                    }
+                                } finally {
+                                    runCatching { tmpFile.delete() }
+                                }
+                            }
+                        } else if (cleanText.isNotBlank()) {
+                            meshController.sendChat(
+                                text = cleanText,
+                                recipientId = recipientId,
+                                group = groupInfo,
+                                replyTo = null,
+                            )
+                        } else {
+                            false
+                        }
+                    if (ok) sentCount++
+                }
+                val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
+                val toastMsg = if (isEn) "Forwarded to $sentCount chat(s)" else "تمت إعادة التوجيه إلى $sentCount محادثة"
+                evaluateJs("if (window.showToast) window.showToast('${escapeJs(toastMsg)}', 'success');")
+            } catch (e: Exception) {
+                Log.e(KNIT_UI_TAG, "Error forwarding message", e)
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun setDevUnlockedNative(unlocked: Boolean) {
+        devLocalPrefs.edit().putBoolean("unlocked", unlocked).apply()
+        if (unlocked) {
+            scope.launch(Dispatchers.IO) {
+                moderationEngine.setDeveloperNodeId(identity.nodeId())
+                getInitialData()
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun promoteModerator(targetNodeId: String) {
+        if (!devLocalPrefs.getBoolean("unlocked", false) || targetNodeId.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            val myId = identity.nodeId()
+            val myName = settingsStore.displayName.first().ifBlank { "Developer" }
+            val cmd = CommunityModerationCodec.Command.Promote(targetNodeId)
+            if (moderationEngine.applyCommand(myId, myName, true, cmd)) {
+                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                getInitialData()
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun demoteModerator(targetNodeId: String) {
+        if (!devLocalPrefs.getBoolean("unlocked", false) || targetNodeId.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            val myId = identity.nodeId()
+            val myName = settingsStore.displayName.first().ifBlank { "Developer" }
+            val cmd = CommunityModerationCodec.Command.Demote(targetNodeId)
+            if (moderationEngine.applyCommand(myId, myName, true, cmd)) {
+                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                getInitialData()
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun muteCommunityMember(
+        targetNodeId: String,
+        durationHours: Int,
+    ) {
+        if (targetNodeId.isBlank() || durationHours !in CommunityModerationCodec.ALLOWED_MUTE_HOURS) return
+        scope.launch(Dispatchers.IO) {
+            val myId = identity.nodeId()
+            val isDev = devLocalPrefs.getBoolean("unlocked", false)
+            if (!isDev && !moderationEngine.isModerator(myId)) return@launch
+            val myName = settingsStore.displayName.first().ifBlank { Alias.aliasFor(myId) }
+            val expiresAt = System.currentTimeMillis() + (durationHours.toLong() * 3600_000L)
+            val cmd = CommunityModerationCodec.Command.Mute(targetNodeId, durationHours, expiresAt)
+            if (moderationEngine.applyCommand(myId, myName, isDev, cmd)) {
+                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                getInitialData()
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun togglePinCommunityMessage(
+        convId: String,
+        msgId: String,
+        pin: Boolean,
+    ) {
+        if (convId.isBlank() || msgId.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            val myId = identity.nodeId()
+            val isDev = devLocalPrefs.getBoolean("unlocked", false)
+            if (!isDev && !moderationEngine.isModerator(myId)) return@launch
+            val myName = settingsStore.displayName.first().ifBlank { Alias.aliasFor(myId) }
+            val cmd =
+                if (pin) {
+                    CommunityModerationCodec.Command.Pin(convId, msgId)
+                } else {
+                    CommunityModerationCodec.Command.Unpin(convId, msgId)
+                }
+            if (moderationEngine.applyCommand(myId, myName, isDev, cmd)) {
+                val kind = Conversations.kindFor(convId)
+                val groupInfo = if (kind == ConversationKind.GROUP) groupRepository.find(convId)?.toGroupInfo() else null
+                val recipientId = if (kind == ConversationKind.DM) convId else null
+                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = recipientId, group = groupInfo, replyTo = null)
+                getInitialData()
             }
         }
     }
@@ -2512,6 +2768,43 @@ class KnitBridge(
         val isEnLang = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
         val senderLabel = if (isSentByMe) (if (isEnLang) "You" else "أنا") else dir.label(senderId).text.ifBlank { Alias.aliasFor(senderId) }
 
+        if (DeleteForEveryoneCodec.isDeleteControl(body)) {
+            val targetId = DeleteForEveryoneCodec.decodeTargetId(body)
+            if (!targetId.isNullOrBlank()) {
+                val target = messageRepository.find(targetId)
+                if (target == null || DeleteForEveryoneCodec.canDeleteForEveryone(senderId, target.senderId)) {
+                    deletedMessagesStore.markDeleted(targetId)
+                }
+            }
+            return null
+        }
+        if (CommunityModerationCodec.isModControl(body)) {
+            val cmd = CommunityModerationCodec.decode(body)
+            if (cmd != null) {
+                val senderPeerStatus = dir.peers[senderId]?.status.orEmpty()
+                val senderHasDevBadge = DevCosmeticsCodec.decode(senderPeerStatus).cosmetics?.badge == true
+                val senderIsDev = (isSentByMe && devLocalPrefs.getBoolean("unlocked", false)) || senderHasDevBadge
+                moderationEngine.applyCommand(
+                    senderNodeId = senderId,
+                    senderName = senderLabel,
+                    senderIsDeveloperAuthority = senderIsDev,
+                    cmd = cmd,
+                    nowMs = sentAt,
+                )
+            }
+            return null
+        }
+        if (deletedMessagesStore.isDeleted(id)) {
+            return UiMessage(
+                id = id,
+                senderId = if (isSentByMe) "me" else senderId,
+                senderName = senderLabel,
+                ts = effectiveTs ?: sentAt,
+                text = "",
+                type = "text",
+                deleted = true,
+            )
+        }
         val fxDecoded = DevCosmeticsCodec.decode(body)
         val colorDecoded = DevBubbleColorCodec.decode(fxDecoded.cleanText)
         val bodyWithoutColor = colorDecoded.text

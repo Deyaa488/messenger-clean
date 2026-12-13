@@ -1492,8 +1492,190 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    }
    @keyframes devBadgeChatGold {
      0% { color: var(--badge-c1, #1D9BF0); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--badge-c1, #1D9BF0) 55%, transparent); transform: scale(1); }
-     45% { color: var(--badge-c2, #F59E0B); box-shadow: 0 0 0 3px color-mix(in srgb, var(--badge-c2, #F59E0B) 28%, transparent), 0 0 14px 4px color-mix(in srgb, var(--badge-c2, #F59E0B) 75%, transparent); transform: scale(1.1); }
-     100% { color: var(--badge-c2, #F59E0B); box-shadow: 0 0 0 2px color-mix(in srgb, var(--badge-c2, #F59E0B) 22%, transparent), 0 0 11px 2px color-mix(in srgb, var(--badge-c2, #F59E0B) 68%, transparent); transform: scale(1.04); }
+     45% { color: var(--badge-c2, #F59E0B); box-shadow: 0 0 0 2px color-mix(in srgb, var(--badge-c2, #F59E0B) 24%, transparent), 0 0 10px 2px color-mix(in srgb, var(--badge-c2, #F59E0B) 55%, transparent); transform: scale(1.08); }
+     100% { color: var(--badge-c2, #F59E0B); box-shadow: none; transform: scale(1); }
+   }
+   /* === V3: GPU Transition Perf + Copper Shield + Pinned Banner + Mute Bar + Forward Modal + 5s Pin === */
+   body.native-app .modal-overlay,
+   body.native-app .modal,
+   body.native-app .chat-header,
+   body.native-app .sidebar-header,
+   body.native-app .composer,
+   body.native-app .context-menu,
+   body.native-app .dev-color-sheet,
+   body.native-app .dev-color-sheet-panel,
+   body.native-app .toast,
+   body.native-app .image-viewer,
+   body.native-app .emoji-picker,
+   body.native-app .chat-search-wrap,
+   body.native-app .nearby-peers-bar {
+     backdrop-filter: none !important;
+     -webkit-backdrop-filter: none !important;
+   }
+   body.native-app .msg,
+   body.native-app .chat-item {
+     contain: layout style;
+   }
+   .mod-shield-badge {
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+     width: 16px;
+     height: 16px;
+     margin-inline-start: 4px;
+     vertical-align: -2px;
+     flex-shrink: 0;
+   }
+   .mod-shield-badge svg { width: 16px; height: 16px; display: block; }
+   .msg-sender-header .mod-shield-badge,
+   .msg-sender-header .mod-shield-badge svg { width: 14px; height: 14px; margin-inline-start: 2px; }
+   .pinned-msg-banner {
+     display: flex;
+     align-items: center;
+     gap: 8px;
+     padding: 7px 12px;
+     background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+     border-bottom: 1px solid var(--border);
+     cursor: pointer;
+     font-size: 12.5px;
+   }
+   .pinned-msg-banner[hidden] { display: none !important; }
+   .pinned-msg-bar-accent {
+     width: 3px;
+     height: 26px;
+     border-radius: 3px;
+     background: #B87333;
+     flex-shrink: 0;
+   }
+   .pinned-msg-info { flex: 1; min-width: 0; }
+   .pinned-msg-title { font-size: 11px; font-weight: 700; color: #B87333; }
+   .pinned-msg-snippet { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+   .community-mute-banner {
+     display: flex;
+     align-items: center;
+     gap: 8px;
+     padding: 8px 12px;
+     margin-bottom: 6px;
+     border-radius: 10px;
+     background: rgba(239, 68, 68, 0.12);
+     border: 1px solid rgba(239, 68, 68, 0.35);
+     color: var(--red, #ef4444);
+     font-size: 12.5px;
+     font-weight: 600;
+   }
+   .community-mute-banner[hidden] { display: none !important; }
+   .forward-list {
+     max-height: 310px;
+     overflow-y: auto;
+     display: flex;
+     flex-direction: column;
+     gap: 6px;
+     margin-top: 10px;
+   }
+   .forward-row {
+     display: flex;
+     align-items: center;
+     gap: 10px;
+     padding: 8px 10px;
+     border-radius: 12px;
+     border: 1px solid var(--border);
+     background: var(--surface-2, var(--surface));
+     cursor: pointer;
+     transition: border-color .15s, background .15s;
+   }
+   .forward-row.selected {
+     border-color: var(--accent);
+     background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+   }
+   .forward-check {
+     width: 20px;
+     height: 20px;
+     border-radius: 6px;
+     border: 2px solid var(--border);
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+     font-size: 12px;
+     font-weight: 800;
+     color: #fff;
+     flex-shrink: 0;
+   }
+   .forward-row.selected .forward-check {
+     background: var(--accent);
+     border-color: var(--accent);
+   }
+   .peer-mod-section {
+     margin-top: 12px;
+     padding-top: 12px;
+     border-top: 1px solid var(--border);
+     display: flex;
+     flex-direction: column;
+     gap: 8px;
+   }
+   .peer-mod-section[hidden] { display: none !important; }
+   .peer-mod-label { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+   .mute-duration-grid {
+     display: grid;
+     grid-template-columns: repeat(4, 1fr);
+     gap: 6px;
+   }
+   .mute-dur-btn {
+     padding: 7px 4px;
+     border-radius: 9px;
+     border: 1px solid rgba(239,68,68,0.35);
+     background: rgba(239,68,68,0.09);
+     color: var(--red, #ef4444);
+     font-size: 12px;
+     font-weight: 700;
+     cursor: pointer;
+   }
+   .dev-color-item { position: relative; overflow: hidden; }
+   .dev-color-hold-progress {
+     position: absolute;
+     inset: 0;
+     width: 0%;
+     background: color-mix(in srgb, var(--accent) 26%, transparent);
+     pointer-events: none;
+     z-index: 0;
+   }
+   .dev-color-item.holding .dev-color-hold-progress {
+     width: 100%;
+     transition: width 5s linear;
+   }
+   .dev-color-item > *:not(.dev-color-hold-progress) { position: relative; z-index: 1; }
+   .dev-pin-pill {
+     display: inline-flex;
+     align-items: center;
+     gap: 3px;
+     font-size: 10.5px;
+     font-weight: 700;
+     padding: 2px 6px;
+     border-radius: 999px;
+     background: rgba(245, 158, 11, 0.18);
+     color: #d97706;
+     margin-top: 3px;
+   }
+   .dev-sheet-hint {
+     font-size: 11.5px;
+     color: var(--text-2);
+     padding: 0 2px 8px;
+     line-height: 1.4;
+   }
+   .dev-mod-log-list {
+     max-height: 180px;
+     overflow-y: auto;
+     display: flex;
+     flex-direction: column;
+     gap: 6px;
+     margin-top: 8px;
+   }
+   .dev-mod-log-row {
+     font-size: 11.5px;
+     padding: 7px 9px;
+     border-radius: 9px;
+     background: var(--surface-2, var(--surface));
+     border: 1px solid var(--border);
+     line-height: 1.4;
    }
    @keyframes devBubbleContinuousWave {
      0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -2011,6 +2193,15 @@ body {
         </div>
       </header>
 
+      <div class="pinned-msg-banner" id="pinnedMsgBanner" hidden>
+        <div class="pinned-msg-bar-accent"></div>
+        <div class="pinned-msg-info">
+          <div class="pinned-msg-title" id="pinnedMsgTitle">📌 رسالة مثبتة</div>
+          <div class="pinned-msg-snippet" id="pinnedMsgSnippet"></div>
+        </div>
+        <button type="button" class="icon-btn" id="pinnedMsgNextBtn" style="width:28px;height:28px;min-width:28px;min-height:28px;font-size:11px;font-weight:700;" hidden>1/1</button>
+        <button type="button" class="icon-btn" id="pinnedMsgUnpinBtn" style="width:28px;height:28px;min-width:28px;min-height:28px;" hidden aria-label="إلغاء التثبيت"><svg><use href="#i-close"/></svg></button>
+      </div>
       <div class="messages" id="messages"></div>
 
       <div class="composer" id="composer">
@@ -2048,6 +2239,10 @@ body {
             <span id="devColorChipLabel">لون الفقاعة النشط</span>
           </div>
           <button type="button" class="dev-color-clear" id="devColorChipClear" aria-label="إلغاء اللون">✕</button>
+        </div>
+        <div class="community-mute-banner" id="communityMuteBanner" hidden>
+          <span>🔇</span>
+          <span id="communityMuteText"></span>
         </div>
         <div class="composer-row" id="composerRow">
           <button class="icon-btn" id="photoBtn" title="إرسال صورة من المعرض"><svg><use href="#i-image"/></svg></button>
@@ -2382,31 +2577,31 @@ body {
 <div class="modal-overlay" id="tinyCustomModal">
   <div class="modal" style="max-width: 420px;">
     <div class="modal-header">
-      <h2>تخصيص الرسائل المصغرة</h2>
-      <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
+      <h2 data-i18n-ar="تخصيص الرسائل المصغرة" data-i18n-en="Tiny Text Settings">تخصيص الرسائل المصغرة</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
       <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <div class="setting-label">حجم النص</div>
+        <div class="setting-label" data-i18n-ar="حجم النص" data-i18n-en="Text Size">حجم النص</div>
         <div style="font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;" id="tinySizeValue" dir="ltr">80</div>
       </div>
       <input type="range" min="1" max="100" step="1" class="slider" id="tinySizeSlider" dir="ltr" />
       <div class="slider-labels" dir="ltr"><span>1</span><span>20</span><span>50</span><span>80</span><span>100</span></div>
 
       <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:18px;">
-        <div class="setting-label">شفافية الرسالة المصغرة</div>
+        <div class="setting-label" data-i18n-ar="شفافية الرسالة المصغرة" data-i18n-en="Tiny Message Opacity">شفافية الرسالة المصغرة</div>
         <div style="font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;" id="tinyOpacityValue" dir="ltr">100</div>
       </div>
       <input type="range" min="0" max="100" step="1" class="slider" id="tinyOpacitySlider" dir="ltr" />
       <div class="slider-labels" dir="ltr"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
 
       <div class="tiny-preview-box" style="margin-top:16px; min-height:64px;">
-        <span class="tiny-preview-label">معاينة:</span>
+        <span class="tiny-preview-label" data-i18n-ar="معاينة:" data-i18n-en="Preview:">معاينة:</span>
         <span id="tinyPreviewBubble" style="display:inline-block; padding:4px 9px; border-radius:10px; background:rgba(10,132,255,0.11); border:1px solid rgba(10,132,255,0.14); transition: opacity .2s;">
-          <span id="tinyPreviewBox" style="display:block; position:relative; overflow:hidden; min-width:14px; min-height:8px;"><span class="tiny-preview-sample" id="tinyPreviewSample" style="position:absolute; top:0; inset-inline-start:0; white-space:nowrap; font-size:14px; line-height:1.25;">مرحباً! هذه رسالة تجريبية 👋</span></span>
+          <span id="tinyPreviewBox" style="display:block; position:relative; overflow:hidden; min-width:14px; min-height:8px;"><span class="tiny-preview-sample" id="tinyPreviewSample" style="position:absolute; top:0; inset-inline-start:0; white-space:nowrap; font-size:14px; line-height:1.25;" data-i18n-ar="مرحباً! هذه رسالة تجريبية 👋" data-i18n-en="Hello! This is a preview message 👋">مرحباً! هذه رسالة تجريبية 👋</span></span>
         </span>
       </div>
-      <div class="setting-desc" style="margin-top:10px;">100 = الحجم الطبيعي، 1 = أصغر حجم. الضغط المطول على الرسالة المصغرة يكبّرها دائماً، والإعدادان مستقلان.</div>
+      <div class="setting-desc" style="margin-top:10px;" data-i18n-ar="100 = الحجم الطبيعي، 1 = أصغر حجم. الضغط المطول على الرسالة المصغرة يكبّرها دائماً، والإعدادان مستقلان." data-i18n-en="100 = normal size, 1 = smallest size. Long-pressing a tiny message always enlarges it, and both sliders work independently.">100 = الحجم الطبيعي، 1 = أصغر حجم. الضغط المطول على الرسالة المصغرة يكبّرها دائماً، والإعدادان مستقلان.</div>
     </div>
   </div>
 </div>
@@ -2607,6 +2802,10 @@ body {
         <button type="button" class="toggle" id="devGhostReadToggle" aria-label="وضع القراءة الخفي"></button>
       </div>
 
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);" id="devModLogSection">
+        <div style="font-size:13px;font-weight:700;color:var(--text);" data-i18n-ar="🛡️ سجل إجراءات الإشراف (للمطور فقط)" data-i18n-en="🛡️ Moderation Audit Log (Developer Only)">🛡️ سجل إجراءات الإشراف (للمطور فقط)</div>
+        <div class="dev-mod-log-list" id="devModLogList"></div>
+      </div>
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <button type="button" class="btn primary" id="devApplyCosmeticsBtn" style="font-size:12.5px;padding:8px 14px;" data-i18n-ar="حفظ ومزامنة التأثيرات" data-i18n-en="Save & Sync Effects">حفظ ومزامنة التأثيرات</button>
         <button type="button" class="btn secondary" id="devLockBtn" style="font-size:12px;padding:8px 12px;" data-i18n-ar="قفل القائمة" data-i18n-en="Lock Menu">قفل القائمة</button>
@@ -2632,6 +2831,36 @@ body {
       <div style="display:flex;gap:8px;margin-top:14px;justify-content:center;">
         <button type="button" class="btn primary" id="peerProfileMsgBtn" style="flex:1;" data-i18n-ar="مراسلة" data-i18n-en="Message">مراسلة</button>
         <button type="button" class="btn secondary" id="peerProfileNativeBtn" style="flex:1;" data-i18n-ar="التوثيق والتفاصيل" data-i18n-en="Security & Details">التوثيق والتفاصيل</button>
+      </div>
+      <div class="peer-mod-section" id="peerProfileDevModBar" hidden>
+        <div class="peer-mod-label" data-i18n-ar="صلاحيات المطور (تعيين المشرفين)" data-i18n-en="Developer Controls (Moderator Role)">صلاحيات المطور (تعيين المشرفين)</div>
+        <button type="button" class="btn secondary" id="peerPromoteModBtn" style="width:100%;font-weight:700;"></button>
+      </div>
+      <div class="peer-mod-section" id="peerProfileMuteBar" hidden>
+        <div class="peer-mod-label" data-i18n-ar="تقييد الكتابة في المجتمع (كتم مؤقت)" data-i18n-en="Mute in Community (Temporary)">تقييد الكتابة في المجتمع (كتم مؤقت)</div>
+        <div class="mute-duration-grid">
+          <button type="button" class="mute-dur-btn" data-mute-hours="4" data-i18n-ar="4 ساعات" data-i18n-en="4h">4 ساعات</button>
+          <button type="button" class="mute-dur-btn" data-mute-hours="8" data-i18n-ar="8 ساعات" data-i18n-en="8h">8 ساعات</button>
+          <button type="button" class="mute-dur-btn" data-mute-hours="24" data-i18n-ar="24 ساعة" data-i18n-en="24h">24 ساعة</button>
+          <button type="button" class="mute-dur-btn" data-mute-hours="72" data-i18n-ar="3 أيام" data-i18n-en="3d">3 أيام</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="forwardModal">
+  <div class="modal" style="max-width: 420px;">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n-ar="إرسال إلى..." data-i18n-en="Forward to...">إرسال إلى...</div>
+      <button type="button" class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body" style="padding:12px 16px 16px;">
+      <input type="text" id="forwardSearchInput" class="input" style="width:100%;" placeholder="ابحث عن جهة اتصال أو مجموعة..." data-i18n-placeholder-ar="ابحث عن جهة اتصال أو مجموعة..." data-i18n-placeholder-en="Search contacts or groups..." />
+      <div class="forward-list" id="forwardList"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" class="btn secondary" data-close style="flex:1;" data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
+        <button type="button" class="btn primary" id="forwardSendBtn" style="flex:2;" disabled data-i18n-ar="إرسال" data-i18n-en="Send">إرسال</button>
       </div>
     </div>
   </div>
@@ -2802,6 +3031,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       if (typeof data.requestCount === 'number') state.requestCount = data.requestCount;
       if (typeof data.meshEnabled === 'boolean') state.meshEnabled = data.meshEnabled;
       if (data.settings) state.settings = { ...state.settings, ...data.settings };
+      if (data.moderation) { state.moderation = data.moderation; }
       if (data.forceOpenConversationId) {
         state.activeConversationId = data.forceOpenConversationId;
         uiState.hasUserOpenedChat = true;
@@ -3696,7 +3926,7 @@ function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!
     $$('.msg.tiny .tiny-text', container).forEach(el => {
     });
     layoutTinyTexts(container);
-    if (wasNearBottom) { container.scrollTop = container.scrollHeight; } else { container.scrollTop = Math.max(0, prevScrollTop + (container.scrollHeight - prevScrollHeight)); } checkVisibleMessagesAndMarkRead();
+    if (wasNearBottom) { container.scrollTop = container.scrollHeight; } else { container.scrollTop = Math.max(0, prevScrollTop + (container.scrollHeight - prevScrollHeight)); } checkVisibleMessagesAndMarkRead(); if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
   });
 }
 
@@ -3718,9 +3948,10 @@ function messageHtml(m, conv, searchQ) {
   }
 
   if (m.deleted) {
+    const delText = (window._t ? window._t('تم حذف هذه الرسالة', 'This message was deleted') : 'تم حذف هذه الرسالة');
     return `
       <div class="msg ${isSent ? 'sent' : 'received'} msg-deleted" data-msg-id="${m.id}">
-        <div class="msg-bubble"><svg><use href="#i-info"/></svg><span>تم حذف هذه الرسالة</span></div>
+        <div class="msg-bubble"><svg><use href="#i-info"/></svg><span>${escapeHtml(delText)}</span></div>
         <div class="msg-meta">
           <span dir="ltr">${formatTime(m.ts)}</span>
           ${checks}
@@ -3736,7 +3967,8 @@ function messageHtml(m, conv, searchQ) {
     const senderPeer = getContact(m.senderId);
     const sFx = m.senderCosmetics || (window._getPeerCosmetics ? window._getPeerCosmetics(senderPeer) : null);
     const sBadge = (sFx && sFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(sFx, false) : '';
-    senderHeaderHtml = `<div class="msg-sender-header" data-sender-profile="${escapeHtml(m.senderId)}"><span>${escapeHtml(m.senderName)}</span>${sBadge}</div>`;
+    const mBadge = (window._renderModBadgeHtml ? window._renderModBadgeHtml(m.senderId) : '');
+    senderHeaderHtml = `<div class="msg-sender-header" data-sender-profile="${escapeHtml(m.senderId)}"><span>${escapeHtml(m.senderName)}</span>${sBadge}${mBadge}</div>`;
   }
 
   // Reply preview — compact, inline
@@ -4042,7 +4274,7 @@ function sendMessage() {
       const fxPrefix = (window._encodeMyDevCosmeticsTag ? window._encodeMyDevCosmeticsTag() : '');
       const wireText = fxPrefix + (activeBubbleColor ? ('\u2063BG:' + activeBubbleColor + '\u2063' + text) : text);
       window.KnitNative.sendTextMessage(conv.id, wireText, replyTo || '', isTiny, state.settings.tinyScale || 80);
-      if (activeBubbleColor && typeof window._clearDevBubbleColor === 'function') window._clearDevBubbleColor();
+      if (activeBubbleColor && (!window._devPinnedBubbleColor || window._devPinnedBubbleColor !== activeBubbleColor) && typeof window._clearDevBubbleColor === 'function') window._clearDevBubbleColor();
     }
   } else {
     // Offline simulation fallback
@@ -4129,19 +4361,27 @@ function deleteMessageForMe(msgId) {
   showToast('تم حذف الرسالة لديّ فقط', 'success');
 }
 
-/* --- Delete for everyone (works for both sent AND received) --- */
+/* --- Delete for everyone (sender-only in decentralized E2EE mesh) --- */
 function deleteMessageForEveryone(msgId) {
   const conv = getActiveConv();
   if (!conv) return;
   const msg = conv.messages.find(m => m.id === msgId);
-  if (!msg) return;
-  confirmDialog('حذف الرسالة محلياً', 'في شبكة Knit اللامركزية يتم حذف الرسالة ومرفقاتها المشفرة من قاعدة بيانات جهازك محلياً بشكل نهائي.', () => {
-    msg.deletedForMe = true;
-    if (window.KnitNative) { window.KnitNative.deleteMessage(msgId, false); }
-    save();
-    renderAll();
-    showToast('تم حذف الرسالة من جهازك', 'success');
-  }, 'حذف من جهازي');
+  if (!msg || msg.senderId !== 'me') return;
+  const t = window._t || ((ar) => ar);
+  confirmDialog(
+    t('حذف لدى الجميع', 'Delete for Everyone'),
+    t('سيتم حذف هذه الرسالة وإرسال إشعار حذف مشفّر عبر الشبكة لتُستبدل بعبارة «تم حذف هذه الرسالة» لدى جميع الأطراف (حتى من هم غير متصلين عند عودتهم).', 'This message will be replaced with "This message was deleted" for everyone in the chat, including offline peers once they reconnect.'),
+    () => {
+      msg.deleted = true;
+      msg.text = '';
+      msg.data = null;
+      if (window.KnitNative) { window.KnitNative.deleteMessage(msgId, true); }
+      save();
+      renderAll();
+      showToast(t('تم حذف الرسالة لدى الجميع', 'Message deleted for everyone'), 'success');
+    },
+    t('حذف لدى الجميع', 'Delete for Everyone')
+  );
 }
 
 function replyToMessage(msgId) {
@@ -6388,24 +6628,44 @@ function showMsgContextMenu(msgId, x, y) {
     html += `</div><div class="context-divider"></div>`;
   }
 
+  const _t = window._t || ((ar) => ar);
+  const canForward = !isDeleted && !msg.viewOnce;
+  const canPinHere = !isDeleted && (conv.id === 'nearby' || conv.isGroup || conv.isRoom) &&
+    ((window._isDevUnlocked && window._isDevUnlocked()) || (window._isCurrentUserModerator && window._isCurrentUserModerator()));
+  const isPinnedMsg = !!(state.moderation && Array.isArray(state.moderation.pinnedMessageIds) && state.moderation.pinnedMessageIds.includes(msgId));
+  const canDeleteAll = !isDeleted && msg.senderId === 'me';
+
   // Menu items
   const items = isDeleted ? [
-    { label: 'معلومات', icon: '#i-info', action: 'info', onClick: () => showMessageInfo(msgId) },
-    { label: 'حذف لديّ فقط', icon: '#i-trash', action: 'deleteMe', danger: true, onClick: () => deleteMessageForMe(msgId) },
+    { label: _t('معلومات', 'Info'), icon: '#i-info', action: 'info', onClick: () => showMessageInfo(msgId) },
+    { label: _t('حذف لديّ فقط', 'Delete for Me'), icon: '#i-trash', action: 'deleteMe', danger: true, onClick: () => deleteMessageForMe(msgId) },
   ] : [
-    { label: 'رد', icon: '#i-reply', action: 'reply', onClick: () => replyToMessage(msgId) },
-    ...(msg.type === 'image' || msg.type === 'file' || msg.type === 'video' ? [
-      { label: 'حفظ المرفق في الهاتف', icon: '#i-file', action: 'saveAttach', onClick: () => {
+    { label: _t('رد', 'Reply'), icon: '#i-reply', action: 'reply', onClick: () => replyToMessage(msgId) },
+    ...(canForward ? [
+      { label: _t('إرسال إلى', 'Forward'), icon: '#i-send', action: 'forward', onClick: () => { if (window.openForwardModal) window.openForwardModal(msgId); } }
+    ] : []),
+    ...(canPinHere ? [
+      { label: isPinnedMsg ? _t('إلغاء التثبيت', 'Unpin Message') : _t('تثبيت الرسالة', 'Pin Message'), icon: '#i-pin', action: 'pinMsg', onClick: () => {
+        if (window.KnitNative && window.KnitNative.togglePinCommunityMessage) {
+          window.KnitNative.togglePinCommunityMessage(conv.id, msgId, !isPinnedMsg);
+        }
+      }}
+    ] : []),
+    ...(msg.type === 'image' || msg.type === 'file' || msg.type === 'video' ? (msg.viewOnce ? [] : [
+      { label: _t('حفظ المرفق في الهاتف', 'Save Attachment'), icon: '#i-file', action: 'saveAttach', onClick: () => {
         if (window.KnitNative && window.KnitNative.saveOrOpenAttachment) {
           window.KnitNative.saveOrOpenAttachment(msgId);
         }
       }}
-    ] : [
-      { label: 'نسخ', icon: '#i-copy', action: 'copy', onClick: () => copyMessage(msgId) }
+    ]) : [
+      { label: _t('نسخ', 'Copy'), icon: '#i-copy', action: 'copy', onClick: () => copyMessage(msgId) }
     ]),
-    { label: 'معلومات', icon: '#i-info', action: 'info', onClick: () => showMessageInfo(msgId) },
+    { label: _t('معلومات', 'Info'), icon: '#i-info', action: 'info', onClick: () => showMessageInfo(msgId) },
     { divider: true },
-    { label: 'حذف من جهازي', icon: '#i-trash', action: 'deleteMe', danger: true, onClick: () => deleteMessageForMe(msgId) },
+    ...(canDeleteAll ? [
+      { label: _t('حذف لدى الجميع', 'Delete for Everyone'), icon: '#i-trash', action: 'deleteAll', danger: true, onClick: () => deleteMessageForEveryone(msgId) }
+    ] : []),
+    { label: _t('حذف من جهازي', 'Delete for Me'), icon: '#i-trash', action: 'deleteMe', danger: true, onClick: () => deleteMessageForMe(msgId) },
   ];
 
   html += items.map(it => {
@@ -6927,8 +7187,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- Item 5: Expanded ./ Discord-style Bubble Picker (16 Solid + 10 Animated/Wave) ---
-  window._devPendingBubbleColor = null;
+  // --- Item 5 + V3: Expanded ./ Discord-style Bubble Picker + 5-Second Long-Press Permanent Pin ---
+  const K_PINNED_BUBBLE = 'knit-dev-pinned-bubble-v1';
+  window._devPinnedBubbleColor = (function() { try { return localStorage.getItem(K_PINNED_BUBBLE) || null; } catch(_) { return null; } })();
+  window._devPendingBubbleColor = window._devPinnedBubbleColor || null;
   function syncDevChipBar() {
     const bar = document.getElementById('devColorChipBar');
     const dot = document.getElementById('devColorChipDot');
@@ -6940,32 +7202,47 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dot) dot.style.background = found ? found.bg : window._devPendingBubbleColor;
     if (label) {
       const name = found ? (window._isEn() ? found.en : found.ar) : window._devPendingBubbleColor;
-      label.textContent = window._t('نمط الفقاعة: ', 'Bubble style: ') + name;
+      const isPin = window._devPinnedBubbleColor && window._devPinnedBubbleColor === window._devPendingBubbleColor;
+      label.textContent = (isPin ? '📌 ' : '') + window._t('نمط الفقاعة: ', 'Bubble style: ') + name + (isPin ? window._t(' (دائم)', ' (Pinned)') : '');
     }
     bar.hidden = false;
   }
-  window._clearDevBubbleColor = function() { window._devPendingBubbleColor = null; syncDevChipBar(); };
+  window._clearDevBubbleColor = function() {
+    window._devPendingBubbleColor = null;
+    window._devPinnedBubbleColor = null;
+    try { localStorage.removeItem(K_PINNED_BUBBLE); } catch (_) {}
+    syncDevChipBar();
+  };
 
   function renderDevColorSheet() {
     const list = document.getElementById('devColorSheetList');
     if (!list) return;
     const en = window._isEn();
+    const pinnedTok = window._devPinnedBubbleColor;
+    const pinBadge = (tok) => (pinnedTok && pinnedTok === tok)
+      ? `<div class="dev-pin-pill">📌 ${en ? 'Pinned' : 'دائم'}</div>` : '';
+    const hintHtml = `<div class="dev-sheet-hint">${en
+      ? 'Tap = next message only • Press & hold 5s = pin permanently (hold again to unpin)'
+      : 'ضغطة عادية = للرسالة التالية فقط • ضغط مطوّل 5 ثوانٍ = تثبيت دائم (اضغط مطوّلاً مجدداً للإلغاء)'}</div>`;
     const resetBtn = `<button type="button" class="dev-color-item${!window._devPendingBubbleColor ? ' active' : ''}" data-dev-color="">
       <span class="dev-color-swatch" style="background:linear-gradient(135deg,var(--surface) 45%,var(--red) 48%,var(--red) 52%,var(--surface) 55%);border:1px solid var(--border);"></span>
       <div style="min-width:0;"><div class="dev-color-name">${en ? 'Default (None)' : 'الافتراضي (بدون لون)'}</div><div class="dev-color-hex">RESET</div></div>
     </button>`;
     const animHdr = `<div class="dev-sheet-subhdr">${en ? '✨ Animated Gradients & Gentle Waves' : '✨ تدرجات متحركة وتموّجات'}</div>`;
     const animCards = ANIMATED_PALETTE.map(c => `<button type="button" class="dev-color-item${window._devPendingBubbleColor === c.token ? ' active' : ''}" data-dev-color="${c.token}">
+      <span class="dev-color-hold-progress"></span>
       <span class="dev-color-swatch" style="background:${c.bg};"></span>
-      <div style="min-width:0;"><div class="dev-color-name">${en ? c.en : c.ar}</div><div class="dev-color-hex">FX</div></div>
+      <div style="min-width:0;"><div class="dev-color-name">${en ? c.en : c.ar}</div><div class="dev-color-hex">FX</div>${pinBadge(c.token)}</div>
     </button>`).join('');
     const solidHdr = `<div class="dev-sheet-subhdr">${en ? '🎨 Solid Colors' : '🎨 ألوان ثابتة'}</div>`;
     const solidCards = SOLID_PALETTE.map(c => `<button type="button" class="dev-color-item${window._devPendingBubbleColor === c.token ? ' active' : ''}" data-dev-color="${c.token}">
+      <span class="dev-color-hold-progress"></span>
       <span class="dev-color-swatch" style="background:${c.bg};"></span>
-      <div style="min-width:0;"><div class="dev-color-name">${en ? c.en : c.ar}</div><div class="dev-color-hex">${c.token}</div></div>
+      <div style="min-width:0;"><div class="dev-color-name">${en ? c.en : c.ar}</div><div class="dev-color-hex">${c.token}</div>${pinBadge(c.token)}</div>
     </button>`).join('');
-    list.innerHTML = resetBtn + animHdr + animCards + solidHdr + solidCards;
+    list.innerHTML = hintHtml + resetBtn + animHdr + animCards + solidHdr + solidCards;
   }
+  syncDevChipBar();
 
   function openDevColorSheet() {
     const sheet = document.getElementById('devColorSheet');
@@ -7079,6 +7356,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const normalized = String(input?.value || '').replace(/\s+/g, '');
     if (normalized === DEV_SECRET_NORMALIZED) {
       localStorage.setItem(K_UNLOCKED, '1');
+      if (window.KnitNative && window.KnitNative.setDevUnlockedNative) window.KnitNative.setDevUnlockedNative(true);
       document.getElementById('devCodeModal')?.classList.remove('active');
       syncDevMenuUI();
       document.getElementById('devMenuModal')?.classList.add('active');
@@ -7160,6 +7438,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('devLockBtn')?.addEventListener('click', () => {
     [K_UNLOCKED, K_BUBBLE_CMD, K_COSMETICS, K_VO_REOPEN, K_VO_DOWNLOAD, K_GHOST_READ].forEach(k => localStorage.removeItem(k));
     window._clearDevBubbleColor();
+    if (window.KnitNative && window.KnitNative.setDevUnlockedNative) window.KnitNative.setDevUnlockedNative(false);
     if (window.KnitNative && window.KnitNative.setDevLocalPrefs) window.KnitNative.setDevLocalPrefs(false, false, false);
     if (window.KnitNative && window.KnitNative.setDevCosmetics) window.KnitNative.setDevCosmetics('null');
     document.getElementById('devMenuModal')?.classList.remove('active');
@@ -7180,25 +7459,78 @@ document.addEventListener('DOMContentLoaded', () => {
     const val = msgInput.value || '';
     if (val === './' || /(?:^|\s)\.\/$/.test(val)) openDevColorSheet();
   });
-  document.getElementById('devColorSheetList')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-dev-color]');
-    if (!btn) return;
-    const tok = btn.getAttribute('data-dev-color') || '';
-    window._devPendingBubbleColor = tok || null;
-    syncDevChipBar();
-    if (msgInput) {
-      msgInput.value = (msgInput.value || '').replace(/(?:^|\s)\.\/$/, '').trimStart();
-      if (typeof updateSendBtn === 'function') updateSendBtn();
-      msgInput.focus();
-    }
-    window.closeDevColorSheet();
-  });
+  (function wireDevColorSheet5sPin() {
+    const listEl = document.getElementById('devColorSheetList');
+    if (!listEl) return;
+    let holdTimer = null;
+    let holdBtn = null;
+    let suppressNextClick = false;
+    const cancelHold = () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (holdBtn) { holdBtn.classList.remove('holding'); holdBtn = null; }
+    };
+    listEl.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('[data-dev-color]');
+      if (!btn) return;
+      const tok = btn.getAttribute('data-dev-color') || '';
+      if (!tok) return;
+      cancelHold();
+      holdBtn = btn;
+      btn.classList.add('holding');
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        suppressNextClick = true;
+        btn.classList.remove('holding');
+        holdBtn = null;
+        if (window._devPinnedBubbleColor === tok) {
+          window._devPinnedBubbleColor = null;
+          window._devPendingBubbleColor = null;
+          try { localStorage.removeItem(K_PINNED_BUBBLE); } catch (_) {}
+          if (typeof showToast === 'function') showToast(window._t('تم إلغاء تثبيت التأثير الدائم', 'Permanent effect unpinned'), 'info', 2200);
+        } else {
+          window._devPinnedBubbleColor = tok;
+          window._devPendingBubbleColor = tok;
+          try { localStorage.setItem(K_PINNED_BUBBLE, tok); } catch (_) {}
+          if (typeof showToast === 'function') showToast(window._t('📌 تم تثبيت التأثير بشكل دائم لكل الرسائل القادمة', '📌 Effect pinned permanently for all future messages'), 'success', 2600);
+        }
+        syncDevChipBar();
+        renderDevColorSheet();
+        if (msgInput) {
+          msgInput.value = (msgInput.value || '').replace(/(?:^|\s)\.\/$/, '').trimStart();
+          if (typeof updateSendBtn === 'function') updateSendBtn();
+        }
+      }, 5000);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => listEl.addEventListener(ev, cancelHold));
+    listEl.addEventListener('click', (e) => {
+      if (suppressNextClick) { suppressNextClick = false; e.preventDefault(); e.stopPropagation(); return; }
+      const btn = e.target.closest('[data-dev-color]');
+      if (!btn) return;
+      const tok = btn.getAttribute('data-dev-color') || '';
+      if (!tok) {
+        window._clearDevBubbleColor();
+      } else {
+        window._devPendingBubbleColor = tok;
+        syncDevChipBar();
+      }
+      if (msgInput) {
+        msgInput.value = (msgInput.value || '').replace(/(?:^|\s)\.\/$/, '').trimStart();
+        if (typeof updateSendBtn === 'function') updateSendBtn();
+        msgInput.focus();
+      }
+      window.closeDevColorSheet();
+    });
+  })();
   document.getElementById('devColorSheetClose')?.addEventListener('click', window.closeDevColorSheet);
   document.getElementById('devColorSheet')?.addEventListener('click', (e) => { if (e.target.id === 'devColorSheet') window.closeDevColorSheet(); });
   document.getElementById('devColorChipClear')?.addEventListener('click', window._clearDevBubbleColor);
 
   // Sync local prefs on startup + re-render dynamic views when language switches
-  if (isUnlocked()) persistLocalDevPrefs();
+  if (isUnlocked()) {
+    persistLocalDevPrefs();
+    if (window.KnitNative && window.KnitNative.setDevUnlockedNative) window.KnitNative.setDevUnlockedNative(true);
+  }
+  window._isDevUnlocked = isUnlocked;
   const origLangClicks = document.querySelectorAll('[data-lang-option]');
   origLangClicks.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -7212,6 +7544,333 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if (typeof updateUserUI === 'function') { try { updateUserUI(); } catch (_) {} }
+})();
+
+/* ============================================================
+   V3: FORWARD / STRICT 2-TIER MODERATION / CLOSE-X / BANNERS
+   ============================================================ */
+(function initV3Features() {
+  const _t = (ar, en) => (window._t ? window._t(ar, en) : ar);
+
+  // 1. Ironclad X close & backdrop close for #peerProfileModal, #devMenuModal, #forwardModal, #tinyCustomModal
+  document.addEventListener('click', (e) => {
+    const closeBtn = e.target && e.target.closest ? e.target.closest('[data-close]') : null;
+    if (closeBtn) {
+      const overlay = closeBtn.closest('.modal-overlay');
+      if (overlay) {
+        overlay.classList.remove('active');
+        if (typeof closeModal === 'function') { try { closeModal(overlay.id); } catch (_) {} }
+        e.stopPropagation();
+        return;
+      }
+    }
+    if (e.target && e.target.classList && e.target.classList.contains('modal-overlay')) {
+      e.target.classList.remove('active');
+    }
+  }, true);
+
+  // 2. Role helpers & Copper Shield SVG badge
+  window._isPeerModerator = function(peerId) {
+    if (!peerId || !state.moderation || !Array.isArray(state.moderation.moderators)) return false;
+    return state.moderation.moderators.includes(String(peerId));
+  };
+  window._isCurrentUserModerator = function() {
+    const myId = state.currentUser && state.currentUser.nodeId;
+    return !!(myId && window._isPeerModerator(myId));
+  };
+  window._renderModBadgeHtml = function(peerId) {
+    if (!window._isPeerModerator(peerId)) return '';
+    return '<span class="mod-shield-badge" title="' + escapeHtml(_t('مشرف المجتمع', 'Community Moderator')) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.2v6.1c0 5.1 3.4 9.7 8 10.7 4.6-1 8-5.6 8-10.7V5.2L12 2z" fill="url(#copperShieldGrad)" stroke="#7C2D12" stroke-width="1.2"/>' +
+      '<defs><linearGradient id="copperShieldGrad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#F59E0B"/><stop offset="0.5" stop-color="#B87333"/><stop offset="1" stop-color="#92400E"/></linearGradient></defs>' +
+      '<path d="M9.5 12.2l1.8 1.8 3.6-4" stroke="#FFFBEB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  };
+
+  // 3. Click on group/Community sender header opens #peerProfileModal
+  document.addEventListener('click', (e) => {
+    const hdr = e.target && e.target.closest ? e.target.closest('.msg-sender-header[data-sender-profile]') : null;
+    if (!hdr) return;
+    const pid = hdr.getAttribute('data-sender-profile');
+    if (pid && typeof window.openPeerProfileModal === 'function') {
+      window.openPeerProfileModal(pid);
+    }
+  });
+
+  // 4. Enhance openPeerProfileModal with Copper Shield + strict 2-tier moderation controls
+  const _origOpenPeerProfile = window.openPeerProfileModal;
+  let _v3PeerId = null;
+  if (typeof _origOpenPeerProfile === 'function') {
+    window.openPeerProfileModal = function(peerId) {
+      _v3PeerId = peerId;
+      _origOpenPeerProfile(peerId);
+      const peer = (typeof getContact === 'function') ? getContact(peerId) : null;
+      const myId = state.currentUser && state.currentUser.nodeId;
+      const isSelf = !peerId || peerId === 'me' || (myId && peerId === myId);
+      const isDev = !!(window._isDevUnlocked && window._isDevUnlocked());
+      const isMod = !!(window._isCurrentUserModerator && window._isCurrentUserModerator());
+      const peerIsMod = window._isPeerModerator(peerId);
+      const peerFx = peer && window._getPeerCosmetics ? window._getPeerCosmetics(peer) : null;
+      const peerIsDev = !!(peerFx && peerFx.badge);
+
+      // Append Copper Shield beside peer name if moderator
+      const nameRow = document.getElementById('peerProfileNameRow');
+      if (nameRow && peerIsMod && !nameRow.querySelector('.mod-shield-badge')) {
+        nameRow.insertAdjacentHTML('beforeend', window._renderModBadgeHtml(peerId));
+      }
+
+      // Tier 1 (Developer ONLY): Promote / Revoke Moderator
+      const devBar = document.getElementById('peerProfileDevModBar');
+      const promoteBtn = document.getElementById('peerPromoteModBtn');
+      if (devBar && promoteBtn) {
+        if (isDev && !isSelf) {
+          devBar.hidden = false;
+          promoteBtn.textContent = peerIsMod
+            ? _t('سحب صلاحية الإشراف', 'Revoke Moderator')
+            : _t('🛡️ ترقية إلى مشرف', '🛡️ Promote to Moderator');
+          promoteBtn.dataset.peerId = peerId;
+          promoteBtn.dataset.isMod = peerIsMod ? '1' : '0';
+        } else {
+          devBar.hidden = true;
+        }
+      }
+
+      // Tier 2 (Developer or Moderator): Mute in Community (cannot mute self or Developer)
+      const muteBar = document.getElementById('peerProfileMuteBar');
+      if (muteBar) {
+        muteBar.hidden = !((isDev || isMod) && !isSelf && !peerIsDev);
+      }
+    };
+  }
+
+  document.getElementById('peerPromoteModBtn')?.addEventListener('click', () => {
+    const btn = document.getElementById('peerPromoteModBtn');
+    const pid = btn?.dataset.peerId || _v3PeerId;
+    if (!pid || !window._isDevUnlocked || !window._isDevUnlocked()) return;
+    const isCurrentlyMod = btn.dataset.isMod === '1';
+    if (window.KnitNative) {
+      if (isCurrentlyMod && window.KnitNative.demoteModerator) window.KnitNative.demoteModerator(pid);
+      else if (!isCurrentlyMod && window.KnitNative.promoteModerator) window.KnitNative.promoteModerator(pid);
+    }
+    document.getElementById('peerProfileModal')?.classList.remove('active');
+    if (typeof showToast === 'function') {
+      showToast(isCurrentlyMod ? _t('تم سحب صلاحية الإشراف', 'Moderator role revoked') : _t('تمت الترقية إلى مشرف بنجاح', 'Promoted to Moderator'), 'success', 2200);
+    }
+  });
+
+  document.getElementById('peerProfileMuteBar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mute-hours]');
+    if (!btn || !_v3PeerId) return;
+    const hrs = Number(btn.getAttribute('data-mute-hours')) || 4;
+    if (window.KnitNative && window.KnitNative.muteCommunityMember) {
+      window.KnitNative.muteCommunityMember(_v3PeerId, hrs, '');
+    }
+    document.getElementById('peerProfileModal')?.classList.remove('active');
+    if (typeof showToast === 'function') {
+      showToast(_t(`تم كتم العضو في المجتمع لمدة ${hrs} ساعة`, `Member muted in Community for ${hrs}h`), 'success', 2400);
+    }
+  });
+
+  // 5. Render Developer-ONLY Audit Log whenever #devMenuModal opens
+  function renderDevModLog() {
+    const list = document.getElementById('devModLogList');
+    if (!list) return;
+    const logs = (state.moderation && Array.isArray(state.moderation.auditLog)) ? state.moderation.auditLog : [];
+    if (!logs.length) {
+      list.innerHTML = `<div class="dev-mod-log-row" style="color:var(--text-2);text-align:center;">${escapeHtml(_t('لا توجد إجراءات إشراف مسجلة بعد', 'No moderation actions recorded yet'))}</div>`;
+      return;
+    }
+    list.innerHTML = logs.slice(-25).reverse().map(entry => {
+      const ts = entry.ts ? new Date(entry.ts).toLocaleString() : '';
+      const dur = entry.durationHours ? ` (${entry.durationHours}h)` : '';
+      return `<div class="dev-mod-log-row"><strong>${escapeHtml(entry.action || '')}${escapeHtml(dur)}</strong> • ${escapeHtml(entry.target || '')}<div style="color:var(--text-2);font-size:10.5px;">by ${escapeHtml(entry.actor || '')} · ${escapeHtml(ts)}</div></div>`;
+    }).join('');
+  }
+  const devModalEl = document.getElementById('devMenuModal');
+  if (devModalEl && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => {
+      if (devModalEl.classList.contains('active')) renderDevModLog();
+    }).observe(devModalEl, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  // 6. Pinned Messages Banner + Community Mute Banner
+  let _pinnedIdx = 0;
+  window._renderPinnedAndMuteBanners = function() {
+    const conv = (typeof getActiveConv === 'function') ? getActiveConv() : null;
+    const pinBanner = document.getElementById('pinnedMsgBanner');
+    const muteBanner = document.getElementById('communityMuteBanner');
+    const composerRow = document.getElementById('composerRow');
+    if (!conv) {
+      if (pinBanner) pinBanner.hidden = true;
+      if (muteBanner) muteBanner.hidden = true;
+      return;
+    }
+
+    // Pinned banner
+    if (pinBanner) {
+      const pinIds = (state.moderation && Array.isArray(state.moderation.pinnedMessageIds)) ? state.moderation.pinnedMessageIds : [];
+      const pinnedMsgs = (conv.id === 'nearby' || conv.isGroup || conv.isRoom)
+        ? pinIds.map(id => (conv.messages || []).find(m => m.id === id && !m.deleted && !m.deletedForMe)).filter(Boolean)
+        : [];
+      if (!pinnedMsgs.length) {
+        pinBanner.hidden = true;
+      } else {
+        if (_pinnedIdx >= pinnedMsgs.length) _pinnedIdx = 0;
+        const activePin = pinnedMsgs[_pinnedIdx];
+        const titleEl = document.getElementById('pinnedMsgTitle');
+        const snipEl = document.getElementById('pinnedMsgSnippet');
+        const nextBtn = document.getElementById('pinnedMsgNextBtn');
+        const unpinBtn = document.getElementById('pinnedMsgUnpinBtn');
+        if (titleEl) titleEl.textContent = _t('📌 رسالة مثبتة', '📌 Pinned Message') + (pinnedMsgs.length > 1 ? ` (${_pinnedIdx + 1}/${pinnedMsgs.length})` : '');
+        if (snipEl) snipEl.textContent = activePin.text || (activePin.type === 'image' ? _t('📷 صورة', '📷 Photo') : _t('📎 مرفق', '📎 Attachment'));
+        if (nextBtn) { nextBtn.hidden = pinnedMsgs.length <= 1; nextBtn.textContent = `${_pinnedIdx + 1}/${pinnedMsgs.length}`; }
+        const canUnpin = (window._isDevUnlocked && window._isDevUnlocked()) || (window._isCurrentUserModerator && window._isCurrentUserModerator());
+        if (unpinBtn) { unpinBtn.hidden = !canUnpin; unpinBtn.dataset.msgId = activePin.id; }
+        pinBanner.dataset.msgId = activePin.id;
+        pinBanner.hidden = false;
+      }
+    }
+
+    // Mute banner (Community only, never blocks Developer)
+    if (muteBanner && composerRow) {
+      const myId = state.currentUser && state.currentUser.nodeId;
+      const isDev = !!(window._isDevUnlocked && window._isDevUnlocked());
+      const mutes = (state.moderation && Array.isArray(state.moderation.activeMutes)) ? state.moderation.activeMutes : [];
+      const myMute = (conv.id === 'nearby' && myId && !isDev)
+        ? mutes.find(m => m.targetId === myId && Number(m.expiresAtMs) > Date.now())
+        : null;
+      if (myMute) {
+        const minsLeft = Math.max(1, Math.ceil((Number(myMute.expiresAtMs) - Date.now()) / 60000));
+        const hrs = Math.floor(minsLeft / 60);
+        const remMins = minsLeft % 60;
+        const timeStr = hrs > 0 ? _t(`${hrs} ساعة و${remMins} دقيقة`, `${hrs}h ${remMins}m`) : _t(`${minsLeft} دقيقة`, `${minsLeft}m`);
+        const muteText = document.getElementById('communityMuteText');
+        if (muteText) muteText.textContent = _t(`تم تقييد كتابتك في المجتمع (المتبقي ${timeStr})`, `You are muted in Community (${timeStr} left)`);
+        muteBanner.hidden = false;
+        composerRow.style.opacity = '0.45';
+        composerRow.style.pointerEvents = 'none';
+      } else {
+        muteBanner.hidden = true;
+        composerRow.style.opacity = '';
+        composerRow.style.pointerEvents = '';
+      }
+    }
+  };
+
+  document.getElementById('pinnedMsgBanner')?.addEventListener('click', (e) => {
+    if (e.target.closest('#pinnedMsgNextBtn') || e.target.closest('#pinnedMsgUnpinBtn')) return;
+    const mid = document.getElementById('pinnedMsgBanner')?.dataset.msgId;
+    if (!mid) return;
+    const el = document.querySelector(`.msg[data-msg-id="${mid}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  document.getElementById('pinnedMsgNextBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    _pinnedIdx += 1;
+    window._renderPinnedAndMuteBanners();
+  });
+  document.getElementById('pinnedMsgUnpinBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const mid = e.currentTarget.dataset.msgId;
+    const conv = (typeof getActiveConv === 'function') ? getActiveConv() : null;
+    if (mid && conv && window.KnitNative && window.KnitNative.togglePinCommunityMessage) {
+      window.KnitNative.togglePinCommunityMessage(conv.id, mid, false);
+    }
+  });
+
+  // 7. Forward / Share Multi-Select Modal
+  let _forwardMsgId = null;
+  let _forwardSelected = new Set();
+
+  function renderForwardList() {
+    const listEl = document.getElementById('forwardList');
+    const sendBtn = document.getElementById('forwardSendBtn');
+    const q = (document.getElementById('forwardSearchInput')?.value || '').trim().toLowerCase();
+    if (!listEl) return;
+
+    const targets = [];
+    const seenIds = new Set();
+    // Community
+    targets.push({ id: 'nearby', name: _t('المجتمع (Nearby)', 'Community (Nearby)'), sub: _t('غرفة عامة', 'Public room') });
+    seenIds.add('nearby');
+    // Existing conversations (groups + DMs)
+    (state.conversations || []).forEach(c => {
+      if (!c || !c.id || seenIds.has(c.id)) return;
+      seenIds.add(c.id);
+      const name = c.isGroup ? (c.name || _t('مجموعة', 'Group')) : ((typeof getContact === 'function' && getContact(c.contactId)?.name) || c.name || c.id);
+      targets.push({ id: c.id, name, sub: c.isGroup ? _t('مجموعة', 'Group') : _t('محادثة فردية', 'Direct chat') });
+    });
+    // Remaining contacts
+    (state.contacts || []).forEach(ct => {
+      if (!ct || !ct.id || seenIds.has(ct.id)) return;
+      seenIds.add(ct.id);
+      targets.push({ id: ct.id, name: ct.name || ct.id, sub: _t('جهة اتصال', 'Contact') });
+    });
+
+    const filtered = q ? targets.filter(t => t.name.toLowerCase().includes(q)) : targets;
+    listEl.innerHTML = filtered.map(t => {
+      const sel = _forwardSelected.has(t.id);
+      return `<div class="forward-row${sel ? ' selected' : ''}" data-fwd-id="${escapeHtml(t.id)}">
+        <span class="forward-check">${sel ? '✓' : ''}</span>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.name)}</div>
+          <div style="font-size:11.5px;color:var(--text-2);">${escapeHtml(t.sub)}</div>
+        </div>
+      </div>`;
+    }).join('') || `<div style="text-align:center;color:var(--text-2);padding:16px;font-size:13px;">${escapeHtml(_t('لا توجد نتائج', 'No matches'))}</div>`;
+
+    if (sendBtn) {
+      const n = _forwardSelected.size;
+      sendBtn.disabled = n === 0;
+      sendBtn.textContent = n > 0 ? _t(`إرسال (${n})`, `Send (${n})`) : _t('إرسال', 'Send');
+    }
+  }
+
+  window.openForwardModal = function(msgId) {
+    _forwardMsgId = msgId;
+    _forwardSelected = new Set();
+    const inp = document.getElementById('forwardSearchInput');
+    if (inp) inp.value = '';
+    renderForwardList();
+    document.getElementById('forwardModal')?.classList.add('active');
+  };
+
+  document.getElementById('forwardSearchInput')?.addEventListener('input', renderForwardList);
+  document.getElementById('forwardList')?.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-fwd-id]');
+    if (!row) return;
+    const tid = row.getAttribute('data-fwd-id');
+    if (!tid) return;
+    if (_forwardSelected.has(tid)) _forwardSelected.delete(tid);
+    else _forwardSelected.add(tid);
+    renderForwardList();
+  });
+  document.getElementById('forwardSendBtn')?.addEventListener('click', () => {
+    if (!_forwardMsgId || _forwardSelected.size === 0) return;
+    const ids = Array.from(_forwardSelected);
+    document.getElementById('forwardModal')?.classList.remove('active');
+    if (window.KnitNative && window.KnitNative.forwardMessage) {
+      window.KnitNative.forwardMessage(_forwardMsgId, JSON.stringify(ids));
+    } else if (typeof showToast === 'function') {
+      showToast(_t(`تمت إعادة التوجيه إلى ${ids.length} محادثة`, `Forwarded to ${ids.length} chat(s)`), 'success', 2200);
+    }
+  });
+
+  if (window.KnitBridge) {
+    window.KnitBridge.onForwardResult = function(okCount, failCount, errorMsg) {
+      if (typeof showToast !== 'function') return;
+      if (errorMsg) {
+        showToast(errorMsg, 'error', 2800);
+      } else if (okCount > 0) {
+        showToast(
+          failCount > 0
+            ? _t(`تم الإرسال إلى ${okCount} محادثة (فشل ${failCount})`, `Forwarded to ${okCount} chat(s) (${failCount} failed)`)
+            : _t(`تمت إعادة التوجيه إلى ${okCount} محادثة بنجاح`, `Forwarded to ${okCount} chat(s)`),
+          'success',
+          2400
+        );
+      }
+    };
+  }
 })();
 
 </script>
