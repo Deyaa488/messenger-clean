@@ -1170,7 +1170,7 @@ class KnitBridge(
             }
         val cleanSnippet =
             original.body
-                .replace(Regex("^\\u2063TINY:\\d+\\u2063"), "")
+                .replace(Regex("^\u2063TINY(?::\\d+)?\u2063"), "")
                 .take(100)
         return ReplyRef(
             messageId = original.id,
@@ -2781,7 +2781,7 @@ class KnitBridge(
         if (CommunityModerationCodec.isModControl(body)) {
             val cmd = CommunityModerationCodec.decode(body)
             if (cmd != null) {
-                val senderPeerStatus = dir.peers[senderId]?.status.orEmpty()
+                val senderPeerStatus = dir.peers.firstOrNull { it.nodeId == senderId }?.status.orEmpty()
                 val senderHasDevBadge = DevCosmeticsCodec.decode(senderPeerStatus).cosmetics?.badge == true
                 val senderIsDev = (isSentByMe && devLocalPrefs.getBoolean("unlocked", false)) || senderHasDevBadge
                 moderationEngine.applyCommand(

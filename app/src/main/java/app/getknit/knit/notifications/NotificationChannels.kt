@@ -238,7 +238,7 @@ object NotificationChannels {
 
         // Also ensure dedicated Call notification channels exist immediately at startup so Calls and
         // Messages are always separated in Android System Settings (Settings > Apps > Knit > Notifications).
-        runCatching { app.getknit.knit.ui.call.CallNotif.ensureChannels(context) }
+        runCatching { app.getknit.knit.ui.call.CallNotifications.ensureChannels(context) }
 
         // Drop the pre-reorg flat channels + the pre-bump DEFAULT/LOW channels so they don't linger.
         manager.deleteNotificationChannel(LEGACY_MESSAGES)

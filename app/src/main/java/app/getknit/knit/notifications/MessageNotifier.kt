@@ -439,7 +439,7 @@ class MessageNotifier internal constructor(
         // A 1:1 DM shows the peer's name as the title (from the message Person); a group/room/mention
         // shows the resolved conversation title instead.
         if (isGroupConversation) style.setConversationTitle(displayTitle(r.kind, r.title))
-        val isEnNotif = app.getknit.knit.AppLocaleManager.getLanguage(context) == app.getknit.knit.AppLocaleManager.LANG_EN
+        val isEnNotif = app.getknit.knit.ui.theme.AppLocaleManager.getLanguage(context) == app.getknit.knit.ui.theme.AppLocaleManager.LANG_EN
         r.messages.forEach { m ->
             val safeBody = NotificationTextFormatter.formatForNotification(m.body, isEnNotif)
             if (safeBody.isNotBlank()) {
