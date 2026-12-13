@@ -2071,7 +2071,7 @@ class KnitBridge(
 
                 val fxDec = DevCosmeticsCodec.decode(src.body)
                 val colDec = DevBubbleColorCodec.decode(fxDec.cleanText)
-                val cleanText = Regex("^\u2063TINY(?::\d+)?\u2063").replace(colDec.text, "").trim()
+                val cleanText = Regex("^\u2063TINY(?::\\d+)?\u2063").replace(colDec.text, "").trim()
                 val rawBytes = src.attachmentHash?.let { blobs.bytes(it) }
                 val mime = src.attachmentMime.orEmpty()
 
