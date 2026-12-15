@@ -4548,6 +4548,7 @@ class InboundPipeline(
         if (!isAccepted(target.conversationId, me)) return
         val key = reactionNotificationKey(reaction.messageId, reactor)
         val emoji = reaction.emoji
+        if (emoji == "\u2063READ\u2063") return
         if (emoji == null) {
             notifier.retractReaction(target.conversationId, key)
             return

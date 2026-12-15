@@ -336,6 +336,11 @@ class KnitBridge(
     private val conversationMessageJobs = ConcurrentHashMap<String, Job>()
     private val knownMessageStates = ConcurrentHashMap<String, MessageDeliverySnapshot>()
 
+    private fun canonicalReactionsKey(entries: List<UiReaction>): String =
+        entries
+            .sortedWith(compareBy<UiReaction>({ it.userId }, { it.emoji }))
+            .joinToString(",") { "${it.userId}:${it.emoji}" }
+
     data class StagedAttachment(
         val uri: Uri? = null,
         val name: String,
@@ -566,7 +571,7 @@ class KnitBridge(
                         failed = m.failed,
                         blobAvailable = m.blobAvailable,
                         hasBlobData = m.data != null,
-                        reactionsKey = m.reactionEntries.joinToString(",") { "${it.userId}:${it.emoji}" },
+                        reactionsKey = canonicalReactionsKey(m.reactionEntries),
                     )
             }
 
@@ -780,7 +785,7 @@ class KnitBridge(
                                 failed = m.failed,
                                 blobAvailable = m.blobAvailable,
                                 hasBlobData = m.data != null,
-                                reactionsKey = m.reactionEntries.joinToString(",") { "${it.userId}:${it.emoji}" },
+                                reactionsKey = canonicalReactionsKey(m.reactionEntries),
                             )
                     }
 
@@ -1013,8 +1018,11 @@ class KnitBridge(
                     val incomingToAck = targetMsg ?: msgs.filter { it.senderId != myNodeId }.maxByOrNull { it.arrivedAt ?: it.sentAt }
                     if (incomingToAck != null && ackedReadMessageIds.add("$conversationId:${incomingToAck.id}")) {
                         val existingReactions = reactionRepository.observeReactionsIn(conversationId).first()
-                        val alreadyAcked = existingReactions.any { it.messageId == incomingToAck.id && it.reactorNodeId == myNodeId && it.emoji == "\u2063READ\u2063" }
-                        if (!alreadyAcked) {
+                        // Never overwrite an existing user reaction (or duplicate a READ marker) on reopen/process recreation
+                        val hasAnyOwnReaction = existingReactions.any {
+                            it.messageId == incomingToAck.id && it.reactorNodeId == myNodeId && !it.emoji.isNullOrBlank()
+                        }
+                        if (!hasAnyOwnReaction) {
                             meshController.sendReaction(
                                 messageId = incomingToAck.id,
                                 emoji = "\u2063READ\u2063",
@@ -2603,19 +2611,33 @@ class KnitBridge(
                     val recipientId = if (kind == ConversationKind.DM) msg.conversationId else null
 
                     val myNodeId = identity.nodeId()
-                    val currentEmoji = reactionRepository.currentEmoji(msg.id, myNodeId)
-                    val alreadyHas = currentEmoji == emoji
-                    val targetEmoji = if (alreadyHas) "" else emoji
-                    val added = !alreadyHas
+                    // MeshManager.sendReaction performs atomic toggle (same emoji -> null retraction; different -> replace).
+                    // Passing "" previously caused isValidReactionEmoji("") to reject every retraction!
                     meshController.sendReaction(
                         messageId = msg.id,
-                        emoji = targetEmoji,
+                        emoji = emoji,
                         recipientId = recipientId,
                         group = groupInfo,
                     )
+                    val authoritativeRows =
+                        reactionRepository
+                            .observeReactionsFor(msg.id)
+                            .first()
+                            .filter { !it.emoji.isNullOrBlank() && it.emoji != "\u2063READ\u2063" }
+                    val rEntries =
+                        authoritativeRows.map { r ->
+                            val isMine = r.reactorNodeId == myNodeId
+                            UiReaction(emoji = r.emoji!!, userId = if (isMine) "me" else r.reactorNodeId, isMine = isMine)
+                        }
+                    val addedNow = rEntries.any { it.isMine && it.emoji == emoji }
+                    val newKey = canonicalReactionsKey(rEntries)
+                    knownMessageStates[msg.id]?.let { snap ->
+                        knownMessageStates[msg.id] = snap.copy(reactionsKey = newKey)
+                    }
+                    val entriesJson = sanitizeJsonForJs(json.encodeToString(rEntries))
                     evaluateJs(
                         "if (window.KnitBridge) window.KnitBridge.onReactionConfirmed(" +
-                            "'${escapeJs(msg.conversationId)}', '${escapeJs(msg.id)}', '${escapeJs(emoji)}', $added, 'me');",
+                            "'${escapeJs(msg.conversationId)}', '${escapeJs(msg.id)}', '${escapeJs(emoji)}', $addedNow, 'me', $entriesJson);",
                     )
                 } catch (e: Exception) {
                     evaluateJs(
@@ -3060,18 +3082,20 @@ class KnitBridge(
                             val isMine = r.reactorNodeId == myNodeId
                             UiReaction(emoji = r.emoji!!, userId = if (isMine) "me" else r.reactorNodeId, isMine = isMine)
                         }
-                        val rKey = rEntries.joinToString(",") { "${it.userId}:${it.emoji}" }
+                        val rKey = canonicalReactionsKey(rEntries)
+                        val prev = knownMessageStates[m.id]
                         val uiMsg = m.toUiMessageOrNull(myNodeId, dir, blobs, rList, reactionEntries = rEntries, isReadByPeer = (m.senderId == myNodeId && (idx <= maxReadIdx || m.sentAt <= maxReadSentAt)), effectiveTs = effectiveTsById[m.id]) ?: continue
                         val hasBlobDataNow = (uiMsg.data != null)
-                        val prev = knownMessageStates[m.id]
-                        if (prev == null ||
+                        val messageFieldsChanged = (
+                            prev == null ||
                             prev.pending != uiMsg.pending ||
                             prev.delivered != uiMsg.delivered || prev.read != uiMsg.read ||
                             prev.failed != uiMsg.failed ||
                             prev.blobAvailable != uiMsg.blobAvailable ||
-                            prev.hasBlobData != hasBlobDataNow ||
-                            prev.reactionsKey != rKey
-                        ) {
+                            prev.hasBlobData != hasBlobDataNow
+                        )
+                        val reactionsChanged = (prev != null && prev.reactionsKey != rKey)
+                        if (messageFieldsChanged || reactionsChanged) {
                             knownMessageStates[m.id] =
                                 MessageDeliverySnapshot(
                                     pending = uiMsg.pending,
@@ -3081,14 +3105,24 @@ class KnitBridge(
                                     hasBlobData = hasBlobDataNow,
                                     reactionsKey = rKey,
                                 )
-                            debugLog(
-                                "[DB->KT] onMessageReceived conv=$convId msgId=${m.id} " +
-                                    "pending=${uiMsg.pending} delivered=${uiMsg.delivered} blob=${uiMsg.blobAvailable}",
-                            )
-                        if (!isFirstEmission) {
-                            val msgJson = sanitizeJsonForJs(json.encodeToString(uiMsg))
-                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onMessageReceived('${escapeJs(convId)}', $msgJson);")
-                        }}
+                            if (!isFirstEmission) {
+                                if (!messageFieldsChanged && reactionsChanged) {
+                                    debugLog("[DB->KT] onMessageReactionsUpdated conv=$convId msgId=${m.id} count=${rEntries.size}")
+                                    val entriesJson = sanitizeJsonForJs(json.encodeToString(rEntries))
+                                    evaluateJs(
+                                        "if (window.KnitBridge && window.KnitBridge.onMessageReactionsUpdated) " +
+                                            "window.KnitBridge.onMessageReactionsUpdated('${escapeJs(convId)}', '${escapeJs(m.id)}', $entriesJson);",
+                                    )
+                                } else {
+                                    debugLog(
+                                        "[DB->KT] onMessageReceived conv=$convId msgId=${m.id} " +
+                                            "pending=${uiMsg.pending} delivered=${uiMsg.delivered} blob=${uiMsg.blobAvailable}",
+                                    )
+                                    val msgJson = sanitizeJsonForJs(json.encodeToString(uiMsg))
+                                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onMessageReceived('${escapeJs(convId)}', $msgJson);")
+                                }
+                            }
+                        }
                         
                     }
                 isFirstEmission = false

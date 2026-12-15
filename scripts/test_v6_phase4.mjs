@@ -71,8 +71,8 @@ test('3. Liquid Glass DataStore preference, native Settings toggle, and live Web
 });
 
 test('4. Liquid Glass CSS supports floating composer with messages scrolling behind, light/dark modes, and clean OFF toggle', () => {
-  assert.ok(indexHtml.includes('body.liquid-glass .composer {') && indexHtml.includes('position: absolute !important;'), 'floating composer must be absolutely positioned when liquid-glass is enabled');
-  assert.ok(indexHtml.includes('body.liquid-glass .messages {') && indexHtml.includes('var(--lg-composer-h'), 'messages must reserve dynamic bottom padding for floating composer');
+  assert.ok(indexHtml.includes('body.liquid-glass.chat-view-active #chatActive:not([hidden]) .composer {') && indexHtml.includes('position: absolute !important;'), 'floating composer must be absolutely positioned when liquid-glass is enabled');
+  assert.ok(indexHtml.includes('body.liquid-glass.chat-view-active #chatActive:not([hidden]) .messages {') && indexHtml.includes('var(--lg-composer-h'), 'messages must reserve dynamic bottom padding for floating composer');
   assert.ok(indexHtml.includes('[data-theme="dark"] body.liquid-glass {'), 'Liquid Glass must define dark theme glass tokens');
   assert.ok(indexHtml.includes('backdrop-filter: var(--lg-blur);'), 'Liquid Glass must apply backdrop blur/saturation');
   assert.ok(indexHtml.includes('inset 0 1px 0.5px var(--lg-specular-top)'), 'Liquid Glass must include specular rim highlight');

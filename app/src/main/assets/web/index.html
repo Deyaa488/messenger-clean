@@ -265,7 +265,7 @@ body {
 /* ============================================================
    CHAT AREA
    ============================================================ */
-.chat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: var(--chat-bg); overflow: hidden; position: relative; }
+.chat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: var(--chat-bg); overflow: hidden; position: relative; isolation: isolate; }
 
 .chat-empty {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -278,7 +278,8 @@ body {
 .chat-empty h2 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
 .chat-empty p { font-size: 14px; max-width: 320px; line-height: 1.6; }
 
-.chat-active { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.chat-active { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; isolation: isolate; }
+.chat-active[hidden] { display: none !important; }
 
 .chat-header {
   flex: 0 0 auto; padding: 10px 16px;
@@ -2338,14 +2339,14 @@ body {
       --lg-shadow: 0 14px 36px rgba(0, 0, 0, 0.54), 0 2px 10px rgba(0, 0, 0, 0.32);
       --lg-blur: blur(24px) saturate(190%) brightness(1.08);
     }
-    body.liquid-glass .chat-active {
+    body.liquid-glass.chat-view-active #chatActive:not([hidden]) {
       position: relative;
     }
-    /* Messages extend cleanly behind the floating glass composer, with dynamic safe bottom padding */
-    body.liquid-glass .messages {
+    /* Messages extend cleanly behind the floating glass composer, with dynamic safe bottom padding (active chat only) */
+    body.liquid-glass.chat-view-active #chatActive:not([hidden]) .messages {
       padding-bottom: calc(var(--lg-composer-h, 78px) + 18px + env(safe-area-inset-bottom, 0px)) !important;
     }
-    body.liquid-glass .composer {
+    body.liquid-glass.chat-view-active #chatActive:not([hidden]) .composer {
       position: absolute !important;
       left: 0;
       right: 0;
@@ -2445,7 +2446,7 @@ body {
       background: rgba(255, 255, 255, 0.06);
       border-color: rgba(255, 255, 255, 0.10);
     }
-    body.liquid-glass .scroll-bottom-btn {
+    body.liquid-glass.chat-view-active #chatActive:not([hidden]) .scroll-bottom-btn {
       bottom: calc(var(--lg-composer-h, 78px) + 16px) !important;
       background: var(--lg-surface-strong) !important;
       backdrop-filter: var(--lg-blur);
@@ -4140,22 +4141,60 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     showToast(reason || 'فشل إرسال الرسالة عبر شبكة الراديو', 'error', 3500);
   },
 
-  onReactionConfirmed: function(convId, msgId, emoji, added, reactorId) {
-    if (window._releaseReactionLock) window._releaseReactionLock(msgId);
+  onReactionConfirmed: function(convId, msgId, emoji, added, reactorId, authoritativeEntriesJson) {
+    if (window._releaseReactionLock) window._releaseReactionLock(msgId, emoji);
     const conv = getConversation(convId);
     if (!conv) return;
     const msg = conv.messages.find(m => m.id === msgId);
     if (!msg) return;
-    const owner = reactorId || 'me';
-    const currentEntries = normalizeReactionEntries(msg);
-    const alreadyMine = currentEntries.some(e => e.userId === owner && e.emoji === emoji);
-    const shouldAdd = (typeof added === 'boolean') ? added : !alreadyMine;
-    msg.reactionEntries = applyUserReactionUpdate(currentEntries, emoji, owner, shouldAdd);
-    msg.reactions = msg.reactionEntries.map(e => e.emoji);
+    let appliedAuthoritative = false;
+    if (authoritativeEntriesJson !== undefined && authoritativeEntriesJson !== null) {
+      try {
+        const parsed = typeof authoritativeEntriesJson === 'string'
+          ? JSON.parse(authoritativeEntriesJson)
+          : authoritativeEntriesJson;
+        if (Array.isArray(parsed)) {
+          msg.reactionEntries = parsed
+            .filter(e => e && e.emoji)
+            .map(e => ({ emoji: String(e.emoji), userId: String(e.userId || 'peer'), isMine: !!e.isMine || e.userId === 'me' }));
+          msg.reactions = msg.reactionEntries.map(e => e.emoji);
+          appliedAuthoritative = true;
+        }
+      } catch (_) {}
+    }
+    if (!appliedAuthoritative) {
+      const owner = reactorId || 'me';
+      const currentEntries = normalizeReactionEntries(msg);
+      const alreadyMine = currentEntries.some(e => e.userId === owner && e.emoji === emoji);
+      const shouldAdd = (typeof added === 'boolean') ? added : !alreadyMine;
+      msg.reactionEntries = applyUserReactionUpdate(currentEntries, emoji, owner, shouldAdd);
+      msg.reactions = msg.reactionEntries.map(e => e.emoji);
+    }
     if (state.activeConversationId === conv.id) {
       if (typeof updateMessageReactionsInDom === 'function') {
         updateMessageReactionsInDom(msg.id, msg);
       }
+    }
+  },
+
+  onMessageReactionsUpdated: function(convId, msgId, entriesJson) {
+    try {
+      const conv = getConversation(convId);
+      if (!conv) return;
+      const msg = conv.messages.find(m => m.id === msgId);
+      if (!msg) return;
+      const parsed = typeof entriesJson === 'string' ? JSON.parse(entriesJson) : entriesJson;
+      if (!Array.isArray(parsed)) return;
+      // Strictly in-place reaction update: never modifies scrollTop, pendingOpenTarget, unread count, or triggers renderAll()
+      msg.reactionEntries = parsed
+        .filter(e => e && e.emoji)
+        .map(e => ({ emoji: String(e.emoji), userId: String(e.userId || 'peer'), isMine: !!e.isMine || e.userId === 'me' }));
+      msg.reactions = msg.reactionEntries.map(e => e.emoji);
+      if (state.activeConversationId === conv.id && typeof updateMessageReactionsInDom === 'function') {
+        updateMessageReactionsInDom(msg.id, msg);
+      }
+    } catch (e) {
+      console.error('KnitBridge.onMessageReactionsUpdated error', e);
     }
   },
 
@@ -4513,15 +4552,16 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         };
         state.conversations.push(conv);
       }
-      // Reconcile and replace any local 'sending' temporary placeholder for our sends
-      if (msg.senderId === 'me') {
+      let existingIdx = conv.messages.findIndex(m => m.id === msg.id);
+      const isBrandNew = existingIdx < 0;
+      // Only reconcile/replace a local 'sending' temporary placeholder for brand-new messages (never on updates/reactions)
+      if (isBrandNew && msg.senderId === 'me') {
         const pendingIdx = conv.messages.findIndex(m => m.sending || (m.status === 'sending'));
         if (pendingIdx >= 0) {
           conv.messages.splice(pendingIdx, 1);
+          existingIdx = conv.messages.findIndex(m => m.id === msg.id);
         }
       }
-
-      const existingIdx = conv.messages.findIndex(m => m.id === msg.id); const isBrandNew = existingIdx < 0;
       const chatVisibleNow = isChatActuallyVisible(conv.id);
       if (existingIdx >= 0) {
         const prevMsg = conv.messages[existingIdx];
@@ -5162,9 +5202,15 @@ function renderChat() {
   }
   const empty = $('#chatEmpty');
   const active = $('#chatActive');
-  if (!conv) { empty.hidden = false; active.hidden = true; return; }
+  if (!conv) {
+    empty.hidden = false;
+    active.hidden = true;
+    if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer();
+    return;
+  }
   empty.hidden = true;
   active.hidden = false;
+  if (typeof syncLiquidGlassComposerLifecycle === 'function') syncLiquidGlassComposerLifecycle();
   const contact = getContact(conv.contactId);
   const isComm = (conv.id === 'nearby' || conv.isRoom);
   const displayTitle = isComm ? (window._t ? window._t('\u0627\u0644\u0645\u062C\u062A\u0645\u0639', 'Community') : '\u0627\u0644\u0645\u062C\u062A\u0645\u0639') : (conv.title || contact.name);
@@ -5334,10 +5380,12 @@ function updateMessageReactionsInDom(msgId, msg) {
   if (!container || !msgId) return false;
   const row = container.querySelector(`.msg[data-msg-id="${CSS.escape ? CSS.escape(String(msgId)) : String(msgId)}"]`);
   if (!row) return false;
+  const prevScrollTop = container.scrollTop;
   const existing = row.querySelector('.msg-reactions');
   const html = buildReactionsHtml(msg);
   if (!html) {
     if (existing) existing.remove();
+    container.scrollTop = prevScrollTop;
     return true;
   }
   const tpl = document.createElement('div');
@@ -5352,6 +5400,7 @@ function updateMessageReactionsInDom(msgId, msg) {
     else row.appendChild(nextEl);
   }
   if (typeof renderTwemoji === 'function') renderTwemoji(nextEl);
+  container.scrollTop = prevScrollTop;
   return true;
 }
 
@@ -6018,24 +6067,35 @@ function showMessageInfo(msgId) {
 
 /* --- Reactions --- */
 const _reactionInFlight = new Map();
-window._releaseReactionLock = function(msgId) {
-  const rec = _reactionInFlight.get(String(msgId));
+const _reactionLastHandledAt = new Map();
+const REACTION_DEDUP_COOLDOWN_MS = 180;
+window._releaseReactionLock = function(msgId, emoji) {
+  const key = String(msgId);
+  const rec = _reactionInFlight.get(key);
   if (rec && rec.timer) clearTimeout(rec.timer);
-  _reactionInFlight.delete(String(msgId));
+  _reactionInFlight.delete(key);
+  if (emoji) _reactionLastHandledAt.set(key + ':' + String(emoji), Date.now());
 };
 function toggleReaction(msgId, emoji) {
+  const cleanEmoji = String(emoji || '').trim();
   const conv = getActiveConv();
-  if (!conv || !emoji) return;
+  if (!conv || !msgId || !cleanEmoji) return;
   const msg = conv.messages.find(m => m.id === msgId);
   if (!msg || msg.deleted) return;
   const key = String(msgId);
+  const dedupKey = key + ':' + cleanEmoji;
+  const now = Date.now();
+  const lastAt = _reactionLastHandledAt.get(dedupKey) || 0;
+  if (now - lastAt < REACTION_DEDUP_COOLDOWN_MS) return;
   if (window.KnitNative) {
     if (_reactionInFlight.has(key)) return;
+    _reactionLastHandledAt.set(dedupKey, now);
     const timer = setTimeout(() => _reactionInFlight.delete(key), 1500);
-    _reactionInFlight.set(key, { emoji, timer });
+    _reactionInFlight.set(key, { emoji: cleanEmoji, timer });
     // Send to Knit Native engine and update on confirmation (in-place, zero scroll jump)
-    window.KnitNative.toggleReaction(msgId, emoji);
+    window.KnitNative.toggleReaction(msgId, cleanEmoji);
   } else {
+    _reactionLastHandledAt.set(dedupKey, now);
     const entries = normalizeReactionEntries(msg);
     const alreadyMine = entries.some(e => e.userId === 'me' && e.emoji === emoji);
     msg.reactionEntries = applyUserReactionUpdate(entries, emoji, 'me', !alreadyMine);
@@ -7261,7 +7321,7 @@ function cleanupTransientUI(opts) {
       $$('.msg.magnifying').forEach(el => el.classList.remove('magnifying'));
     }
     window.cleanupTransientUI = cleanupTransientUI;
-    function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); if (state.activeConversationId && window.KnitNative && window.KnitNative.setActiveConversationVisible) window.KnitNative.setActiveConversationVisible(state.activeConversationId); }
+    function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (state.activeConversationId && activeEl) { activeEl.hidden = false; if (emptyEl) emptyEl.hidden = true; } if (typeof syncLiquidGlassComposerLifecycle === 'function') syncLiquidGlassComposerLifecycle(); if (state.activeConversationId && window.KnitNative && window.KnitNative.setActiveConversationVisible) window.KnitNative.setActiveConversationVisible(state.activeConversationId); }
     document.addEventListener('visibilitychange', () => {
       if (!window.KnitNative || !window.KnitNative.setActiveConversationVisible) return;
       if (document.hidden) {
@@ -7270,7 +7330,7 @@ function cleanupTransientUI(opts) {
         window.KnitNative.setActiveConversationVisible(state.activeConversationId);
       }
     });
-function closeChatOnMobile() { const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
+function closeChatOnMobile() { const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (activeEl) activeEl.hidden = true; if (emptyEl) emptyEl.hidden = false; const msgsEl = $('#messages'); if (msgsEl) msgsEl.dataset.renderedConvId = ''; if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer(); $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
    VIEWPORT
@@ -8633,11 +8693,82 @@ function bindEvents() {
     }
   });
 
+  let _lgComposerResizeObserver = null;
+
+  function isConversationComposerActive() {
+    if (!state.activeConversationId) return false;
+    const activeEl = document.getElementById('chatActive');
+    if (!activeEl || activeEl.hidden) return false;
+    const isMobile = document.body.classList.contains('native-app') || window.innerWidth <= 768;
+    if (isMobile) {
+      const sb = document.getElementById('sidebar');
+      if (!uiState.hasUserOpenedChat || (sb && !sb.classList.contains('hidden'))) return false;
+    }
+    return true;
+  }
+
+  function syncLiquidGlassComposerMetrics() {
+    if (!document.body.classList.contains('liquid-glass') || !isConversationComposerActive()) return;
+    const composer = document.getElementById('composer');
+    if (!composer) return;
+    const rect = composer.getBoundingClientRect();
+    const h = Math.max(64, Math.round((rect && rect.height) || 78));
+    document.documentElement.style.setProperty('--lg-composer-h', h + 'px');
+  }
+
+  function deactivateLiquidGlassComposer() {
+    if (_lgComposerResizeObserver) {
+      try { _lgComposerResizeObserver.disconnect(); } catch (_) {}
+      _lgComposerResizeObserver = null;
+    }
+    document.body.classList.remove('chat-view-active');
+    document.documentElement.style.removeProperty('--lg-composer-h');
+  }
+
+  function activateLiquidGlassComposer() {
+    if (!isConversationComposerActive()) {
+      deactivateLiquidGlassComposer();
+      return;
+    }
+    document.body.classList.add('chat-view-active');
+    if (!document.body.classList.contains('liquid-glass')) {
+      if (_lgComposerResizeObserver) {
+        try { _lgComposerResizeObserver.disconnect(); } catch (_) {}
+        _lgComposerResizeObserver = null;
+      }
+      document.documentElement.style.removeProperty('--lg-composer-h');
+      return;
+    }
+    const composerEl = document.getElementById('composer');
+    if (composerEl && typeof ResizeObserver !== 'undefined' && !_lgComposerResizeObserver) {
+      _lgComposerResizeObserver = new ResizeObserver(() => {
+        if (document.body.classList.contains('liquid-glass') && isConversationComposerActive()) {
+          syncLiquidGlassComposerMetrics();
+        }
+      });
+      _lgComposerResizeObserver.observe(composerEl);
+    }
+    syncLiquidGlassComposerMetrics();
+  }
+
+  function syncLiquidGlassComposerLifecycle() {
+    if (isConversationComposerActive()) {
+      activateLiquidGlassComposer();
+    } else {
+      deactivateLiquidGlassComposer();
+    }
+  }
+
+  window.activateLiquidGlassComposer = activateLiquidGlassComposer;
+  window.deactivateLiquidGlassComposer = deactivateLiquidGlassComposer;
+  window.syncLiquidGlassComposerLifecycle = syncLiquidGlassComposerLifecycle;
+
   window.applyLiquidGlassAppearance = function(enabled) {
     const on = !!enabled;
     const msgs = document.getElementById('messages');
+    const chatOpenNow = isConversationComposerActive();
     const wasNearBottom =
-      !!msgs && (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) <= 120;
+      chatOpenNow && !!msgs && (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) <= 120;
     document.body.classList.toggle('liquid-glass', on);
     const lgToggle = document.getElementById('liquidGlassToggle');
     if (lgToggle) {
@@ -8645,33 +8776,27 @@ function bindEvents() {
       lgToggle.setAttribute('aria-checked', on ? 'true' : 'false');
     }
     try { localStorage.setItem('knit_liquid_glass', on ? '1' : '0'); } catch (_) {}
-    if (on) {
-      syncLiquidGlassComposerMetrics();
+    if (on && chatOpenNow) {
+      activateLiquidGlassComposer();
       if (wasNearBottom && msgs) {
         requestAnimationFrame(() => {
-          msgs.scrollTop = msgs.scrollHeight;
+          if (isConversationComposerActive()) msgs.scrollTop = msgs.scrollHeight;
         });
       }
+    } else if (!on) {
+      if (_lgComposerResizeObserver) {
+        try { _lgComposerResizeObserver.disconnect(); } catch (_) {}
+        _lgComposerResizeObserver = null;
+      }
+      document.documentElement.style.removeProperty('--lg-composer-h');
+      if (chatOpenNow) document.body.classList.add('chat-view-active');
+      else document.body.classList.remove('chat-view-active');
+    } else {
+      deactivateLiquidGlassComposer();
     }
   };
 
-  function syncLiquidGlassComposerMetrics() {
-    const composer = document.getElementById('composer');
-    if (!composer) return;
-    const h = Math.max(64, Math.round(composer.getBoundingClientRect().height || 78));
-    document.documentElement.style.setProperty('--lg-composer-h', h + 'px');
-  }
-
   try {
-    const composerEl = document.getElementById('composer');
-    if (composerEl && typeof ResizeObserver !== 'undefined') {
-      const lgRo = new ResizeObserver(() => {
-        if (document.body.classList.contains('liquid-glass')) {
-          syncLiquidGlassComposerMetrics();
-        }
-      });
-      lgRo.observe(composerEl);
-    }
     if (window.KnitNative && typeof window.KnitNative.getLiquidGlassEnabled === 'function') {
       window.applyLiquidGlassAppearance(!!window.KnitNative.getLiquidGlassEnabled());
     } else if (localStorage.getItem('knit_liquid_glass') === '1') {
@@ -9690,9 +9815,10 @@ function showMsgContextMenu(msgId, x, y) {
 
   // Reactions row (only for non-deleted)
   if (!isDeleted) {
+    const _myReacts = normalizeReactionEntries(msg);
     html += `<div class="reaction-row">`;
     REACTION_EMOJIS.forEach(emoji => {
-      const active = Array.isArray(msg.reactions) && msg.reactions.includes(emoji);
+      const active = _myReacts.some(e => (e.isMine || e.userId === 'me') && e.emoji === emoji);
       html += `<button class="reaction-btn ${active ? 'active' : ''}" type="button" data-reaction="${escapeHtml(emoji)}" data-msg-id="${msgId}">${escapeHtml(emoji)}</button>`;
     });
     html += `</div><div class="context-divider"></div>`;

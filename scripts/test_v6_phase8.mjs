@@ -71,9 +71,9 @@ test('P2: Security & Details (EncryptionSection) renders PeerNameText with peer.
 // =========================================================================
 // PRIORITY 3: Reactions Reliability (Idempotent, Read-Only Load, Zero Scroll Jump)
 // =========================================================================
-test('P3.1: KnitBridge.toggleReaction uses atomic reactionRepository.currentEmoji under per-message mutex', () => {
-  assert.match(knitBridgeKt, /val currentEmoji = reactionRepository\.currentEmoji\(msg\.id, myNodeId\)/);
-  assert.match(knitBridgeKt, /val alreadyHas = currentEmoji == emoji/);
+test('P3.1: KnitBridge.toggleReaction delegates atomic toggle to MeshManager under per-message mutex & reconciles from Room', () => {
+  assert.match(knitBridgeKt, /reactionMutexes\.computeIfAbsent\(msgId\)/);
+  assert.match(knitBridgeKt, /reactionRepository[\s\S]*?\.observeReactionsFor\(msg\.id\)/);
 });
 
 test('P3.2: index.html patches reactions in-place (updateMessageReactionsInDom) with in-flight lock and zero scroll jump', () => {

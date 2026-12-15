@@ -68,6 +68,27 @@ class ReactionRepository(
             current?.emoji != reaction.emoji
         }
 
+    /**
+     * Atomically toggles a local user's reaction on [messageId] inside a single Room write
+     * transaction, advancing `updatedAt` monotonically past any existing row's timestamp so rapid
+     * add→remove or add→replace taps within the same millisecond (or minor clock skew) never get
+     * silently dropped by LWW `<=` comparison.
+     */
+    suspend fun toggleLocal(
+        messageId: String,
+        reactorNodeId: String,
+        emoji: String,
+        now: Long,
+    ): ReactionEntity =
+        db.withWriteTransaction {
+            val current = dao.find(messageId, reactorNodeId)
+            val nextEmoji = if (current?.emoji == emoji) null else emoji
+            val nextUpdatedAt = maxOf(now, (current?.updatedAt ?: 0L) + 1L)
+            val entity = ReactionEntity(messageId, reactorNodeId, nextEmoji, nextUpdatedAt)
+            dao.upsert(entity)
+            entity
+        }
+
     /** The reactor's current emoji on a message (null if none/retracted) — used for toggle decisions. */
     suspend fun currentEmoji(
         messageId: String,

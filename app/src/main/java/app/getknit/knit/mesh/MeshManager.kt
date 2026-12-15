@@ -3168,9 +3168,9 @@ class MeshManager(
             return
         }
         val me = identity.nodeId()
-        val next = if (reactions.currentEmoji(messageId, me) == emoji) null else emoji
-        val now = clock()
-        reactions.apply(ReactionEntity(messageId, me, next, now))
+        val applied = reactions.toggleLocal(messageId, me, emoji, clock())
+        val next = applied.emoji
+        val now = applied.updatedAt
         if (sealReaction(messageId, next, me, now, recipientId, group)) return
         if (recipientId != null || group != null) metrics.onReactionSealedFallback()
         originateSigned(
@@ -5537,9 +5537,10 @@ class MeshManager(
         }
         val room = commons?.find(conversationId) ?: return false
         val me = identity.nodeId()
-        val next = if (reactions.currentEmoji(messageId, me) == emoji) null else emoji
+        val applied = reactions.toggleLocal(messageId, me, emoji, clock())
+        val next = applied.emoji
         val id = FrameId.new()
-        val now = clock()
+        val now = applied.updatedAt
         val env =
             RelayEnvelope(
                 type = FrameType.COMMONS,
@@ -5552,7 +5553,6 @@ class MeshManager(
                     ),
             )
         val wire = sign(env)
-        reactions.apply(ReactionEntity(messageId, me, next, now))
         commons.postReaction(conversationId, messageId, id, now, wire.sig, wire.signed)
         scopeSync?.onCustodyChanged()
         return true
