@@ -63,16 +63,9 @@ jobs:
             --no-daemon --stacktrace --console=plain \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
-      - name: Build Debug APK (arm64-v8a)
+      - name: Verify Produced Staging APK
         run: |
-          bash ./gradlew :app:assembleDebug \
-            -Pknit.debugAbis=arm64-v8a \
-            --no-daemon --stacktrace --console=plain \
-            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
-
-      - name: Verify Produced APKs
-        run: |
-          ls -lh app/build/outputs/apk/staging/*.apk app/build/outputs/apk/debug/*.apk 
+          ls -lh app/build/outputs/apk/staging/*.apk
           APK_PATH=$(ls app/build/outputs/apk/staging/app-staging.apk 2>/dev/null || ls app/build/outputs/apk/staging/*.apk | head -n 1) && unzip -l "$APK_PATH" assets/web/fonts/AppleColorEmoji.ttf && unzip -p "$APK_PATH" assets/web/index.html > /tmp/apk-index.html
           node -e 'const fs=require("fs");for(const p of ["app/src/main/assets/web/index.html","/tmp/apk-index.html"]){const h=fs.readFileSync(p,"utf8");for(const t of ["style","script","body"]){const o=(h.match(new RegExp("<"+t+"(?:\\s|>)","gi"))||[]).length,c=(h.match(new RegExp("</"+t+">","gi"))||[]).length;console.log(p,t,"open="+o,"close="+c);if(o!==c||o===0)throw new Error(p+" unbalanced "+t);}const m=[...h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];m.forEach((x,i)=>{if(x[1].trim()){new (require("vm")).Script(x[1]);console.log(p,"script#"+i,"OK","len="+x[1].length);}});}'
 
@@ -81,11 +74,4 @@ jobs:
         with:
           name: knit-messenger-staging-apk
           path: app/build/outputs/apk/staging/*.apk
-          if-no-files-found: error
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: knit-messenger-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
