@@ -429,7 +429,8 @@ body {
   max-width: 280px; border-radius: 14px; overflow: hidden;
   cursor: pointer; margin-bottom: 4px; background: var(--surface-2);
 }
-.msg-image img { width: 100%; max-height: 320px; object-fit: contain; display: block; transition: transform 0.3s var(--ease); }
+.msg-image { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
+.msg-image img { width: 100%; max-height: 320px; object-fit: contain; display: block; transition: transform 0.3s var(--ease); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; touch-action: pan-y; }
 .msg-image:hover img { transform: scale(1.03); }
 .msg-bubble.image-bubble, .msg-bubble:has(> .msg-image) { padding: 3px !important; border-radius: 16px !important; }
    .msg-bubble.image-bubble .msg-image, .msg-bubble:has(> .msg-image) .msg-image { margin-bottom: 0 !important; border-radius: 13px !important; }
@@ -605,8 +606,8 @@ img.emoji {
   box-shadow: 0 4px 12px rgba(10,132,255,0.4);
 }
 .swipe-reply-hint svg { width: 16px; height: 16px; }
-.msg.sent .swipe-reply-hint { left: -42px; }
-.msg.received .swipe-reply-hint { right: -42px; }
+.msg.sent .swipe-reply-hint { inset-inline-end: -42px; }
+.msg.received .swipe-reply-hint { inset-inline-start: -42px; }
 .msg.will-reply .swipe-reply-hint { opacity: 1; transform: translateY(-50%) scale(1); }
 
 .typing-bubble {
@@ -1374,6 +1375,11 @@ body.native-app .sidebar {
 }
 body.native-app .sidebar.hidden, .sidebar.hidden { transform: translateX(100%); }
 body.native-app .chat { width: 100%; }
+body.swipe-back-active .sidebar { z-index: 8 !important; transition: none !important; pointer-events: none; }
+body.swipe-back-active .chat { position: relative; z-index: 12; will-change: transform; box-shadow: 0 0 28px rgba(0,0,0,0.28); }
+body.swipe-back-animating .sidebar, body.swipe-back-animating .chat { transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+.swipe-back-dim { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,0.22); pointer-events: none; opacity: 0; transition: opacity 0.24s ease; }
+body.swipe-back-active .swipe-back-dim { transition: none; }
 body.native-app .back-btn { display: flex; }
 
 @media (max-width: 768px) {
@@ -2996,6 +3002,13 @@ body {
         </div>
         <div class="toggle" id="enterToggle"></div>
       </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-i18n-ar="السحب التفاعلي للرجوع" data-i18n-en="Interactive Swipe Back">السحب التفاعلي للرجوع</div>
+          <div class="setting-desc" data-i18n-ar="اسحب من حافة الشاشة للرجوع للخلف بسلاسة" data-i18n-en="Swipe from the screen edge to go back smoothly">اسحب من حافة الشاشة للرجوع للخلف بسلاسة</div>
+        </div>
+        <div class="toggle" id="swipeBackToggle"></div>
+      </div>
 
       <div class="setting-row">
         <div>
@@ -3481,6 +3494,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       if (typeof data.meshEnabled === 'boolean') state.meshEnabled = data.meshEnabled;
       if (data.settings) state.settings = { ...state.settings, ...data.settings };
       if (data.moderation) { state.moderation = data.moderation; }
+      const _prevActiveConvId = state.activeConversationId;
       if (data.forceOpenConversationId) {
         state.activeConversationId = data.forceOpenConversationId;
         uiState.hasUserOpenedChat = true;
@@ -3498,7 +3512,9 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       try { renderNearbyPeersBar(); } catch (e) { console.warn('renderNearbyPeersBar error', e); }
       try { renderAll(); } catch (e) { console.error('renderAll error in onInitialData', e); }
       if (data.forceOpenConversationId) {
-        openChatOnMobile();
+        const _iv = $('#imageViewer');
+        const _preserveNormalViewer = !!(_iv && _iv.classList.contains('active') && !window._activeViewOnceId && _prevActiveConvId && String(_prevActiveConvId) === String(data.forceOpenConversationId));
+        openChatOnMobile({ preserveImageViewer: _preserveNormalViewer });
       }
       try { applyTinyOpacity(); syncTinyCustomizeUI(); updateTinyModeUI(); } catch (_) {}
     } catch (e) {
@@ -4112,7 +4128,7 @@ function getDefaultState() {
     meshEnabled: true,
     convPrefs: {},
     settings: {
-      theme: 'light', sound: true, sendOnEnter: true,
+      theme: 'light', sound: true, sendOnEnter: true, swipeBack: true,
       wallpaper: 'default', customWallpaper: null, tinySize: 'xsmall', tinyScale: 80, tinyOpacity: 100,
       meshEnabled: 'true', typingIndicators: 'true', contentFiltering: 'true', openToChat: 'false'
     },
@@ -4475,7 +4491,7 @@ function messageHtml(m, conv, searchQ) {
           </button>`;
       }
     } else if (m.data) {
-      bodyContent += `<div class="msg-image" data-view-image="${m.data}" data-msg-id="${m.id}"><img src="${m.data}" alt="" loading="lazy"/></div>`;
+      bodyContent += `<div class="msg-image" data-view-image="${m.data}" data-msg-id="${m.id}"><img src="${m.data}" alt="" loading="lazy" draggable="false"/></div>`;
     } else {
       bodyContent += `
         <div class="msg-file" data-save-attachment="${m.id}" style="cursor:pointer;" title="اضغط لتنزيل الصورة عبر الشبكة">
@@ -5460,17 +5476,21 @@ function addContact(name, status, behavior) {
   save();
   return contact;
 }
-function cleanupTransientUI() {
+function cleanupTransientUI(opts) {
+      const preserveImageViewer = !!(opts && opts.preserveImageViewer && !window._activeViewOnceId);
       clearTimeout(uiState.longPressTimer);
       uiState.longPressTimer = null;
       if (window.resetMessageGestures) window.resetMessageGestures();
       hideContextMenu();
       const ep = $('#emojiPicker'); if (ep) ep.classList.remove('active');
-      const iv = $('#imageViewer'); if (iv && iv.classList.contains('active')) { if (window.closeImageViewer) window.closeImageViewer(); else iv.classList.remove('active'); }
+      const iv = $('#imageViewer');
+      if (!preserveImageViewer && iv && iv.classList.contains('active')) {
+        if (window.closeImageViewer) window.closeImageViewer(); else iv.classList.remove('active');
+      }
       $$('.msg.magnifying').forEach(el => el.classList.remove('magnifying'));
     }
     window.cleanupTransientUI = cleanupTransientUI;
-    function openChatOnMobile() { cleanupTransientUI(); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); }
+    function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); }
 function closeChatOnMobile() { cleanupTransientUI(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
@@ -5505,6 +5525,217 @@ function initViewportListeners() {
    UNIFIED MESSAGE GESTURES
    Handles: swipe-to-reply + press-to-magnify (tiny) + tap-to-menu
    ============================================================ */
+function isLayoutRtl() {
+  const d = document.documentElement.getAttribute('dir');
+  if (d === 'rtl') return true;
+  if (d === 'ltr') return false;
+  return getComputedStyle(document.documentElement).direction === 'rtl';
+}
+
+function computeSwipeReply({ isSent, isRtl, dx, maxDrag = 90, activateAt = 55 }) {
+  const dirSign = (!!isSent === !!isRtl) ? 1 : -1;
+  const directed = dx * dirSign;
+  const limited = Math.max(0, Math.min(directed, maxDrag));
+  const visualDx = limited * dirSign;
+  return { dirSign, directed, limited, visualDx, willReply: limited > activateAt };
+}
+
+function computeSwipeBackState({ startX, dx, width, isRtl, velocity = 0, edgeZone = 36, commitRatio = 0.32, commitVelocity = 0.45 }) {
+  const safeWidth = Math.max(1, width || 360);
+  const validEdge = isRtl ? (startX >= safeWidth - edgeZone) : (startX <= edgeZone);
+  const rawProgress = isRtl ? (-dx / safeWidth) : (dx / safeWidth);
+  const progress = Math.max(0, Math.min(1, rawProgress));
+  const chatTranslateX = isRtl ? (-progress * safeWidth) : (progress * safeWidth);
+  const sidebarParallaxPct = (isRtl ? 24 : -24) * (1 - progress);
+  const shouldCommit = validEdge && (progress >= commitRatio || (velocity >= commitVelocity && progress >= 0.08));
+  return { validEdge, progress, chatTranslateX, sidebarParallaxPct, shouldCommit };
+}
+
+function initInteractiveSwipeBack() {
+  const EDGE_ZONE = 36;
+  const MOVE_START = 10;
+  let sbGesture = null;
+  let dimEl = null;
+
+  function ensureDim() {
+    if (!dimEl) {
+      dimEl = document.createElement('div');
+      dimEl.className = 'swipe-back-dim';
+      document.body.appendChild(dimEl);
+    }
+    return dimEl;
+  }
+
+  function isMobileLayout() {
+    return document.body.classList.contains('native-app') || window.innerWidth <= 768;
+  }
+
+  function getActiveSwipeTarget() {
+    // Yield to fullscreen image viewer, call overlay, or active voice recording
+    if ($('#imageViewer')?.classList.contains('active')) return null;
+    if ($('#callOverlay')?.classList.contains('active')) return null;
+    if (typeof isRecordingVoice !== 'undefined' && isRecordingVoice) return null;
+
+    // Topmost active modal overlay (e.g., #settingsModal, #profileModal, #peerProfileModal)
+    const activeModals = Array.from($$('.modal-overlay.active'));
+    if (activeModals.length > 0) {
+      const overlay = activeModals[activeModals.length - 1];
+      const modal = overlay.querySelector('.modal');
+      if (modal) return { kind: 'modal', overlay, modal };
+    }
+
+    // Active mobile chat view (#sidebar is hidden)
+    const sidebar = $('#sidebar');
+    const chat = $('.chat');
+    if (isMobileLayout() && sidebar && chat && sidebar.classList.contains('hidden')) {
+      return { kind: 'chat', sidebar, chat };
+    }
+    return null;
+  }
+
+  function cleanupStyles(target) {
+    document.body.classList.remove('swipe-back-active', 'swipe-back-animating');
+    if (dimEl) { dimEl.style.opacity = '0'; }
+    if (!target) return;
+    if (target.kind === 'chat') {
+      target.chat.style.transform = '';
+      target.sidebar.style.transform = '';
+    } else if (target.kind === 'modal') {
+      target.modal.style.transform = '';
+      target.modal.style.transition = '';
+      target.overlay.style.background = '';
+    }
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    if (state.settings.swipeBack === false) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!e.isPrimary) return;
+
+    const target = getActiveSwipeTarget();
+    if (!target) return;
+
+    const isRtl = isLayoutRtl();
+    const width = window.innerWidth || 360;
+    const probe = computeSwipeBackState({ startX: e.clientX, dx: 0, width, isRtl, edgeZone: EDGE_ZONE });
+    if (!probe.validEdge) return;
+
+    sbGesture = {
+      target,
+      isRtl,
+      width,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      velocity: 0,
+      dx: 0,
+      dy: 0,
+      active: false,
+      cancelled: false,
+      pointerId: e.pointerId,
+    };
+  }, { passive: true });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!sbGesture || e.pointerId !== sbGesture.pointerId || sbGesture.cancelled) return;
+    const g = sbGesture;
+    const now = performance.now();
+    const dt = Math.max(1, now - g.lastTime);
+    const stepDx = e.clientX - g.lastX;
+    const dirSign = g.isRtl ? -1 : 1;
+    g.velocity = (stepDx * dirSign) / dt;
+    g.lastX = e.clientX;
+    g.lastTime = now;
+    g.dx = e.clientX - g.startX;
+    g.dy = e.clientY - g.startY;
+
+    if (!g.active) {
+      const dist = Math.hypot(g.dx, g.dy);
+      if (dist < MOVE_START) return;
+      if (Math.abs(g.dy) > Math.abs(g.dx) * 1.15 || (g.dx * dirSign) <= 0) {
+        g.cancelled = true;
+        return;
+      }
+      g.active = true;
+      window.resetMessageGestures?.();
+      if (g.target.kind === 'chat') {
+        document.body.classList.add('swipe-back-active');
+        g.target.sidebar.classList.remove('hidden');
+        ensureDim();
+      } else if (g.target.kind === 'modal') {
+        g.target.modal.style.transition = 'none';
+      }
+    }
+
+    const st = computeSwipeBackState({
+      startX: g.startX, dx: g.dx, width: g.width, isRtl: g.isRtl, velocity: g.velocity, edgeZone: EDGE_ZONE
+    });
+    if (g.target.kind === 'chat') {
+      g.target.chat.style.transform = `translateX(${st.chatTranslateX}px)`;
+      g.target.sidebar.style.transform = `translateX(${st.sidebarParallaxPct}%)`;
+      if (dimEl) dimEl.style.opacity = String(Math.max(0, 0.22 * (1 - st.progress)));
+    } else if (g.target.kind === 'modal') {
+      g.target.modal.style.transform = `translateX(${st.chatTranslateX}px)`;
+    }
+  }, { passive: true });
+
+  function finishSwipeBack(commitAllowed) {
+    if (!sbGesture) return;
+    const g = sbGesture;
+    sbGesture = null;
+    if (!g.active) return;
+
+    const st = computeSwipeBackState({
+      startX: g.startX, dx: g.dx, width: g.width, isRtl: g.isRtl, velocity: g.velocity, edgeZone: EDGE_ZONE
+    });
+    const shouldCommit = commitAllowed && st.shouldCommit;
+
+    if (g.target.kind === 'chat') {
+      document.body.classList.add('swipe-back-animating');
+      if (shouldCommit) {
+        const exitX = g.isRtl ? -g.width : g.width;
+        g.target.chat.style.transform = `translateX(${exitX}px)`;
+        g.target.sidebar.style.transform = 'translateX(0%)';
+        if (dimEl) dimEl.style.opacity = '0';
+        setTimeout(() => {
+          cleanupStyles(g.target);
+          closeChatOnMobile();
+        }, 240);
+      } else {
+        const backParallax = g.isRtl ? 24 : -24;
+        g.target.chat.style.transform = 'translateX(0px)';
+        g.target.sidebar.style.transform = `translateX(${backParallax}%)`;
+        if (dimEl) dimEl.style.opacity = '0';
+        setTimeout(() => {
+          g.target.sidebar.classList.add('hidden');
+          cleanupStyles(g.target);
+        }, 240);
+      }
+    } else if (g.target.kind === 'modal') {
+      g.target.modal.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      if (shouldCommit) {
+        const exitX = g.isRtl ? -g.width : g.width;
+        g.target.modal.style.transform = `translateX(${exitX}px)`;
+        setTimeout(() => {
+          g.target.overlay.classList.remove('active');
+          cleanupStyles(g.target);
+        }, 240);
+      } else {
+        g.target.modal.style.transform = 'translateX(0px)';
+        setTimeout(() => cleanupStyles(g.target), 240);
+      }
+    }
+  }
+
+  document.addEventListener('pointerup', (e) => {
+    if (sbGesture && e.pointerId === sbGesture.pointerId) finishSwipeBack(true);
+  }, { passive: true });
+  document.addEventListener('pointercancel', (e) => {
+    if (sbGesture && e.pointerId === sbGesture.pointerId) finishSwipeBack(false);
+  }, { passive: true });
+}
+
 function initMessageGestures() {
   const container = $('#messages');
   if (!container) return;
@@ -5556,6 +5787,13 @@ function initMessageGestures() {
     // Skip interactive elements (they handle their own clicks)
     if (e.target.closest('button, a, [data-jump-to], [data-play-voice], .view-once-bubble, .reaction-chip')) return;
 
+    const isRtl = isLayoutRtl();
+    if (state.settings.swipeBack !== false && (document.body.classList.contains('native-app') || window.innerWidth <= 768)) {
+      const vw = window.innerWidth || 360;
+      const inBackEdge = isRtl ? (e.clientX >= vw - 36) : (e.clientX <= 36);
+      if (inBackEdge) return;
+    }
+
     const isTiny = msgEl.classList.contains('tiny');
 
     gesture = {
@@ -5563,6 +5801,7 @@ function initMessageGestures() {
       bubble: msgEl.querySelector('.msg-bubble'),
       msgId: msgEl.dataset.msgId,
       isSent: msgEl.classList.contains('sent'),
+      isRtl,
       isTiny,
       startX: e.clientX, startY: e.clientY,
       dx: 0, dy: 0,
@@ -5594,6 +5833,10 @@ function initMessageGestures() {
         g.mode = 'cancel';
         g.decided = true;
         gesture = null;
+        suppressNextClick = true;
+        window._lastContextMenuTs = Date.now();
+        setTimeout(() => { suppressNextClick = false; }, 450);
+        if (navigator.vibrate) navigator.vibrate(8);
         showMsgContextMenu(g.msgId, startX, startY);
       }, CONTEXT_MENU_HOLD_MS);
     }
@@ -5611,12 +5854,10 @@ function initMessageGestures() {
     }
 
     if (g.mode === 'swipe') {
-      const directed = g.isSent ? g.dx : -g.dx;
-      const limited = Math.max(0, Math.min(directed, 90));
-      const visualDx = g.isSent ? limited : -limited;
-      if (g.bubble) g.bubble.style.transform = `translateX(${visualDx}px)`;
-      g.swipeDx = limited;
-      if (limited > SWIPE_ACTIVATE) g.msgEl.classList.add('will-reply');
+      const sr = computeSwipeReply({ isSent: g.isSent, isRtl: g.isRtl, dx: g.dx, maxDrag: 90, activateAt: SWIPE_ACTIVATE });
+      if (g.bubble) g.bubble.style.transform = `translateX(${sr.visualDx}px)`;
+      g.swipeDx = sr.limited;
+      if (sr.willReply) g.msgEl.classList.add('will-reply');
       else g.msgEl.classList.remove('will-reply');
       return;
     }
@@ -5635,8 +5876,8 @@ function initMessageGestures() {
       return;
     }
 
-    const directed = g.isSent ? g.dx : -g.dx;
-    if (directed < MOVE_THRESHOLD) {
+    const sr = computeSwipeReply({ isSent: g.isSent, isRtl: g.isRtl, dx: g.dx, maxDrag: 90, activateAt: SWIPE_ACTIVATE });
+    if (sr.directed < MOVE_THRESHOLD) {
       g.mode = 'cancel';
       g.decided = true;
       return;
@@ -5655,11 +5896,9 @@ function initMessageGestures() {
     g.msgEl.appendChild(hint);
     g.hint = hint;
 
-    const limited = Math.max(0, Math.min(directed, 90));
-    const visualDx = g.isSent ? limited : -limited;
-    if (g.bubble) g.bubble.style.transform = `translateX(${visualDx}px)`;
-    g.swipeDx = limited;
-    if (limited > SWIPE_ACTIVATE) g.msgEl.classList.add('will-reply');
+    if (g.bubble) g.bubble.style.transform = `translateX(${sr.visualDx}px)`;
+    g.swipeDx = sr.limited;
+    if (sr.willReply) g.msgEl.classList.add('will-reply');
   });
 
   const finishGesture = (commit) => {
@@ -5807,7 +6046,7 @@ function initMessageGestures() {
     // Image view (normal)
     const img = e.target.closest('[data-view-image]');
     if (img) {
-      if (Date.now() - (window._lastSwipeTs || 0) < 350) return; window._viewerMsgId = img.dataset.msgId; if (window._resetImageViewer) window._resetImageViewer(); $('#imageViewerImg').src = img.dataset.viewImage;
+      if (Date.now() - (window._lastSwipeTs || 0) < 350) return; if (Date.now() - (window._lastContextMenuTs || 0) < 450) return; window._viewerMsgId = img.dataset.msgId; if (window._resetImageViewer) window._resetImageViewer(); $('#imageViewerImg').src = img.dataset.viewImage;
       $('#imageViewer').classList.add('active'); window.resetMessageGestures?.();
       return;
     }
@@ -5842,9 +6081,11 @@ function initMessageGestures() {
     const bubble = e.target.closest('.msg-bubble');
     const msgEl = e.target.closest('.msg');
     if (!msgEl || !bubble) return;
-    if (e.target.closest('.msg-image')) return;
     if (msgEl.classList.contains('msg-deleted')) return;
     e.preventDefault();
+    suppressNextClick = true;
+    window._lastContextMenuTs = Date.now();
+    setTimeout(() => { suppressNextClick = false; }, 450);
     showMsgContextMenu(msgEl.dataset.msgId, e.clientX, e.clientY);
   });
 
@@ -6092,14 +6333,17 @@ function init() {
   renderAll();
   renderEmojiPicker();
   renderWallpaperGrid();
+  if (typeof state.settings.swipeBack !== 'boolean') state.settings.swipeBack = true;
   $('#soundToggle').classList.toggle('on', state.settings.sound);
   $('#enterToggle').classList.toggle('on', state.settings.sendOnEnter);
+  $('#swipeBackToggle')?.classList.toggle('on', state.settings.swipeBack);
   applyTinyOpacity();
   syncTinyCustomizeUI();
   bindEvents();
   window.addEventListener('resize', debounce(() => { layoutTinyTexts(); updateTinyMirror(); }, 150));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutTinyTexts());
   initMessageGestures();
+  initInteractiveSwipeBack();
   initViewportListeners();
   updateTinyModeUI();
   if (window.innerWidth <= 768 && uiState.hasUserOpenedChat && state.activeConversationId) openChatOnMobile(); else if (window.innerWidth <= 768) closeChatOnMobile();
@@ -6810,6 +7054,11 @@ function bindEvents() {
   $('#enterToggle').addEventListener('click', () => {
     state.settings.sendOnEnter = !state.settings.sendOnEnter;
     $('#enterToggle').classList.toggle('on', state.settings.sendOnEnter);
+    save();
+  });
+  $('#swipeBackToggle')?.addEventListener('click', () => {
+    state.settings.swipeBack = state.settings.swipeBack === false ? true : false;
+    $('#swipeBackToggle').classList.toggle('on', state.settings.swipeBack);
     save();
   });
 
