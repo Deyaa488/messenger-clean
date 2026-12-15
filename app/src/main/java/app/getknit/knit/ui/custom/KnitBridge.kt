@@ -107,7 +107,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -245,6 +244,7 @@ class KnitBridge(
     private val avatarB64Cache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private suspend fun cachedAvatarB64(hash: String?): String? {
+        if (avatarB64Cache.size > 200) avatarB64Cache.clear()
         if (hash.isNullOrBlank()) return null
         avatarB64Cache[hash]?.let { return it }
         val bytes = withContext(Dispatchers.IO) { blobs.bytes(hash) } ?: return null
@@ -326,11 +326,11 @@ class KnitBridge(
     private val knownMessageStates = ConcurrentHashMap<String, MessageDeliverySnapshot>()
 
     data class StagedAttachment(
-        val uri: Uri,
+        val uri: Uri? = null,
         val name: String,
         val size: Long,
         val mime: String,
-        val tempFile: File? = null,
+        val inMemoryBytes: ByteArray? = null,
     )
 
     private val stagedAttachments = ConcurrentHashMap<String, StagedAttachment>()
@@ -1427,7 +1427,10 @@ class KnitBridge(
         scope.launch(Dispatchers.IO) {
             try {
                 val staged = stagedAttachments[token] ?: return@launch
-                val bmp = decodeOrientedBounded(context, staged.uri, 1600) ?: return@launch
+                val bmp =
+                    staged.inMemoryBytes?.let { decodeOrientedBounded(it, 1600) }
+                        ?: staged.uri?.let { decodeOrientedBounded(context, it, 1600) }
+                        ?: return@launch
                 val out = ByteArrayOutputStream()
                 bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
                 bmp.recycle()
@@ -1462,8 +1465,9 @@ class KnitBridge(
     }
 
     /**
-     * Stages raw JPEG bytes from the in-app CameraX capture into a private app-cache file
-     * (never written to the public gallery) and hands it to the existing Media Editor.
+     * Stages raw JPEG bytes from the in-app CameraX capture strictly in memory (never written to
+     * plaintext disk or the public gallery, matching PhotoCaptureContent's privacy invariant) and
+     * hands them to the existing Media Editor.
      */
     fun handleCapturedPhotoBytes(jpegBytes: ByteArray) {
         if (jpegBytes.isEmpty()) {
@@ -1471,25 +1475,20 @@ class KnitBridge(
             return
         }
         scope.launch(Dispatchers.IO) {
-            var tempFile: File? = null
             try {
-                val fileName = "cam_capture_${UUID.randomUUID()}.jpg"
-                tempFile = File(context.cacheDir, fileName)
-                tempFile.writeBytes(jpegBytes)
-                val uri = Uri.fromFile(tempFile)
                 val token = "staged_" + UUID.randomUUID().toString()
                 val displayName = "photo_${System.currentTimeMillis()}.jpg"
                 stagedAttachments[token] =
                     StagedAttachment(
-                        uri = uri,
+                        uri = null,
                         name = displayName,
                         size = jpegBytes.size.toLong(),
                         mime = "image/jpeg",
-                        tempFile = tempFile,
+                        inMemoryBytes = jpegBytes,
                     )
                 var thumbBase64 = ""
                 runCatching {
-                    val bmp = decodeOrientedBounded(context, uri, 240)
+                    val bmp = decodeOrientedBounded(jpegBytes, 240)
                     if (bmp != null) {
                         val out = ByteArrayOutputStream()
                         bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
@@ -1513,8 +1512,7 @@ class KnitBridge(
                         "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
                 )
             } catch (e: Exception) {
-                tempFile?.let { runCatching { it.delete() } }
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر معالجة الصورة الملتقطة: ${escapeJs(e.message ?: "")}') ;")
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر معالجة الصورة الملتقطة: ${escapeJs(e.message ?: "")}');")
             }
         }
     }
@@ -1523,7 +1521,7 @@ class KnitBridge(
     fun releaseStagedTokens(tokensJson: String) {
         val tokens = runCatching { json.decodeFromString<List<String>>(tokensJson) }.getOrDefault(emptyList())
         for (t in tokens) {
-            stagedAttachments.remove(t)?.tempFile?.let { runCatching { it.delete() } }
+            stagedAttachments.remove(t)
         }
     }
 
@@ -1581,26 +1579,20 @@ class KnitBridge(
                     return@launch
                 }
 
-                val replyRef =
-                    if (replyTo.isNotBlank()) {
-                        messageRepository.find(replyTo)?.let { original ->
-                            ReplyRef(
-                                messageId = original.id,
-                                authorId = original.senderId,
-                                author = original.replyToAuthor.orEmpty(),
-                                snippet = original.body.take(100),
-                                hasAttachment = original.attachmentHash != null,
-                            )
-                        }
-                    } else {
-                        null
-                    }
+                val replyRef = resolveReplyRef(replyTo)
 
                 val ingestResult =
                     when {
-                        staged.mime.startsWith("image/") -> attachmentStore.ingest(staged.uri, screen = false)
-                        staged.mime.startsWith("video/") -> attachmentStore.ingestVideo(staged.uri, screen = false)
-                        else -> attachmentStore.ingestFile(staged.uri, screen = false)
+                        staged.inMemoryBytes != null ->
+                            attachmentStore.ingest(staged.inMemoryBytes, sourceMime = staged.mime, screen = false)
+                        staged.uri != null && staged.mime.startsWith("image/") ->
+                            attachmentStore.ingest(staged.uri, screen = false)
+                        staged.uri != null && staged.mime.startsWith("video/") ->
+                            attachmentStore.ingestVideo(staged.uri, screen = false)
+                        staged.uri != null ->
+                            attachmentStore.ingestFile(staged.uri, screen = false)
+                        else ->
+                            AttachmentStore.IngestResult.Failed(AttachmentStore.IngestResult.Reason.Unreadable)
                     }
 
                 if (ingestResult is AttachmentStore.IngestResult.Success) {
@@ -1629,8 +1621,6 @@ class KnitBridge(
                 }
             } catch (e: Exception) {
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('خطأ أثناء إرسال المرفق: ${escapeJs(e.message ?: "")}');")
-            } finally {
-                staged.tempFile?.let { runCatching { it.delete() } }
             }
         }
     }
@@ -3181,7 +3171,8 @@ class KnitBridge(
         conversationMessageJobs.values.forEach { it.cancel() }
         conversationMessageJobs.clear()
         knownMessageStates.clear()
-        stagedAttachments.values.forEach { it.tempFile?.let { f -> runCatching { f.delete() } } }
+        reactionMutexes.clear()
+        avatarB64Cache.clear()
         stagedAttachments.clear()
         scope.cancel()
     }

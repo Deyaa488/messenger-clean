@@ -46,14 +46,14 @@ test('2. Native in-app CameraX flow routes captured bytes to Media Editor and cl
   assert.ok(customScreen.includes('bridge.onOpenCamera = { showInAppCamera = true }'), 'onOpenCamera callback must be wired');
   assert.ok(customScreen.includes('BackHandler(enabled = showInAppCamera)'), 'BackHandler must dismiss in-app camera');
   assert.ok(customScreen.includes('bridge.handleCapturedPhotoBytes(jpegBytes)'), 'captured bytes must pass to KnitBridge');
-  assert.ok(knitBridge.includes('import java.io.File'), 'KnitBridge must import java.io.File');
   assert.ok(knitBridge.includes('fun openInAppCamera()'), 'KnitBridge must expose openInAppCamera');
   assert.ok(knitBridge.includes('fun handleCapturedPhotoBytes(jpegBytes: ByteArray)'), 'KnitBridge must stage captured bytes');
-  assert.ok(knitBridge.includes('File(context.cacheDir, fileName)'), 'camera capture must stage in private cacheDir, not gallery');
+  assert.ok(knitBridge.includes('inMemoryBytes = jpegBytes'), 'camera capture must stage strictly in memory (zero plaintext disk writes)');
+  assert.ok(knitBridge.includes('decodeOrientedBounded(jpegBytes, 240)'), 'camera thumbnail must decode in-memory with EXIF orientation');
+  assert.ok(knitBridge.includes('attachmentStore.ingest(staged.inMemoryBytes, sourceMime = staged.mime, screen = false)'), 'captured bytes must ingest with explicit MIME');
   assert.ok(knitBridge.includes('onImagesSelectedForEditor'), 'captured photo must enter existing Media Editor flow');
-  assert.ok(knitBridge.includes('stagedAttachments.remove(t)?.tempFile?.let'), 'releaseStagedTokens must delete tempFile');
-  assert.ok(knitBridge.includes('staged.tempFile?.let { runCatching { it.delete() } }'), 'sendStagedAttachment must delete tempFile in finally');
-  assert.ok(knitBridge.includes('stagedAttachments.values.forEach { it.tempFile?.let'), 'destroy() must delete any remaining tempFiles');
+  assert.ok(knitBridge.includes('stagedAttachments.remove(t)'), 'releaseStagedTokens must release staged memory');
+  assert.ok(knitBridge.includes('stagedAttachments.clear()'), 'destroy() must clear staged attachments');
 });
 
 test('3. Liquid Glass DataStore preference, native Settings toggle, and live WebView bridge sync', () => {

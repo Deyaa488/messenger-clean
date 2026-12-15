@@ -8064,9 +8064,17 @@ function bindEvents() {
 
   window.applyLiquidGlassAppearance = function(enabled) {
     const on = !!enabled;
+    const msgs = document.getElementById('messages');
+    const wasNearBottom =
+      !!msgs && (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) <= 120;
     document.body.classList.toggle('liquid-glass', on);
     if (on) {
       syncLiquidGlassComposerMetrics();
+      if (wasNearBottom && msgs) {
+        requestAnimationFrame(() => {
+          msgs.scrollTop = msgs.scrollHeight;
+        });
+      }
     }
   };
 

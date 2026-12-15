@@ -19,6 +19,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -311,7 +312,7 @@ fun CustomMessengerScreen(
 
     var showInAppCamera by remember { mutableStateOf(false) }
 
-    LaunchedEffect(bridge, onNavigateRoute) {
+    DisposableEffect(bridge, onNavigateRoute) {
         bridge.onOpenCamera = { showInAppCamera = true }
         bridge.onOpenPicker = { category ->
             pendingPickerCategory = category
@@ -343,6 +344,12 @@ fun CustomMessengerScreen(
         bridge.onRequestAudioPermission = {
             logUi("Requesting RECORD_AUDIO runtime permission from CustomMessengerScreen")
             audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+        onDispose {
+            bridge.onOpenCamera = null
+            bridge.onOpenPicker = null
+            bridge.onNavigateRoute = null
+            bridge.onRequestAudioPermission = null
         }
     }
 
@@ -382,6 +389,13 @@ fun CustomMessengerScreen(
                 if (activeModal) {
                     if (typeof closeAllModals === 'function') closeAllModals();
                     else activeModal.classList.remove('active');
+                    return true;
+                }
+                var toolsSheet = document.getElementById('composerToolsSheet');
+                if (toolsSheet && !toolsSheet.hidden) {
+                    toolsSheet.hidden = true;
+                    var moreBtn = document.getElementById('composerMoreBtn');
+                    if (moreBtn) { moreBtn.classList.remove('open'); moreBtn.setAttribute('aria-expanded', 'false'); }
                     return true;
                 }
                 var ep = document.querySelector('#emojiPicker.active'); if (ep) { ep.classList.remove('active'); return true; } if (typeof closeChatOnMobile === 'function' && document.getElementById('sidebar') && document.getElementById('sidebar').classList.contains('hidden')) {
@@ -487,7 +501,13 @@ fun CustomMessengerScreen(
     LaunchedEffect(bridge, liquidGlass) {
         bridge.pushLiquidGlassState(liquidGlass)
     }
-    val isDark = themeMode == ThemeMode.Dark
+    val systemDark = isSystemInDarkTheme()
+    val isDark =
+        when (themeMode) {
+            ThemeMode.Dark -> true
+            ThemeMode.Light -> false
+            ThemeMode.System -> systemDark
+        }
     LaunchedEffect(isDark) {
         (context as? android.app.Activity)?.window?.let { win ->
             val barColor = if (isDark) android.graphics.Color.parseColor("#0F172A") else android.graphics.Color.WHITE
