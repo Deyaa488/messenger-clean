@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.app.RemoteInput
 import app.getknit.knit.data.BlobRepository
+import app.getknit.knit.data.CommunityModerationEngine
 import app.getknit.knit.data.GroupRepository
 import app.getknit.knit.data.MessageRepository
 import app.getknit.knit.data.group.toGroupInfo
@@ -61,7 +62,7 @@ class NotificationActionReceiver :
             runCatching {
                 when (action) {
                     MessageNotifier.ACTION_REPLY -> {
-                        handleReply(intent)
+                        handleReply(context, intent)
                     }
 
                     MessageNotifier.ACTION_MARK_READ -> {
@@ -81,7 +82,10 @@ class NotificationActionReceiver :
         }
     }
 
-    private suspend fun handleReply(intent: Intent) {
+    private suspend fun handleReply(
+        context: Context,
+        intent: Intent,
+    ) {
         val text =
             RemoteInput
                 .getResultsFromIntent(intent)
@@ -99,10 +103,22 @@ class NotificationActionReceiver :
             notifier.clearConversation(conv)
             return
         }
+        val me = identity.nodeId()
+        val selfName = settings.displayName.first()
+        val selfAvatar = settings.ownAvatarHash.first()?.let { blobs.bytes(it) }
+        val kind = Conversations.kindFor(conv)
+
+        // Enforce active Community speaking restriction on notification inline replies too (prevents bypass).
+        if (kind == ConversationKind.NEARBY && CommunityModerationEngine.isMutedInPrefs(context, me)) {
+            Log.i(TAG, "inline reply blocked: user is actively muted in Community")
+            notifier.onReplied(tag, "", me, selfName, selfAvatar)
+            return
+        }
+
         // An empty reply still re-posts the notification (with a blank echo) to clear its "sending" spinner.
         if (text.isNotBlank()) {
             // Route exactly as ChatViewModel.send / DebugBridgeReceiver.handleSend, by the conversation kind.
-            when (Conversations.kindFor(conv)) {
+            when (kind) {
                 ConversationKind.NEARBY -> mesh.sendChat(text, recipientId = null, group = null)
 
                 ConversationKind.DM -> mesh.sendChat(text, recipientId = conv)
@@ -117,9 +133,6 @@ class NotificationActionReceiver :
                 ConversationKind.COMMONS -> mesh.sendCommons(conv, text, emptyList(), null)
             }
         }
-        val me = identity.nodeId()
-        val selfName = settings.displayName.first()
-        val selfAvatar = settings.ownAvatarHash.first()?.let { blobs.bytes(it) }
         notifier.onReplied(tag, text, me, selfName, selfAvatar)
     }
 

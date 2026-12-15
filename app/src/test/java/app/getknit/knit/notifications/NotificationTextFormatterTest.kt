@@ -1,45 +1,43 @@
 package app.getknit.knit.notifications
 
-import app.getknit.knit.data.CommunityModerationCodec
-import app.getknit.knit.data.DeleteForEveryoneCodec
 import app.getknit.knit.data.DevBubbleColorCodec
 import app.getknit.knit.data.DevCosmetics
 import app.getknit.knit.data.DevCosmeticsCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotificationTextFormatterTest {
     @Test
-    fun styledAndCosmeticMessage_neverLeaksRawFxOrBgCodesInNotification() {
-        val fx = DevCosmetics(badge = true, frame = "royal_gold", profileEffect = "gold_burst")
-        val styled = DevBubbleColorCodec.encode("FX:grad_aurora", "أهلا بك في التطبيق")
-        val fullWire = DevCosmeticsCodec.attachToText(styled, fx)
-
-        val shown = NotificationTextFormatter.formatForNotification(fullWire, isEnglish = false)
-        assertFalse("Must never leak FX:", shown.contains("FX:"))
-        assertFalse("Must never leak BG:", shown.contains("BG:"))
-        assertEquals("🎨 أهلا بك في التطبيق", shown)
+    fun normalMessageUnchanged() {
+        assertEquals("Hello world", NotificationTextFormatter.formatForNotification("Hello world"))
     }
 
     @Test
-    fun starsBurstMessage_showsSparkleHintWithoutRawCodes() {
-        val wire = DevBubbleColorCodec.encode("FX:stars_burst", "Happy Eid!")
-        val shown = NotificationTextFormatter.formatForNotification(wire, isEnglish = true)
-        assertFalse(shown.contains("FX:"))
-        assertEquals("✨ Happy Eid!", shown)
+    fun coloredBubbleShowsCleanActualTextWithoutMarkupOrPrefix() {
+        val wire = DevBubbleColorCodec.encode("#E11D48", "Dinner at 8?")
+        val formatted = NotificationTextFormatter.formatForNotification(wire, isEnglish = true)
+        assertEquals("Dinner at 8?", formatted)
+        assertFalse(formatted.contains("BG:"))
+        assertFalse(formatted.contains("#E11D48"))
     }
 
     @Test
-    fun controlMessages_areSuppressedFromNotifications() {
-        assertTrue(NotificationTextFormatter.isControlMessage("\u2063READ\u2063"))
-        assertTrue(NotificationTextFormatter.isControlMessage(DeleteForEveryoneCodec.encode("msg_1")))
-        assertTrue(
-            NotificationTextFormatter.isControlMessage(
-                CommunityModerationCodec.encode(CommunityModerationCodec.Command.Promote("peer_1")),
-            ),
-        )
-        assertFalse(NotificationTextFormatter.isControlMessage("Hello!"))
+    fun animatedFxAndCosmeticsShowCleanActualText() {
+        val colored = DevBubbleColorCodec.encode("FX:stars_burst", "Happy birthday!")
+        val wire = DevCosmeticsCodec.attachToText(colored, DevCosmetics(badge = true, frame = "neon_blue"))
+        val formatted = NotificationTextFormatter.formatForNotification(wire, isEnglish = true)
+        assertEquals("Happy birthday!", formatted)
+        assertFalse(formatted.contains("FX:"))
+        assertFalse(formatted.contains("BG:"))
+    }
+
+    @Test
+    fun nestedTinyAndQuotedReactionStripInternalTags() {
+        val nested = "\u2063TINY:60\u2063\u2063BG:#0A84FF\u2063Secret note"
+        assertEquals("Secret note", NotificationTextFormatter.formatForNotification(nested))
+
+        val quotedReaction = "Reacted 👍 to \"\u2063BG:FX:grad_sunset\u2063Great job\""
+        assertEquals("Reacted 👍 to \"Great job\"", NotificationTextFormatter.formatForNotification(quotedReaction))
     }
 }

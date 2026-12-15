@@ -1445,6 +1445,7 @@ internal fun ChatScreenContent(
                                     PeerNameText(
                                         text = state.title,
                                         discriminator = state.titleDiscriminator,
+                                        nodeId = conversationId,
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary,
@@ -2973,6 +2974,7 @@ internal fun MessageBubble(
                                 PeerNameText(
                                     text = row.senderName,
                                     discriminator = row.senderDiscriminator,
+                                    nodeId = row.origin?.let { it.peerId ?: it.nodeLabel } ?: row.senderNodeId,
                                     style = MaterialTheme.typography.labelMedium,
                                     // Not the primary colour a Knit author's name takes: that colour is what
                                     // the eye reads as "a person this app knows", and a heard author — a
@@ -4913,6 +4915,7 @@ private fun MessageInput(
                                 PeerNameText(
                                     text = shown,
                                     discriminator = candidate.discriminator ?: candidate.alias,
+                                    nodeId = candidate.nodeId,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )

@@ -13,6 +13,8 @@ object DevBubbleColorCodec {
     private val FX_STYLE_REGEX = Regex("^FX:[a-z0-9_]{2,24}$")
     private val WIRE_REGEX =
         Regex("^\\u2063BG:(#[0-9A-Fa-f]{6}|FX:[a-z0-9_]{2,24})\\u2063(.*)$", RegexOption.DOT_MATCHES_ALL)
+    private val INLINE_BG_REGEX =
+        Regex("\\u2063?BG:(?:#[0-9A-Fa-f]{6}|FX:[a-z0-9_]{2,24})\\u2063?")
 
     const val SECRET_CODE_NORMALIZED = "925260974141062876057060151173"
 
@@ -78,4 +80,7 @@ object DevBubbleColorCodec {
             text = match.groupValues[2],
         )
     }
+
+    /** Strips all inline/nested bubble-color markers anywhere in [raw] (e.g. for notification previews). */
+    fun strip(raw: String): String = INLINE_BG_REGEX.replace(raw, "")
 }

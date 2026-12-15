@@ -498,6 +498,7 @@ private fun RecipientListRow(
             PeerNameText(
                 text = recipient.displayName,
                 discriminator = recipient.discriminator,
+                nodeId = recipient.nodeId,
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -568,6 +569,7 @@ private fun ReactorListRow(
         PeerNameText(
             text = name,
             discriminator = if (reactor.isSelf) null else reactor.discriminator,
+            nodeId = reactor.nodeId,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )

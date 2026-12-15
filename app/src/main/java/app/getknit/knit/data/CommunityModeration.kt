@@ -41,6 +41,11 @@ object CommunityModerationCodec {
             val issuedAtMs: Long = (expiresAtMs - durationHours.toLong() * 3600_000L).coerceAtLeast(0L),
         ) : Command()
 
+        data class Unmute(
+            val targetNodeId: String,
+            val issuedAtMs: Long = 0L,
+        ) : Command()
+
         data class Pin(
             val conversationId: String,
             val messageId: String,
@@ -66,6 +71,10 @@ object CommunityModerationCodec {
                 val h = if (cmd.durationHours in ALLOWED_MUTE_HOURS) cmd.durationHours else 4
                 val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else (cmd.expiresAtMs - h.toLong() * 3600_000L).coerceAtLeast(0L)
                 "\u2063MOD:MUTE:${sanitizeId(cmd.targetNodeId)}|$h|${cmd.expiresAtMs}|$issued\u2063"
+            }
+            is Command.Unmute -> {
+                val issued = cmd.issuedAtMs.coerceAtLeast(0L)
+                "\u2063MOD:UNMUTE:${sanitizeId(cmd.targetNodeId)}|$issued\u2063"
             }
             is Command.Pin -> "\u2063MOD:PIN:${sanitizeId(cmd.conversationId)}|${sanitizeId(cmd.messageId)}\u2063"
             is Command.Unpin -> "\u2063MOD:UNPIN:${sanitizeId(cmd.conversationId)}|${sanitizeId(cmd.messageId)}\u2063"
@@ -98,6 +107,13 @@ object CommunityModerationCodec {
                     parts.getOrNull(3)?.toLongOrNull()?.takeIf { it > 0L }
                         ?: (expires - hours.toLong() * 3600_000L).coerceAtLeast(0L)
                 Command.Mute(target, hours, expires, issued)
+            }
+            "UNMUTE" -> {
+                val parts = payload.split("|")
+                val target = parts.getOrNull(0)?.trim().orEmpty()
+                if (target.isBlank()) return null
+                val issued = parts.getOrNull(1)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                Command.Unmute(target, issued)
             }
             "PIN" -> {
                 val parts = payload.split("|")
@@ -147,6 +163,7 @@ data class ModerationSnapshot(
     val developerNodeId: String? = null,
     val moderators: Set<String> = emptySet(),
     val mutes: Map<String, MuteRecord> = emptyMap(),
+    val unmutedAt: Map<String, Long> = emptyMap(),
     val pinnedByConv: Map<String, List<String>> = emptyMap(),
     val auditLog: List<ModLogEntry> = emptyList(),
 )
@@ -353,11 +370,16 @@ class CommunityModerationEngine(
                 if (cmd.targetNodeId == state.developerNodeId) return false
                 if (cmd.durationHours !in CommunityModerationCodec.ALLOWED_MUTE_HOURS) return false
                 if (nowMs >= cmd.expiresAtMs) return false
+                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else nowMs
+                val lastUnmuted = state.unmutedAt[cmd.targetNodeId] ?: 0L
+                if (lastUnmuted > 0L && issued <= lastUnmuted) {
+                    // Older replayed MUTE frame superseded by a newer UNMUTE — ignore so canceled mutes never reappear.
+                    return false
+                }
                 val existing = state.mutes[cmd.targetNodeId]
-                if (existing != null && existing.expiresAtMs >= cmd.expiresAtMs && existing.mutedByNodeId == senderNodeId) {
+                if (existing != null && issued <= existing.effectiveIssuedAtMs() && existing.expiresAtMs >= cmd.expiresAtMs) {
                     return true
                 }
-                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else nowMs
                 val rec =
                     MuteRecord(
                         targetNodeId = cmd.targetNodeId,
@@ -378,6 +400,39 @@ class CommunityModerationEngine(
                     ),
                 )
                 state = state.copy(mutes = newMutes, auditLog = updatedLog)
+                persistLocked()
+                return true
+            }
+
+            is CommunityModerationCodec.Command.Unmute -> {
+                if (!actorIsDev && !actorIsMod) {
+                    if (queueIfUnauthorized) {
+                        enqueuePendingLocked(PendingCommand(senderNodeId, senderName, cmd, nowMs))
+                    }
+                    return false
+                }
+                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else nowMs
+                val prevUnmuted = state.unmutedAt[cmd.targetNodeId] ?: 0L
+                val effectiveUnmuted = maxOf(prevUnmuted, issued)
+                val existingMute = state.mutes[cmd.targetNodeId]
+                val newMutes =
+                    if (existingMute != null && existingMute.effectiveIssuedAtMs() <= effectiveUnmuted) {
+                        state.mutes.toMutableMap().apply { remove(cmd.targetNodeId) }
+                    } else {
+                        state.mutes
+                    }
+                val newUnmutedAt = state.unmutedAt.toMutableMap().apply { put(cmd.targetNodeId, effectiveUnmuted) }
+                val updatedLog = appendAuditUniqueLocked(
+                    ModLogEntry(
+                        ts = nowMs,
+                        actorNodeId = senderNodeId,
+                        actorName = senderName,
+                        action = "UNMUTE",
+                        targetId = cmd.targetNodeId,
+                        detail = "Restriction removed",
+                    ),
+                )
+                state = state.copy(mutes = newMutes, unmutedAt = newUnmutedAt, auditLog = updatedLog)
                 persistLocked()
                 return true
             }
@@ -473,5 +528,32 @@ class CommunityModerationEngine(
 
     private fun persistLocked() {
         storage.save(json.encodeToString(state))
+    }
+
+    companion object {
+        /** Reads the live persisted moderation state to check if [nodeId] is actively muted in Community. */
+        fun isMutedInPrefs(
+            context: Context,
+            nodeId: String,
+            nowMs: Long = System.currentTimeMillis(),
+        ): Boolean {
+            if (nodeId.isBlank()) return false
+            val devUnlocked = context.getSharedPreferences("knit_dev_prefs_v1", Context.MODE_PRIVATE).getBoolean("unlocked", false)
+            if (devUnlocked) return false
+            val engine = CommunityModerationEngine(SharedPrefsModerationStorage(context))
+            return !engine.isDeveloper(nodeId) && engine.activeMuteFor(nodeId, nowMs) != null
+        }
+
+        /** Receiving-side check against live persisted moderation state (used by notifications). */
+        fun shouldHideCommunityMessageInPrefs(
+            context: Context,
+            senderNodeId: String,
+            messageSentAtMs: Long,
+            nowMs: Long = System.currentTimeMillis(),
+        ): Boolean {
+            if (senderNodeId.isBlank()) return false
+            val engine = CommunityModerationEngine(SharedPrefsModerationStorage(context))
+            return engine.shouldHideCommunityMessage(senderNodeId, messageSentAtMs, nowMs)
+        }
     }
 }

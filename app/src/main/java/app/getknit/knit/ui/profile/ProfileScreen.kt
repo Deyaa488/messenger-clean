@@ -71,6 +71,7 @@ import app.getknit.knit.R
 import app.getknit.knit.TextLimits
 import app.getknit.knit.identity.displayNameFor
 import app.getknit.knit.ui.components.Avatar
+import app.getknit.knit.ui.components.PeerNameText
 import app.getknit.knit.ui.components.BarTitle
 import app.getknit.knit.ui.components.CharCounter
 import app.getknit.knit.ui.components.DetailCard
@@ -270,6 +271,16 @@ internal fun ProfileScreenContent(
                 if (form.avatarHash != null) {
                     RemovePhotoButton(onClick = onClearPhoto)
                 }
+            }
+            val resolvedOwnName = displayNameFor(form.name, form.nodeId)
+            if (resolvedOwnName.isNotBlank()) {
+                PeerNameText(
+                    text = resolvedOwnName,
+                    discriminator = null,
+                    nodeId = form.nodeId,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 16.dp),
+                )
             }
 
             SectionHeader(stringResource(R.string.profile_section_public))

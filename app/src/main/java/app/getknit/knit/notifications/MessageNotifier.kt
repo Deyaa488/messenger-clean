@@ -136,6 +136,15 @@ class MessageNotifier internal constructor(
         selfAvatarBytes: ByteArray?,
     ) {
         if (NotificationTextFormatter.isControlMessage(incoming.body)) return
+        if (conversation.kind == ConversationKind.NEARBY &&
+            app.getknit.knit.data.CommunityModerationEngine.shouldHideCommunityMessageInPrefs(
+                context = context,
+                senderNodeId = incoming.senderId,
+                messageSentAtMs = incoming.sentAt,
+            )
+        ) {
+            return
+        }
         // The user is already looking at this conversation — nothing to surface.
         if (incoming.conversationId == visibleConversationId) return
         val self = Self(selfId, selfName, selfAvatarBytes).also { lastSelf = it }
@@ -479,7 +488,10 @@ class MessageNotifier internal constructor(
                     // No inline reply for the Meshtastic room: a post there needs the first-use disclosure
                     // and the byte budget, both of which live in the composer. A reply typed from the shade
                     // would be echoed as sent and go nowhere.
-                    if (r.kind != ConversationKind.MESHTASTIC) {
+                    val isMutedInNearby =
+                        r.kind == ConversationKind.NEARBY &&
+                            app.getknit.knit.data.CommunityModerationEngine.isMutedInPrefs(context, self.id)
+                    if (r.kind != ConversationKind.MESHTASTIC && !isMutedInNearby) {
                         // The system's suggested replies answer the newest line, and a reaction's line quotes our
                         // own message: it would offer "You're welcome" to our own thanks. Only a keyed line is a
                         // reaction, so suggestions wait for a real message.

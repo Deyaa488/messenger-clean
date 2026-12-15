@@ -132,11 +132,20 @@ data class UiPeer(
 )
 
 @Serializable
+data class UiReaction(
+    val emoji: String,
+    val userId: String,
+    val isMine: Boolean = false,
+)
+
+@Serializable
 data class UiMessage(
     val id: String,
     val senderId: String,
     val senderName: String = "",
     val ts: Long,
+    val sentAt: Long = ts,
+    val arrivedAt: Long? = null,
     val text: String,
     val type: String = "text",
     val data: String? = null,
@@ -157,6 +166,7 @@ data class UiMessage(
     val read: Boolean = false,
     val failed: Boolean = false,
     val reactions: List<String> = emptyList(),
+    val reactionEntries: List<UiReaction> = emptyList(),
     val deleted: Boolean = false,
 )
 
@@ -491,13 +501,19 @@ class KnitBridge(
             applyModerationPass(sortedMessages, myNodeId, dir)
             val uiMsgs =
                 sortedMessages.mapIndexedNotNull { idx, m ->
-                    val rList = reactionsInConv[m.id]?.mapNotNull { it.emoji }?.filter { it != "\u2063READ\u2063" } ?: emptyList()
+                    val rawReacts = reactionsInConv[m.id]?.filter { !it.emoji.isNullOrBlank() && it.emoji != "\u2063READ\u2063" }.orEmpty()
+                    val rList = rawReacts.mapNotNull { it.emoji }
+                    val rEntries = rawReacts.map { r ->
+                        val isMine = r.reactorNodeId == myNodeId
+                        UiReaction(emoji = r.emoji!!, userId = if (isMine) "me" else r.reactorNodeId, isMine = isMine)
+                    }
                     runCatching {
                         m.toUiMessageOrNull(
                             myNodeId = myNodeId,
                             dir = dir,
                             blobs = blobs,
                             reactionsList = rList,
+                            reactionEntries = rEntries,
                             isReadByPeer = (m.senderId == myNodeId && (idx <= maxReadIdx || m.sentAt <= maxReadSentAt)),
                             effectiveTs = effectiveTsById[m.id],
                             includeMedia = true,
@@ -514,7 +530,7 @@ class KnitBridge(
                         failed = m.failed,
                         blobAvailable = m.blobAvailable,
                         hasBlobData = m.data != null,
-                        reactionsKey = m.reactions.joinToString(","),
+                        reactionsKey = m.reactionEntries.joinToString(",") { "${it.userId}:${it.emoji}" },
                     )
             }
 
@@ -697,13 +713,19 @@ class KnitBridge(
                     val inlineMediaForConv = (convId == precomputedActiveId && shouldOpenMobileChat)
                     val uiMsgs =
                         sortedMessages.mapIndexedNotNull { idx, m ->
-                            val rList = reactionsInConv[m.id]?.mapNotNull { it.emoji }?.filter { it != "\u2063READ\u2063" } ?: emptyList()
+                            val rawReacts = reactionsInConv[m.id]?.filter { !it.emoji.isNullOrBlank() && it.emoji != "\u2063READ\u2063" }.orEmpty()
+                            val rList = rawReacts.mapNotNull { it.emoji }
+                            val rEntries = rawReacts.map { r ->
+                                val isMine = r.reactorNodeId == myNodeId
+                                UiReaction(emoji = r.emoji!!, userId = if (isMine) "me" else r.reactorNodeId, isMine = isMine)
+                            }
                             runCatching {
                                 m.toUiMessageOrNull(
                                     myNodeId = myNodeId,
                                     dir = dir,
                                     blobs = blobs,
                                     reactionsList = rList,
+                                    reactionEntries = rEntries,
                                     isReadByPeer = (m.senderId == myNodeId && (idx <= maxReadIdx || m.sentAt <= maxReadSentAt)),
                                     effectiveTs = effectiveTsById[m.id],
                                     includeMedia = inlineMediaForConv,
@@ -720,7 +742,7 @@ class KnitBridge(
                                 failed = m.failed,
                                 blobAvailable = m.blobAvailable,
                                 hasBlobData = m.data != null,
-                                reactionsKey = m.reactions.joinToString(","),
+                                reactionsKey = m.reactionEntries.joinToString(",") { "${it.userId}:${it.emoji}" },
                             )
                     }
 
@@ -2256,6 +2278,24 @@ class KnitBridge(
     }
 
     @JavascriptInterface
+    fun unmuteCommunityMember(targetNodeId: String) {
+        if (targetNodeId.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            val myId = identity.nodeId()
+            val isDev = devLocalPrefs.getBoolean("unlocked", false)
+            if (!isDev && !moderationEngine.isModerator(myId)) return@launch
+            val myName = settingsStore.displayName.first().ifBlank { Alias.aliasFor(myId) }
+            val nowMs = System.currentTimeMillis()
+            val cmd = CommunityModerationCodec.Command.Unmute(targetNodeId, issuedAtMs = nowMs)
+            if (moderationEngine.applyCommand(myId, myName, isDev, cmd, nowMs = nowMs)) {
+                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                pushModerationUpdateToJs()
+                getInitialData()
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun togglePinCommunityMessage(
         convId: String,
         msgId: String,
@@ -2320,7 +2360,7 @@ class KnitBridge(
                 )
                 evaluateJs(
                     "if (window.KnitBridge) window.KnitBridge.onReactionConfirmed(" +
-                        "'${escapeJs(msg.conversationId)}', '${escapeJs(msg.id)}', '${escapeJs(emoji)}', $added);",
+                        "'${escapeJs(msg.conversationId)}', '${escapeJs(msg.id)}', '${escapeJs(emoji)}', $added, 'me');",
                 )
             } catch (e: Exception) {
                 evaluateJs(
@@ -2705,9 +2745,14 @@ class KnitBridge(
                         pushModerationUpdateToJs()
                     }
                     for ((idx, m) in sortedMessages.withIndex()) {
-                        val rList = reactionsByMsg[m.id]?.mapNotNull { it.emoji }?.filter { it != "\u2063READ\u2063" } ?: emptyList()
-                        val rKey = rList.joinToString(",")
-                        val uiMsg = m.toUiMessageOrNull(myNodeId, dir, blobs, rList, isReadByPeer = (m.senderId == myNodeId && (idx <= maxReadIdx || m.sentAt <= maxReadSentAt)), effectiveTs = effectiveTsById[m.id]) ?: continue
+                        val rawReacts = reactionsByMsg[m.id]?.filter { !it.emoji.isNullOrBlank() && it.emoji != "\u2063READ\u2063" }.orEmpty()
+                        val rList = rawReacts.mapNotNull { it.emoji }
+                        val rEntries = rawReacts.map { r ->
+                            val isMine = r.reactorNodeId == myNodeId
+                            UiReaction(emoji = r.emoji!!, userId = if (isMine) "me" else r.reactorNodeId, isMine = isMine)
+                        }
+                        val rKey = rEntries.joinToString(",") { "${it.userId}:${it.emoji}" }
+                        val uiMsg = m.toUiMessageOrNull(myNodeId, dir, blobs, rList, reactionEntries = rEntries, isReadByPeer = (m.senderId == myNodeId && (idx <= maxReadIdx || m.sentAt <= maxReadSentAt)), effectiveTs = effectiveTsById[m.id]) ?: continue
                         val hasBlobDataNow = (uiMsg.data != null)
                         val prev = knownMessageStates[m.id]
                         if (prev == null ||
@@ -2752,6 +2797,7 @@ class KnitBridge(
         dir: PeerDirectory,
         blobs: BlobRepository,
         reactionsList: List<String> = emptyList(),
+        reactionEntries: List<UiReaction> = emptyList(),
         isReadByPeer: Boolean = false,
         effectiveTs: Long? = null,
         includeMedia: Boolean = true,
@@ -2892,6 +2938,8 @@ class KnitBridge(
             senderId = if (isSentByMe) "me" else senderId,
             senderName = senderLabel,
             ts = effectiveTs ?: sentAt,
+            sentAt = sentAt,
+            arrivedAt = arrivedAt,
             text = cleanBody,
             type = msgType,
             data = dataBase64,
@@ -2906,6 +2954,7 @@ class KnitBridge(
             read = isReadByPeer,
             failed = false,
             reactions = reactionsList,
+            reactionEntries = reactionEntries,
             viewOnce = isViewOnce,
             viewed = isViewOnceConsumed,
             isTiny = parsedIsTiny,

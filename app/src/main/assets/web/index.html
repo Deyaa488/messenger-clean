@@ -337,6 +337,14 @@ body {
 .msg-checks { display: flex; }
 .msg-checks svg { width: 14px; height: 14px; }
 .msg-checks.read { color: var(--accent); }
+.msg-delayed-meta { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 10.5px; }
+.msg-delayed-dot { width: 6px; height: 6px; border-radius: 50%; background: #FF453A; display: inline-block; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(255,69,58,0.18); }
+.reaction-chip.mine { background: rgba(10,132,255,0.16); border-color: rgba(10,132,255,0.55); color: var(--accent); font-weight: 600; }
+.reaction-count { font-size: 11px; margin-inline-start: 3px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.unread-divider { display: flex; align-items: center; gap: 10px; margin: 10px 4px; color: var(--accent); font-size: 11.5px; font-weight: 700; }
+.unread-divider::before, .unread-divider::after { content: ''; flex: 1; height: 1px; background: rgba(10,132,255,0.35); }
+.peer-unmute-wrap { margin-bottom: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255,69,58,0.10); border: 1px solid rgba(255,69,58,0.28); display: flex; flex-direction: column; gap: 6px; }
+.peer-unmute-status { font-size: 11.5px; font-weight: 600; color: #FF453A; text-align: center; }
 
 /* ============================================================
    REPLY PREVIEW — COMPACT, INLINE, NON-GROWING
@@ -3300,6 +3308,10 @@ body {
       </div>
       <div class="peer-mod-section" id="peerProfileMuteBar" hidden>
         <div class="peer-mod-label" data-i18n-ar="تقييد الكتابة في المجتمع (كتم مؤقت)" data-i18n-en="Mute in Community (Temporary)">تقييد الكتابة في المجتمع (كتم مؤقت)</div>
+        <div class="peer-unmute-wrap" id="peerUnmuteWrap" hidden>
+          <div class="peer-unmute-status" id="peerUnmuteStatus"></div>
+          <button type="button" class="btn btn-danger" id="peerUnmuteBtn" style="width:100%;font-weight:700;" data-i18n-ar="إلغاء التقييد الآن" data-i18n-en="Remove Restriction Now">إلغاء التقييد الآن</button>
+        </div>
         <div class="mute-duration-grid">
           <button type="button" class="mute-dur-btn" data-mute-hours="4" data-i18n-ar="4 ساعات" data-i18n-en="4h">4 ساعات</button>
           <button type="button" class="mute-dur-btn" data-mute-hours="8" data-i18n-ar="8 ساعات" data-i18n-en="8h">8 ساعات</button>
@@ -3394,19 +3406,17 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     showToast(reason || 'فشل إرسال الرسالة عبر شبكة الراديو', 'error', 3500);
   },
 
-  onReactionConfirmed: function(convId, msgId, emoji, added) {
+  onReactionConfirmed: function(convId, msgId, emoji, added, reactorId) {
     const conv = getConversation(convId);
     if (!conv) return;
     const msg = conv.messages.find(m => m.id === msgId);
     if (!msg) return;
-    if (!Array.isArray(msg.reactions)) msg.reactions = [];
-    const idx = msg.reactions.indexOf(emoji);
-    const shouldAdd = (typeof added === 'boolean') ? added : (idx < 0);
-      if (shouldAdd && idx < 0) {
-        msg.reactions.push(emoji);
-      } else if (!shouldAdd && idx >= 0) {
-        msg.reactions.splice(idx, 1);
-      }
+    const owner = reactorId || 'me';
+    const currentEntries = normalizeReactionEntries(msg);
+    const alreadyMine = currentEntries.some(e => e.userId === owner && e.emoji === emoji);
+    const shouldAdd = (typeof added === 'boolean') ? added : !alreadyMine;
+    msg.reactionEntries = applyUserReactionUpdate(currentEntries, emoji, owner, shouldAdd);
+    msg.reactions = msg.reactionEntries.map(e => e.emoji);
     if (state.activeConversationId === conv.id) renderMessages(false);
   },
 
@@ -3500,7 +3510,15 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         uiState.hasUserOpenedChat = true;
       } else if (document.body.classList.contains('native-app') || window.innerWidth <= 768) {
         if (!uiState.hasUserOpenedChat) {
-          state.activeConversationId = null;
+          const _savedNav = (typeof loadScrollState === 'function') ? loadScrollState() : null;
+          const _restoreId = _savedNav && _savedNav.lastActiveConvId;
+          if (_restoreId && getConversation(_restoreId)) {
+            state.activeConversationId = _restoreId;
+            uiState.hasUserOpenedChat = true;
+            uiState._restoredFromProcessDeath = _restoreId;
+          } else {
+            state.activeConversationId = null;
+          }
         }
       } else if (data.activeConversationId && (!state.activeConversationId || !getConversation(state.activeConversationId))) {
         state.activeConversationId = data.activeConversationId;
@@ -3515,6 +3533,13 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         const _iv = $('#imageViewer');
         const _preserveNormalViewer = !!(_iv && _iv.classList.contains('active') && !window._activeViewOnceId && _prevActiveConvId && String(_prevActiveConvId) === String(data.forceOpenConversationId));
         openChatOnMobile({ preserveImageViewer: _preserveNormalViewer });
+      } else if (uiState._restoredFromProcessDeath && state.activeConversationId === uiState._restoredFromProcessDeath) {
+        const _rid = uiState._restoredFromProcessDeath;
+        uiState._restoredFromProcessDeath = null;
+        openChatOnMobile({ preserveImageViewer: false });
+        if (window.KnitNative && window.KnitNative.startOrOpenConversation) {
+          window.KnitNative.startOrOpenConversation(_rid);
+        }
       }
       try { applyTinyOpacity(); syncTinyCustomizeUI(); updateTinyModeUI(); } catch (_) {}
     } catch (e) {
@@ -4367,6 +4392,157 @@ function renderChat() {
   if (isTypingNow) showTypingIndicator(true);
 }
 
+const SCROLL_STATE_KEY = 'knit_scroll_state_v1';
+let _scrollStateCache = null;
+
+function loadScrollState() {
+  if (_scrollStateCache) return _scrollStateCache;
+  try {
+    const raw = localStorage.getItem(SCROLL_STATE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    _scrollStateCache = (parsed && typeof parsed === 'object')
+      ? { lastActiveConvId: parsed.lastActiveConvId || null, byConv: (parsed.byConv && typeof parsed.byConv === 'object') ? parsed.byConv : {} }
+      : { lastActiveConvId: null, byConv: {} };
+  } catch {
+    _scrollStateCache = { lastActiveConvId: null, byConv: {} };
+  }
+  return _scrollStateCache;
+}
+
+function saveScrollState() {
+  try {
+    localStorage.setItem(SCROLL_STATE_KEY, JSON.stringify(loadScrollState()));
+  } catch {}
+}
+
+function setLastActiveConv(convId) {
+  const st = loadScrollState();
+  st.lastActiveConvId = convId ? String(convId) : null;
+  saveScrollState();
+}
+
+function recordConvScroll(convId, container) {
+  if (!convId || !container) return;
+  if (container.clientHeight <= 0 || container.scrollHeight <= 0) return;
+  const distFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+  const atBottom = distFromBottom < 80;
+  let anchorMsgId = null;
+  let anchorOffset = 0;
+  if (!atBottom) {
+    const cRect = container.getBoundingClientRect();
+    const rows = container.querySelectorAll('.msg[data-msg-id]');
+    for (const row of rows) {
+      const r = row.getBoundingClientRect();
+      if (r.bottom > cRect.top + 8) {
+        anchorMsgId = row.dataset.msgId || null;
+        anchorOffset = Math.round(r.top - cRect.top);
+        break;
+      }
+    }
+  }
+  const st = loadScrollState();
+  st.byConv[String(convId)] = {
+    atBottom,
+    scrollTop: Math.max(0, Math.round(container.scrollTop)),
+    anchorMsgId,
+    anchorOffset,
+    updatedAt: Date.now(),
+  };
+  saveScrollState();
+}
+
+function resolveConversationScrollPlan({ isOpeningConv, unreadCount = 0, firstUnreadMsgId = null, savedScroll = null, wasNearBottom = false, loadingOlder = false, forceBottom = false }) {
+  if (forceBottom) return { action: 'bottom' };
+  if (loadingOlder) return { action: 'preserve' };
+  if (isOpeningConv) {
+    if (unreadCount > 0 && firstUnreadMsgId) {
+      return { action: 'unread', targetMsgId: firstUnreadMsgId };
+    }
+    if (savedScroll && typeof savedScroll === 'object') {
+      if (savedScroll.atBottom) return { action: 'bottom' };
+      return {
+        action: 'restore',
+        scrollTop: Math.max(0, Number(savedScroll.scrollTop) || 0),
+        anchorMsgId: savedScroll.anchorMsgId || null,
+        anchorOffset: Number(savedScroll.anchorOffset) || 0,
+      };
+    }
+    return { action: 'bottom' };
+  }
+  return wasNearBottom ? { action: 'bottom' } : { action: 'preserve' };
+}
+
+function normalizeReactionEntries(msg) {
+  if (!msg) return [];
+  if (Array.isArray(msg.reactionEntries) && msg.reactionEntries.length > 0) {
+    return msg.reactionEntries
+      .filter(e => e && e.emoji)
+      .map(e => ({ emoji: String(e.emoji), userId: String(e.userId || 'peer'), isMine: !!e.isMine || e.userId === 'me' }));
+  }
+  if (Array.isArray(msg.reactions) && msg.reactions.length > 0) {
+    return msg.reactions
+      .filter(Boolean)
+      .map((emoji, idx) => ({ emoji: String(emoji), userId: 'legacy_' + idx, isMine: false }));
+  }
+  return [];
+}
+
+function applyUserReactionUpdate(entries, emoji, userId, added) {
+  const list = Array.isArray(entries) ? entries.map(e => ({ ...e })) : [];
+  const uid = String(userId || 'me');
+  const em = String(emoji || '');
+  if (!em) return list;
+  const idx = list.findIndex(e => e.userId === uid && e.emoji === em);
+  if (added) {
+    if (idx < 0) list.push({ emoji: em, userId: uid, isMine: uid === 'me' });
+  } else {
+    if (idx >= 0) list.splice(idx, 1);
+  }
+  return list;
+}
+
+function aggregateReactions(entries) {
+  const map = new Map();
+  for (const e of (entries || [])) {
+    if (!e || !e.emoji) continue;
+    let bucket = map.get(e.emoji);
+    if (!bucket) {
+      bucket = { emoji: e.emoji, count: 0, reactedByMe: false, users: [] };
+      map.set(e.emoji, bucket);
+    }
+    if (!bucket.users.includes(e.userId)) {
+      bucket.users.push(e.userId);
+      bucket.count++;
+    }
+    if (e.isMine || e.userId === 'me') bucket.reactedByMe = true;
+  }
+  return Array.from(map.values());
+}
+
+function computeDelayedDeliveryMeta({ sentAt, arrivedAt, isSent, thresholdMs = 15 * 60 * 1000 }) {
+  const s = Number(sentAt);
+  const a = Number(arrivedAt);
+  if (isSent || !Number.isFinite(s) || !Number.isFinite(a) || s <= 0 || a <= 0) {
+    return { isDelayed: false, delayMs: 0, delayMinutes: 0 };
+  }
+  const delayMs = a - s;
+  if (delayMs < thresholdMs) {
+    return { isDelayed: false, delayMs: Math.max(0, delayMs), delayMinutes: Math.floor(Math.max(0, delayMs) / 60000) };
+  }
+  return { isDelayed: true, delayMs, delayMinutes: Math.floor(delayMs / 60000) };
+}
+
+function formatDelayedTimestamp(ts, refTs) {
+  const d = new Date(ts);
+  const r = new Date(refTs);
+  const timeStr = formatTime(ts);
+  const sameDay = d.getFullYear() === r.getFullYear() && d.getMonth() === r.getMonth() && d.getDate() === r.getDate();
+  if (sameDay) return timeStr;
+  const mon = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${day}/${mon} ${timeStr}`;
+}
+
 function sortMessagesCausally(list) { const byTs = [...(list || [])].sort((a, b) => (Number(a.ts || a.sentAt) || 0) - (Number(b.ts || b.sentAt) || 0)); const byId = new Map(byTs.map(m => [m.id, m])); const res = [], visited = new Set(), visiting = new Set(); function visit(m) { if (!m || visited.has(m.id) || visiting.has(m.id)) return; visiting.add(m.id); const pid = typeof m.replyTo === 'string' ? m.replyTo : m.replyTo?.id; if (pid && byId.has(pid)) visit(byId.get(pid)); visiting.delete(m.id); visited.add(m.id); res.push(m); } for (const m of byTs) visit(m); return res; } function isChatActuallyVisible(convId) {
   if (!convId || document.hidden) return false;
   if (state.activeConversationId !== convId) return false;
@@ -4384,17 +4560,67 @@ function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!
   if (!conv) { container.innerHTML = ''; return; }
   const q = uiState.chatSearch.trim().toLowerCase();
   const visibleMessages = sortMessagesCausally(conv.messages.filter(m => !m.deletedForMe));
-  const convChanged = container.dataset.renderedConvId !== String(conv.id); container.dataset.renderedConvId = String(conv.id); const prevScrollTop = container.scrollTop; const prevScrollHeight = container.scrollHeight; const wasNearBottom = convChanged || forceScrollBottom === true || (prevScrollHeight - prevScrollTop - container.clientHeight < 110); container.innerHTML = visibleMessages.map(m => messageHtml(m, conv, q)).join('');
+  const prevRenderedConvId = container.dataset.renderedConvId || '';
+  const convChanged = prevRenderedConvId !== String(conv.id);
+  if (convChanged && prevRenderedConvId) {
+    recordConvScroll(prevRenderedConvId, container);
+  }
+  container.dataset.renderedConvId = String(conv.id);
+  const prevScrollTop = container.scrollTop;
+  const prevScrollHeight = container.scrollHeight;
+  const wasNearBottom = (prevScrollHeight > 0) && (prevScrollHeight - prevScrollTop - container.clientHeight < 110);
+  const pendingOpen = (uiState.pendingOpenTarget && String(uiState.pendingOpenTarget.convId) === String(conv.id)) ? uiState.pendingOpenTarget : null;
+  const isOpeningConv = convChanged || !!pendingOpen || (prevScrollHeight === 0 && visibleMessages.length > 0);
+  const savedScroll = loadScrollState().byConv[String(conv.id)] || null;
+  const plan = resolveConversationScrollPlan({
+    isOpeningConv,
+    unreadCount: pendingOpen ? pendingOpen.unreadCount : 0,
+    firstUnreadMsgId: pendingOpen ? pendingOpen.firstUnreadMsgId : null,
+    savedScroll,
+    wasNearBottom,
+    loadingOlder: false,
+    forceBottom: forceScrollBottom === true,
+  });
+  if (pendingOpen && visibleMessages.length > 0) {
+    uiState.pendingOpenTarget = null;
+  }
+  const unreadDividerMsgId = (plan.action === 'unread') ? plan.targetMsgId : null;
+  const unreadLabel = (window._t ? window._t('رسائل غير مقروءة', 'Unread messages') : 'رسائل غير مقروءة');
+  container.innerHTML = visibleMessages.map(m => {
+    const divider = (unreadDividerMsgId && String(m.id) === String(unreadDividerMsgId))
+      ? `<div class="unread-divider" id="unreadBoundary"><span>${escapeHtml(unreadLabel)}</span></div>`
+      : '';
+    return divider + messageHtml(m, conv, q);
+  }).join('');
   // re-renders (status ticks etc.) must not replay the entrance animation of messages already on screen
   const seen = (uiState.seenMsgIds = uiState.seenMsgIds || new Set());
   $$('.msg', container).forEach(el => { const id = el.dataset.msgId; if (seen.has(id)) el.classList.add('no-anim'); else seen.add(id); });
   if (uiState.typingConvId === conv.id) showTypingIndicator(true);
   requestAnimationFrame(() => {
     renderTwemoji(container);
-    $$('.msg.tiny .tiny-text', container).forEach(el => {
-    });
     layoutTinyTexts(container);
-    if (wasNearBottom) { container.scrollTop = container.scrollHeight; } else { container.scrollTop = Math.max(0, prevScrollTop + (container.scrollHeight - prevScrollHeight)); } checkVisibleMessagesAndMarkRead(); if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
+    if (plan.action === 'bottom') {
+      container.scrollTop = container.scrollHeight;
+    } else if (plan.action === 'unread') {
+      const targetEl = container.querySelector('#unreadBoundary') || container.querySelector(`[data-msg-id="${plan.targetMsgId}"]`);
+      if (targetEl) {
+        container.scrollTop = Math.max(0, targetEl.offsetTop - 16);
+      } else {
+        container.scrollTop = container.scrollHeight;
+      }
+    } else if (plan.action === 'restore') {
+      const anchorEl = plan.anchorMsgId ? container.querySelector(`[data-msg-id="${plan.anchorMsgId}"]`) : null;
+      if (anchorEl) {
+        container.scrollTop = Math.max(0, anchorEl.offsetTop - (plan.anchorOffset || 0));
+      } else {
+        container.scrollTop = Math.min(container.scrollHeight, Math.max(0, plan.scrollTop || 0));
+      }
+    } else {
+      container.scrollTop = Math.max(0, prevScrollTop + (container.scrollHeight - prevScrollHeight));
+    }
+    recordConvScroll(conv.id, container);
+    checkVisibleMessagesAndMarkRead();
+    if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
   });
 }
 
@@ -4541,12 +4767,17 @@ function messageHtml(m, conv, searchQ) {
   if (m.isTiny) classes.push('tiny');
   if (emojiOnly) classes.push('emoji-only');
 
-  // Reactions row (below the bubble, before meta)
+  // Reactions row (below the bubble, before meta) with per-user ownership & counts
   let reactionsHtml = '';
-  if (Array.isArray(m.reactions) && m.reactions.length > 0) {
-    reactionsHtml = `<div class="msg-reactions">${m.reactions.map(r =>
-      `<button class="reaction-chip" type="button" data-remove-reaction="${escapeHtml(r)}" title="إزالة التفاعل">${escapeHtml(r)}</button>`
-    ).join('')}</div>`;
+  const aggregatedReactions = aggregateReactions(normalizeReactionEntries(m));
+  if (aggregatedReactions.length > 0) {
+    reactionsHtml = `<div class="msg-reactions">${aggregatedReactions.map(r => {
+      const countBadge = r.count > 1 ? `<span class="reaction-count">${r.count}</span>` : '';
+      const tip = r.reactedByMe
+        ? (window._t ? window._t('إزالة تفاعلك', 'Remove your reaction') : 'إزالة تفاعلك')
+        : (window._t ? window._t('إضافة نفس التفاعل', 'Add reaction') : 'إضافة نفس التفاعل');
+      return `<button class="reaction-chip${r.reactedByMe ? ' mine' : ''}" type="button" data-remove-reaction="${escapeHtml(r.emoji)}" title="${escapeHtml(tip)}">${escapeHtml(r.emoji)}${countBadge}</button>`;
+    }).join('')}</div>`;
   }
 
   const progKey = escapeHtml(m.attachmentHash || m.id);
@@ -4571,13 +4802,23 @@ function messageHtml(m, conv, searchQ) {
   } else if (isFxBubble && !emojiOnly && m.type !== 'image') {
     bubbleFxClass = ' dev-colored dev-fx-' + rawBubbleToken.slice(3);
   }
+  const delayedInfo = computeDelayedDeliveryMeta({ sentAt: m.sentAt, arrivedAt: m.arrivedAt, isSent });
+  let timeDisplayHtml = `<span dir="ltr">${formatTime(m.ts)}</span>`;
+  if (delayedInfo.isDelayed) {
+    const sentLbl = window._t ? window._t('أُرسلت', 'Sent') : 'أُرسلت';
+    const recvLbl = window._t ? window._t('وصلت', 'Received') : 'وصلت';
+    const sentStr = formatDelayedTimestamp(m.sentAt, m.arrivedAt);
+    const recvStr = formatTime(m.arrivedAt);
+    const delayTitle = window._t ? window._t('تأخر في الوصول (+15 دقيقة)', 'Delayed delivery (15+ min)') : 'تأخر في الوصول (+15 دقيقة)';
+    timeDisplayHtml = `<span class="msg-delayed-meta" title="${escapeHtml(delayTitle)}"><span class="msg-delayed-dot" aria-hidden="true"></span><span>${escapeHtml(sentLbl)}: <span dir="ltr">${escapeHtml(sentStr)}</span> · ${escapeHtml(recvLbl)}: <span dir="ltr">${escapeHtml(recvStr)}</span></span></span>`;
+  }
   const isFramelessPhoto = (m.type === 'image' && !m.viewOnce && !m.deleted && !!m.data && !m.replyTo && !(m.text && m.text.trim()));
   const mediaOverlayMetaHtml = isFramelessPhoto
-    ? `<div class="msg-meta media-overlay-meta"><span dir="ltr">${formatTime(m.ts)}</span>${checks}</div>`
+    ? `<div class="msg-meta media-overlay-meta">${timeDisplayHtml}${checks}</div>`
     : '';
   const belowMetaHtml = isFramelessPhoto
     ? ''
-    : `<div class="msg-meta"><span dir="ltr">${formatTime(m.ts)}</span>${checks}</div>`;
+    : `<div class="msg-meta">${timeDisplayHtml}${checks}</div>`;
   const finalBubbleContent = isFramelessPhoto ? (bodyContent + mediaOverlayMetaHtml) : bodyContent;
   return `
     <div class="${classes.join(' ')}" data-msg-id="${m.id}" data-sender-id="${m.senderId}">
@@ -4917,13 +5158,10 @@ function toggleReaction(msgId, emoji) {
     // Send to Knit Native engine and update on confirmation
     window.KnitNative.toggleReaction(msgId, emoji);
   } else {
-    if (!Array.isArray(msg.reactions)) msg.reactions = [];
-    const idx = msg.reactions.indexOf(emoji);
-    if (idx >= 0) {
-      msg.reactions.splice(idx, 1);
-    } else {
-      msg.reactions.push(emoji);
-    }
+    const entries = normalizeReactionEntries(msg);
+    const alreadyMine = entries.some(e => e.userId === 'me' && e.emoji === emoji);
+    msg.reactionEntries = applyUserReactionUpdate(entries, emoji, 'me', !alreadyMine);
+    msg.reactions = msg.reactionEntries.map(e => e.emoji);
     save();
     renderMessages();
   }
@@ -5491,7 +5729,7 @@ function cleanupTransientUI(opts) {
     }
     window.cleanupTransientUI = cleanupTransientUI;
     function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); }
-function closeChatOnMobile() { cleanupTransientUI(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
+function closeChatOnMobile() { const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
    VIEWPORT
@@ -6414,7 +6652,18 @@ function bindEvents() {
     cleanupTransientUI(); const id = item.dataset.convId;
     const conv = getConversation(id);
     if (!conv) return;
+    const _unreadCount = Number(conv.unread) || 0;
+    let _firstUnreadId = null;
+    if (_unreadCount > 0 && Array.isArray(conv.messages)) {
+      const _inc = sortMessagesCausally(conv.messages.filter(m => !m.deletedForMe && m.senderId !== 'me'));
+      if (_inc.length > 0) {
+        const _idx = Math.max(0, _inc.length - _unreadCount);
+        _firstUnreadId = _inc[_idx]?.id || null;
+      }
+    }
+    uiState.pendingOpenTarget = { convId: id, unreadCount: _unreadCount, firstUnreadMsgId: _firstUnreadId };
     state.activeConversationId = id;
+    setLastActiveConv(id);
     conv.unread = 0;
     uiState.hasUserOpenedChat = true;
     if (window.KnitNative) {
@@ -7210,7 +7459,10 @@ window.closeImageViewer = function(fromBackground) {
     if (showAlreadyToast) showToast('تمت مشاهدة هذه الصورة مسبقاً ولا يمكن فتحها مجدداً', 'info', 2400);
     renderMessages();
   }; 
-  $('#imageViewer').addEventListener('click', (e) => { if (e.target === $('#imageViewer') || e.target === $('#imageViewerStage')) window.closeImageViewer(); }); $('#imageViewerClose')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); }); (function() { const img = $('#imageViewerImg'); if (!img) return; let scale = 1, tx = 0, ty = 0, startDist = 0, startScale = 1, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0, mode = null; function applyTransform() { img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; const rBtn = $('#imageViewerReset'); if (rBtn) rBtn.textContent = scale > 1.05 ? `${scale.toFixed(1)}×` : '1:1'; } window._resetImageViewer = function() { scale = 1; tx = 0; ty = 0; applyTransform(); }; $('#imageViewerReset')?.addEventListener('click', (e) => { e.stopPropagation(); window._resetImageViewer(); }); $('#imageViewerSave')?.addEventListener('click', (e) => { e.stopPropagation(); if (window._viewerMsgId && window.KnitNative && window.KnitNative.saveOrOpenAttachment) window.KnitNative.saveOrOpenAttachment(window._viewerMsgId); }); $('#imageViewerReply')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); if (window._viewerMsgId) startReply(window._viewerMsgId); }); img.addEventListener('click', (e) => e.stopPropagation()); img.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches.length === 2) { mode = 'pinch'; startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); startScale = scale; } else if (e.touches.length === 1 && scale > 1) { mode = 'pan'; panStartX = e.touches[0].clientX; panStartY = e.touches[0].clientY; startTx = tx; startTy = ty; } else { mode = null; } }, { passive: false }); img.addEventListener('touchmove', (e) => { e.stopPropagation(); if (mode === 'pinch' && e.touches.length === 2 && startDist > 0) { e.preventDefault(); const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); scale = Math.min(5, Math.max(1, startScale * (dist / startDist))); if (scale === 1) { tx = 0; ty = 0; } applyTransform(); } else if (mode === 'pan' && e.touches.length === 1 && scale > 1) { e.preventDefault(); tx = startTx + (e.touches[0].clientX - panStartX); ty = startTy + (e.touches[0].clientY - panStartY); applyTransform(); } }, { passive: false }); img.addEventListener('touchend', (e) => { e.stopPropagation(); if (e.touches.length < 2 && mode === 'pinch') mode = null; if (e.touches.length === 0) { mode = null; if (scale <= 1) { scale = 1; tx = 0; ty = 0; applyTransform(); } } }); })(); $('#messages')?.addEventListener('scroll', () => checkVisibleMessagesAndMarkRead(), { passive: true });
+  $('#imageViewer').addEventListener('click', (e) => { if (e.target === $('#imageViewer') || e.target === $('#imageViewerStage')) window.closeImageViewer(); }); $('#imageViewerClose')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); }); (function() { const img = $('#imageViewerImg'); if (!img) return; let scale = 1, tx = 0, ty = 0, startDist = 0, startScale = 1, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0, mode = null; function applyTransform() { img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; const rBtn = $('#imageViewerReset'); if (rBtn) rBtn.textContent = scale > 1.05 ? `${scale.toFixed(1)}×` : '1:1'; } window._resetImageViewer = function() { scale = 1; tx = 0; ty = 0; applyTransform(); }; $('#imageViewerReset')?.addEventListener('click', (e) => { e.stopPropagation(); window._resetImageViewer(); }); $('#imageViewerSave')?.addEventListener('click', (e) => { e.stopPropagation(); if (window._viewerMsgId && window.KnitNative && window.KnitNative.saveOrOpenAttachment) window.KnitNative.saveOrOpenAttachment(window._viewerMsgId); }); $('#imageViewerReply')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); if (window._viewerMsgId) startReply(window._viewerMsgId); }); img.addEventListener('click', (e) => e.stopPropagation()); img.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches.length === 2) { mode = 'pinch'; startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); startScale = scale; } else if (e.touches.length === 1 && scale > 1) { mode = 'pan'; panStartX = e.touches[0].clientX; panStartY = e.touches[0].clientY; startTx = tx; startTy = ty; } else { mode = null; } }, { passive: false }); img.addEventListener('touchmove', (e) => { e.stopPropagation(); if (mode === 'pinch' && e.touches.length === 2 && startDist > 0) { e.preventDefault(); const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); scale = Math.min(5, Math.max(1, startScale * (dist / startDist))); if (scale === 1) { tx = 0; ty = 0; } applyTransform(); } else if (mode === 'pan' && e.touches.length === 1 && scale > 1) { e.preventDefault(); tx = startTx + (e.touches[0].clientX - panStartX); ty = startTy + (e.touches[0].clientY - panStartY); applyTransform(); } }, { passive: false }); img.addEventListener('touchend', (e) => { e.stopPropagation(); if (e.touches.length < 2 && mode === 'pinch') mode = null; if (e.touches.length === 0) { mode = null; if (scale <= 1) { scale = 1; tx = 0; ty = 0; applyTransform(); } } }); })(); const _saveScrollDebounced = debounce(() => { if (state.activeConversationId) recordConvScroll(state.activeConversationId, $('#messages')); }, 120);
+$('#messages')?.addEventListener('scroll', () => { checkVisibleMessagesAndMarkRead(); _saveScrollDebounced(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state.activeConversationId) recordConvScroll(state.activeConversationId, $('#messages')); });
+window.addEventListener('pagehide', () => { if (state.activeConversationId) recordConvScroll(state.activeConversationId, $('#messages')); });
 
   $('#callEnd').addEventListener('click', endCall);
   $('#callMute').addEventListener('click', (e) => {
@@ -8355,10 +8607,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      // Tier 2 (Developer or Moderator): Mute in Community (cannot mute self or Developer)
+      // Tier 2 (Developer or Moderator): Mute / Unmute in Community (cannot mute self or Developer)
       const muteBar = document.getElementById('peerProfileMuteBar');
       if (muteBar) {
-        muteBar.hidden = !((isDev || isMod) && !isSelf && !peerIsDev);
+        const canMutePeer = (isDev || isMod) && !isSelf && !peerIsDev;
+        muteBar.hidden = !canMutePeer;
+        const unmuteWrap = document.getElementById('peerUnmuteWrap');
+        const unmuteStatus = document.getElementById('peerUnmuteStatus');
+        const activeMute = (canMutePeer && window._getActiveCommunityMute) ? window._getActiveCommunityMute(peerId) : null;
+        if (unmuteWrap) {
+          if (activeMute) {
+            const msLeft = Math.max(0, Number(activeMute.expiresAtMs) - Date.now());
+            const minsLeft = Math.max(1, Math.ceil(msLeft / 60000));
+            const hrs = Math.floor(minsLeft / 60);
+            const remMins = minsLeft % 60;
+            const timeStr = hrs > 0 ? _t(`${hrs} ساعة و${remMins} دقيقة`, `${hrs}h ${remMins}m`) : _t(`${minsLeft} دقيقة`, `${minsLeft}m`);
+            if (unmuteStatus) unmuteStatus.textContent = _t(`مقيّد حالياً في المجتمع (المتبقي ${timeStr})`, `Currently muted in Community (${timeStr} left)`);
+            unmuteWrap.hidden = false;
+          } else {
+            unmuteWrap.hidden = true;
+          }
+        }
       }
     };
   }
@@ -8375,6 +8644,20 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('peerProfileModal')?.classList.remove('active');
     if (typeof showToast === 'function') {
       showToast(isCurrentlyMod ? _t('تم سحب صلاحية الإشراف', 'Moderator role revoked') : _t('تمت الترقية إلى مشرف بنجاح', 'Promoted to Moderator'), 'success', 2200);
+    }
+  });
+
+  document.getElementById('peerUnmuteBtn')?.addEventListener('click', () => {
+    if (!_v3PeerId) return;
+    const isDev = !!(window._isDevUnlocked && window._isDevUnlocked());
+    const isMod = !!(window._isCurrentUserModerator && window._isCurrentUserModerator());
+    if (!isDev && !isMod) return;
+    if (window.KnitNative && window.KnitNative.unmuteCommunityMember) {
+      window.KnitNative.unmuteCommunityMember(_v3PeerId);
+    }
+    document.getElementById('peerProfileModal')?.classList.remove('active');
+    if (typeof showToast === 'function') {
+      showToast(_t('تم إلغاء تقييد العضو في المجتمع فوراً', 'Member restriction removed immediately'), 'success', 2400);
     }
   });
 

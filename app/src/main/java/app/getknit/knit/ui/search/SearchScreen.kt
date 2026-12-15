@@ -310,6 +310,7 @@ private fun ChatHitRow(
         PeerNameText(
             text = hit.title,
             discriminator = hit.discriminator,
+            nodeId = hit.id.takeIf { hit.kind == ConversationKind.DM },
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
@@ -328,6 +329,7 @@ private fun PersonHitRow(
         PeerNameText(
             text = text,
             discriminator = hit.alias,
+            nodeId = hit.nodeId,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )

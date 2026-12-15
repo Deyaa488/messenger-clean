@@ -67,6 +67,7 @@ import app.getknit.knit.ui.backgroundBattery
 import app.getknit.knit.ui.camera.openAppSettings
 import app.getknit.knit.ui.components.AdaptiveRow
 import app.getknit.knit.ui.components.Avatar
+import app.getknit.knit.ui.components.PeerNameText
 import app.getknit.knit.ui.components.BarTitle
 import app.getknit.knit.ui.deviceSupervision
 import app.getknit.knit.ui.openUnusedAppPauseSettings
@@ -413,8 +414,10 @@ private fun ProfileHeaderRow(
         )
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            PeerNameText(
                 text = header.name,
+                discriminator = null,
+                nodeId = header.nodeId,
                 style = MaterialTheme.typography.titleMedium,
             )
             header.alias?.let { alias ->

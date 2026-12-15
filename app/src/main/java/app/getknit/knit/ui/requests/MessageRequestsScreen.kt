@@ -174,6 +174,7 @@ private fun RequestRowItem(
             PeerNameText(
                 text = row.title,
                 discriminator = row.discriminator,
+                nodeId = row.conversationId.takeIf { !row.isGroup },
                 style = MaterialTheme.typography.titleMedium,
             )
             row.lastPreview?.let { preview ->

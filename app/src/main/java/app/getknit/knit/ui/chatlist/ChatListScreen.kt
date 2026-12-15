@@ -665,6 +665,7 @@ internal fun ConversationListItem(
                 PeerNameText(
                     text = row.title,
                     discriminator = row.discriminator,
+                    nodeId = row.id.takeIf { !row.isGroup && !row.isRoom },
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(Modifier.height(2.dp))

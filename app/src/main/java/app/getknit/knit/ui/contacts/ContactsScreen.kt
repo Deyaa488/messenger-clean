@@ -289,6 +289,7 @@ private fun ContactRow(
         PeerNameText(
             text = contact.displayName,
             discriminator = contact.discriminator,
+            nodeId = contact.nodeId,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )

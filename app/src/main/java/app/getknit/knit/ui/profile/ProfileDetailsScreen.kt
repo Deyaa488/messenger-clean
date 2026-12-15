@@ -542,6 +542,7 @@ private fun PeerHeader(
         PeerNameText(
             text = state.displayName,
             discriminator = state.discriminator,
+            nodeId = state.nodeId,
             style = MaterialTheme.typography.titleLarge,
             maxLines = Int.MAX_VALUE,
         )

@@ -62,7 +62,12 @@ import app.getknit.knit.ui.blocked.BlockedUsersScreen
 import app.getknit.knit.ui.callsettings.CallSettingsScreen
 import app.getknit.knit.ui.chat.MessageDetailsScreen
 import app.getknit.knit.ui.commons.CommonsDetailsScreen
+import app.getknit.knit.data.PeerRepository
+import app.getknit.knit.identity.Identity
+import app.getknit.knit.ui.components.LocalDevBadges
 import app.getknit.knit.ui.components.LocalPeerBadges
+import app.getknit.knit.ui.components.resolveDevVerifiedNodeIds
+import kotlinx.coroutines.flow.combine
 import app.getknit.knit.ui.contacts.ContactsScreen
 import app.getknit.knit.ui.custom.CustomMessengerScreen
 import app.getknit.knit.ui.devview.EventConsoleScreen
@@ -321,6 +326,19 @@ fun KnitApp(startRoute: String? = null) {
             fadeOut(animationSpec = fade) + slideOutHorizontally(animationSpec = slide) { it / NAV_SLIDE_DIVISOR }
         }
     val peerBadges by koinInject<PeerBadges>().shown.collectAsStateWithLifecycle()
+    val peerRepository = koinInject<PeerRepository>()
+    val identity = koinInject<Identity>()
+    var ownNodeId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(identity) {
+        ownNodeId = runCatching { identity.nodeId() }.getOrNull()
+    }
+    val devBadgesFlow =
+        remember(peerRepository, settings, ownNodeId) {
+            combine(peerRepository.observePeers(), settings.status) { peers, ownStatus ->
+                resolveDevVerifiedNodeIds(peers, ownNodeId, ownStatus)
+            }
+        }
+    val devBadges by devBadgesFlow.collectAsStateWithLifecycle(initialValue = emptySet())
 
     val navigateFromCustomUi: (String, String?) -> Unit = { screen, param ->
         when (screen) {
@@ -345,7 +363,7 @@ fun KnitApp(startRoute: String? = null) {
         }
     }
 
-    CompositionLocalProvider(LocalPeerBadges provides peerBadges) {
+    CompositionLocalProvider(LocalPeerBadges provides peerBadges, LocalDevBadges provides devBadges) {
         NavHost(
             navController = navController,
             startDestination = start,

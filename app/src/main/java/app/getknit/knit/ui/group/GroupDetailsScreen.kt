@@ -350,6 +350,7 @@ internal fun MemberRow(
         PeerNameText(
             text = member.displayName,
             discriminator = member.discriminator,
+            nodeId = member.nodeId,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )

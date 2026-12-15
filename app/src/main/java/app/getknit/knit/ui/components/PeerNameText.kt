@@ -7,11 +7,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import app.getknit.knit.ui.preview.KnitPreview
 
@@ -26,6 +31,8 @@ import app.getknit.knit.ui.preview.KnitPreview
  * `contentDescription`, so the accessibility suite sees no redundant description.
  */
 @Composable
+private const val DEV_BADGE_INLINE_ID = "dev_verified_badge"
+
 fun PeerNameText(
     text: String,
     discriminator: String?,
@@ -35,22 +42,58 @@ fun PeerNameText(
     fontWeight: FontWeight? = null,
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Ellipsis,
+    nodeId: String? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val mutedSize = MaterialTheme.typography.labelMedium.fontSize
+    val showDevBadge = hasDevVerifiedBadge(nodeId)
     val annotated =
-        remember(text, discriminator, muted, mutedSize) {
+        remember(text, discriminator, muted, mutedSize, showDevBadge) {
             buildAnnotatedString {
-                append(text)
                 val suffix = discriminator?.let { " ($it)" }
-                if (suffix != null && text.endsWith(suffix)) {
+                val hasSuffix = suffix != null && text.endsWith(suffix)
+                if (hasSuffix && suffix != null) {
+                    val base = text.substring(0, text.length - suffix.length)
+                    append(base)
+                    if (showDevBadge) {
+                        append(" ")
+                        appendInlineContent(DEV_BADGE_INLINE_ID, "✓")
+                    }
+                    val start = length
+                    append(suffix)
                     addStyle(
                         SpanStyle(color = muted, fontSize = mutedSize, fontWeight = FontWeight.Normal),
-                        text.length - suffix.length,
-                        text.length,
+                        start,
+                        length,
                     )
+                } else {
+                    append(text)
+                    if (showDevBadge) {
+                        append(" ")
+                        appendInlineContent(DEV_BADGE_INLINE_ID, "✓")
+                    }
                 }
             }
+        }
+    val inlineContent =
+        if (showDevBadge) {
+            val badgeSp = if (style.fontSize.isSp) style.fontSize else 16.sp
+            remember(badgeSp) {
+                mapOf(
+                    DEV_BADGE_INLINE_ID to
+                        InlineTextContent(
+                            Placeholder(
+                                width = badgeSp,
+                                height = badgeSp,
+                                placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+                            ),
+                        ) {
+                            DevVerifiedBadgeIcon()
+                        },
+                )
+            }
+        } else {
+            emptyMap()
         }
     Text(
         text = annotated,
@@ -60,6 +103,7 @@ fun PeerNameText(
         fontWeight = fontWeight,
         maxLines = maxLines,
         overflow = overflow,
+        inlineContent = inlineContent,
     )
 }
 

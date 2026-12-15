@@ -228,4 +228,41 @@ class CommunityModerationTest {
         val legacyDecoded = CommunityModerationCodec.decode("\u2063MOD:MUTE:peer_2|24|$exp\u2063")
         assertEquals(CommunityModerationCodec.Command.Mute("peer_2", 24, exp, issuedAtMs = t0), legacyDecoded)
     }
+
+    @Test
+    fun unmuteCancelsActiveMuteAndBlocksStaleReplay() {
+        val storage = InMemoryStorage()
+        val engine = CommunityModerationEngine(storage)
+        val dev = "dev_node"
+        val mod = "mod_node"
+        val member = "member_node"
+        val outsider = "outsider_node"
+        val t0 = 2_000_000_000L
+        val fourHoursMs = 4 * 3600_000L
+
+        assertTrue(engine.applyCommand(dev, "Deyaa", true, CommunityModerationCodec.Command.Promote(mod), nowMs = t0))
+        val muteCmd = CommunityModerationCodec.Command.Mute(member, 4, t0 + fourHoursMs, issuedAtMs = t0)
+        assertTrue(engine.applyCommand(mod, "Mod", false, muteCmd, nowMs = t0))
+        assertNotNull(engine.activeMuteFor(member, nowMs = t0 + 60_000L))
+
+        // Unauthorized outsider cannot unmute
+        val unmuteCmd = CommunityModerationCodec.Command.Unmute(member, issuedAtMs = t0 + 120_000L)
+        assertFalse(engine.applyCommand(outsider, "Outsider", false, unmuteCmd, nowMs = t0 + 120_000L))
+        assertNotNull(engine.activeMuteFor(member, nowMs = t0 + 120_000L))
+
+        // Wire round-trip for UNMUTE
+        val encoded = CommunityModerationCodec.encode(unmuteCmd)
+        assertTrue(CommunityModerationCodec.isModControl(encoded))
+        assertEquals(unmuteCmd, CommunityModerationCodec.decode(encoded))
+
+        // Authorized moderator cancels mute early
+        assertTrue(engine.applyCommand(mod, "Mod", false, unmuteCmd, nowMs = t0 + 120_000L))
+        assertNull(engine.activeMuteFor(member, nowMs = t0 + 120_001L))
+        assertFalse(engine.shouldHideCommunityMessage(member, t0 + 130_000L, nowMs = t0 + 130_000L))
+
+        // Replaying the older MUTE frame after app restart must NOT re-mute the member
+        val restarted = CommunityModerationEngine(storage)
+        assertFalse(restarted.applyCommand(mod, "Mod", false, muteCmd, nowMs = t0 + 180_000L))
+        assertNull(restarted.activeMuteFor(member, nowMs = t0 + 180_000L))
+    }
 }
