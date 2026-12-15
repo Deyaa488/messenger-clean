@@ -2318,6 +2318,167 @@ body {
       flex-shrink: 0;
     }
 
+
+    /* === V4.1 Unified Shape Design Language & Frameless Media Bubbles === */
+    :root {
+      --radius-circle: 50%;
+      --radius-pill: 999px;
+      --radius-composer-pill: 24px;
+      --radius-sheet: 22px;
+      --radius-bubble: 18px;
+      --radius-card: 16px;
+      --radius-media: 16px;
+      --btn-circle-bg: var(--surface-2);
+      --btn-circle-hover: var(--surface-3);
+      --btn-circle-border: var(--border);
+    }
+
+    /* 1. Standalone circular buttons: 100% circular, unified sizing & color language */
+    .icon-btn,
+    .voice-bar-btn,
+    .scroll-bottom-btn,
+    .modal-close,
+    .lightbox-btn,
+    .chat-back-btn,
+    .send-btn,
+    .composer-action-btn,
+    .dev-color-clear {
+      border-radius: var(--radius-circle) !important;
+    }
+    .chat-header .icon-btn,
+    .sidebar-header .icon-btn,
+    .voice-bar-btn,
+    .modal-close {
+      width: 38px !important;
+      height: 38px !important;
+      min-width: 38px !important;
+      background: var(--btn-circle-bg);
+      border: 1px solid var(--btn-circle-border);
+      color: var(--text);
+    }
+    .chat-header .icon-btn:hover,
+    .sidebar-header .icon-btn:hover,
+    .voice-bar-btn:hover,
+    .modal-close:hover {
+      background: var(--btn-circle-hover);
+    }
+    .scroll-bottom-btn,
+    .composer-action-btn,
+    .send-btn {
+      width: 44px !important;
+      height: 44px !important;
+      min-width: 44px !important;
+    }
+    .scroll-bottom-btn {
+      background: var(--btn-circle-bg);
+      border: 1px solid var(--btn-circle-border);
+      color: var(--text);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    }
+    .composer-pill .icon-btn {
+      background: transparent !important;
+      border-color: transparent !important;
+    }
+    .composer-pill .icon-btn:hover {
+      background: var(--btn-circle-hover) !important;
+    }
+
+    /* 2. Elongated containers & multi-element panels: pill-like / deeply rounded */
+    .composer-pill,
+    .search-box,
+    .community-mute-banner,
+    .tiny-preview-bar,
+    .dev-color-chip-bar {
+      border-radius: var(--radius-composer-pill) !important;
+    }
+    .filter-tab,
+    .view-once-chip,
+    .privacy-shield-btn,
+    .toast {
+      border-radius: var(--radius-pill) !important;
+    }
+    .composer-tools-sheet,
+    .emoji-picker,
+    .modal-box,
+    .ctx-menu,
+    .privacy-shield-card {
+      border-radius: var(--radius-sheet) !important;
+    }
+    .reply-preview,
+    .attachment-preview,
+    .pinned-msg-banner {
+      border-radius: 18px !important;
+    }
+
+    /* 3. Text message bubbles & file/attachment cards: moderate rounded rectangle */
+    .msg-bubble {
+      border-radius: var(--radius-bubble) !important;
+    }
+    .msg.sent .msg-bubble:not(.frameless-media) {
+      border-end-end-radius: 6px !important;
+    }
+    .msg.received .msg-bubble:not(.frameless-media) {
+      border-end-start-radius: 6px !important;
+    }
+    .msg-file,
+    .msg-voice,
+    .msg-view-once {
+      border-radius: var(--radius-card) !important;
+    }
+
+    /* 4. Frameless Media Bubbles (regular chat photos only — excludes viewOnce & lightbox) */
+    .msg-bubble.frameless-media {
+      background: transparent !important;
+      padding: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: var(--radius-media) !important;
+      overflow: hidden;
+      position: relative;
+      max-width: min(280px, 76vw);
+    }
+    .msg-bubble.frameless-media .msg-image {
+      position: relative;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: var(--radius-media) !important;
+      overflow: hidden;
+      background: transparent !important;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.16);
+    }
+    .msg-bubble.frameless-media .msg-image img {
+      display: block;
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+      border-radius: var(--radius-media) !important;
+    }
+    .msg-meta.media-overlay-meta {
+      position: absolute;
+      bottom: 8px;
+      inset-inline-end: 8px;
+      margin: 0 !important;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(0, 0, 0, 0.46);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 255, 255, 0.95) !important;
+      font-size: 11px;
+      line-height: 1.2;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .msg-meta.media-overlay-meta .check-icon {
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .msg-meta.media-overlay-meta .check-icon.read {
+      color: #60a5fa !important;
+    }
+
 </style>
 <script>(function(){try{var p=JSON.parse(localStorage.getItem('knit-ui-prefs-v2')||'{}');var t=p.theme||localStorage.getItem('knit-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(_){}})();</script></head>
 <body>
@@ -4334,16 +4495,21 @@ function messageHtml(m, conv, searchQ) {
   } else if (isFxBubble && !emojiOnly && m.type !== 'image') {
     bubbleFxClass = ' dev-colored dev-fx-' + rawBubbleToken.slice(3);
   }
+  const isFramelessPhoto = (m.type === 'image' && !m.viewOnce && !m.deleted && !!m.data && !m.replyTo && !(m.text && m.text.trim()));
+  const mediaOverlayMetaHtml = isFramelessPhoto
+    ? `<div class="msg-meta media-overlay-meta"><span dir="ltr">${formatTime(m.ts)}</span>${checks}</div>`
+    : '';
+  const belowMetaHtml = isFramelessPhoto
+    ? ''
+    : `<div class="msg-meta"><span dir="ltr">${formatTime(m.ts)}</span>${checks}</div>`;
+  const finalBubbleContent = isFramelessPhoto ? (bodyContent + mediaOverlayMetaHtml) : bodyContent;
   return `
     <div class="${classes.join(' ')}" data-msg-id="${m.id}" data-sender-id="${m.senderId}">
       ${senderHeaderHtml}
-      <div class="msg-bubble ${emojiOnly ? 'emoji-only' : ''}${m.type === 'image' && !m.viewOnce ? ' image-bubble' : ''}${bubbleFxClass}"${bubbleInlineStyle}>${bodyContent}</div>
+      <div class="msg-bubble ${emojiOnly ? 'emoji-only' : ''}${m.type === 'image' && !m.viewOnce ? ' image-bubble' : ''}${isFramelessPhoto ? ' frameless-media' : ''}${bubbleFxClass}"${isFramelessPhoto ? '' : bubbleInlineStyle}>${finalBubbleContent}</div>
       ${progressHtml}
       ${reactionsHtml}
-      <div class="msg-meta">
-        <span dir="ltr">${formatTime(m.ts)}</span>
-        ${checks}
-      </div>
+      ${belowMetaHtml}
     </div>`;
 }
 
