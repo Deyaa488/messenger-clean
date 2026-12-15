@@ -9,6 +9,9 @@ import app.getknit.knit.clampToUtf16
 import app.getknit.knit.data.AnimatedImage
 import app.getknit.knit.data.AttachmentIdentities
 import app.getknit.knit.data.BlobRepository
+import app.getknit.knit.data.CommunityModerationCodec
+import app.getknit.knit.data.CommunityModerationEngine
+import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.data.GroupRepository
 import app.getknit.knit.data.KnitDatabase
 import app.getknit.knit.data.MeshBlobStore
@@ -323,6 +326,7 @@ class InboundPipeline(
     private val onProfileCapabilities: (nodeId: String, capabilities: Long?) -> Unit = { _, _ -> },
     // The carrier budget ([CARRIER_BLOB_BUDGET_BYTES]); `mesh/lab` shrinks it to fill it with a few pictures.
     private val carrierBlobBudgetBytes: Long = CARRIER_BLOB_BUDGET_BYTES,
+    private val communityModeration: CommunityModerationEngine? = null,
 ) {
     // The title and avatar a notification wears, resolved from the conversation alone — the resolver the
     // conversation shortcuts share, so a refreshed shortcut and the next notification agree (ADR 2026-10.jbsa).
@@ -3984,6 +3988,34 @@ class InboundPipeline(
         // floods (otherwise bounded only by the 512 KiB record cap → unbounded local growth). Mirrors the profile
         // name/status clamp in handleProfile.
         val body = content.body.clampToUtf16(TextLimits.MESSAGE)
+        val clampedSentAt = clampFuture(env.sentAt)
+        val isModControl = CommunityModerationCodec.isModControl(body)
+        if (communityModeration != null) {
+            if (isModControl) {
+                val cmd = CommunityModerationCodec.decode(body)
+                if (cmd != null) {
+                    val senderPeer = peers.find(env.senderId)
+                    val senderIsDev =
+                        (senderPeer?.status?.isNotEmpty() == true &&
+                            DevCosmeticsCodec.decode(senderPeer.status).cosmetics?.badge == true) ||
+                            (env.senderId == me && communityModeration.isDeveloper(me))
+                    communityModeration.applyCommand(
+                        senderNodeId = env.senderId,
+                        senderName = senderPeer?.name?.takeIf { it.isNotBlank() } ?: env.senderId.take(8),
+                        senderIsDeveloperAuthority = senderIsDev,
+                        cmd = cmd,
+                        nowMs = clampedSentAt,
+                    )
+                }
+            } else if (
+                Conversations.kindFor(conversationId) == ConversationKind.NEARBY &&
+                communityModeration.shouldHideCommunityMessage(env.senderId, clampedSentAt, clock())
+            ) {
+                // Muted sender in Community: drop from persistence and notifications while preserving mesh acks.
+                if (ack) acknowledge(env, me, plane)
+                return
+            }
+        }
         val built =
             MessageEntity(
                 id = env.id,
@@ -4041,7 +4073,7 @@ class InboundPipeline(
         // above and still acks below — only the interruption is withheld (the Message Requests gate). Custody
         // and relay run outside this dispatch path (before it / after it returns), so mesh convergence is
         // untouched; this is a purely local presentation decision.
-        if (isNew) {
+        if (isNew && !isModControl) {
             val (shown, fileName) = notificationSubject(content, sealed, video)
             if (isAccepted(conversationId, me)) {
                 if (env.senderId != me && content.mentions.mention(me)) {

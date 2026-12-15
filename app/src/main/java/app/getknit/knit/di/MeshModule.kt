@@ -14,6 +14,7 @@ import app.getknit.knit.call.CallManager
 import app.getknit.knit.call.CallPhase
 import app.getknit.knit.call.TurnTargets
 import app.getknit.knit.crash.ProcessExitReasons
+import app.getknit.knit.data.CommunityModerationEngine
 import app.getknit.knit.data.KnitDatabase
 import app.getknit.knit.data.MeshBlobStore
 import app.getknit.knit.data.crypto.IdentityKeyStore
@@ -573,6 +574,7 @@ val meshModule =
                 // counts deep sleep.
                 directContacts = get(),
                 elapsedRealtime = SystemClock::elapsedRealtime,
+                communityModeration = CommunityModerationEngine.shared(androidContext()),
             ).also { manager ->
                 // The compact LoRa DM (ADR 2026-10.x9fa), where the build carries the plane: the transport is reached at
                 // call time, the seam the two constructions need one late edge for. Unbound, the profile never claims it.

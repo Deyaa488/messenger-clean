@@ -265,4 +265,48 @@ class CommunityModerationTest {
         assertFalse(restarted.applyCommand(mod, "Mod", false, muteCmd, nowMs = t0 + 180_000L))
         assertNull(restarted.activeMuteFor(member, nowMs = t0 + 180_000L))
     }
+
+    @Test
+    fun centralizedOutgoingSendGate_blocksMutedMember_allowsControlFrames_andUnblocksAfterUnmute() {
+        val engine = CommunityModerationEngine(InMemoryStorage())
+        val dev = "node_dev"
+        val mod = "node_mod"
+        val user = "node_user"
+        val t0 = 1_700_000_000_000L
+        val fourHoursMs = 4L * 3600_000L
+
+        assertTrue(engine.applyCommand(dev, "Deyaa", true, CommunityModerationCodec.Command.Promote(mod), nowMs = t0))
+        assertFalse(engine.shouldBlockOutgoingCommunitySend(user, "Hello Community", nowMs = t0))
+
+        // Mute user
+        assertTrue(
+            engine.applyCommand(
+                mod,
+                "Mod",
+                false,
+                CommunityModerationCodec.Command.Mute(user, 4, t0 + fourHoursMs, issuedAtMs = t0),
+                nowMs = t0,
+            ),
+        )
+        // Normal text, retried text, forwarded text, and empty media body are all blocked
+        assertTrue(engine.shouldBlockOutgoingCommunitySend(user, "Hello again", nowMs = t0 + 1_000L))
+        assertTrue(engine.shouldBlockOutgoingCommunitySend(user, "", nowMs = t0 + 1_000L))
+        // Developer is never blocked
+        assertFalse(engine.shouldBlockOutgoingCommunitySend(dev, "Admin announcement", nowMs = t0 + 1_000L))
+        // Moderation control frames are never blocked by sender gate
+        val unmuteWire = CommunityModerationCodec.encode(CommunityModerationCodec.Command.Unmute(user, issuedAtMs = t0 + 2_000L))
+        assertFalse(engine.shouldBlockOutgoingCommunitySend(user, unmuteWire, nowMs = t0 + 2_000L))
+
+        // After UNMUTE, user can send again immediately
+        assertTrue(
+            engine.applyCommand(
+                mod,
+                "Mod",
+                false,
+                CommunityModerationCodec.Command.Unmute(user, issuedAtMs = t0 + 2_000L),
+                nowMs = t0 + 2_000L,
+            ),
+        )
+        assertFalse(engine.shouldBlockOutgoingCommunitySend(user, "Back in Community", nowMs = t0 + 3_000L))
+    }
 }

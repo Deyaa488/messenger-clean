@@ -137,7 +137,11 @@ import app.getknit.knit.mesh.protocol.CallPayload
 import app.getknit.knit.notifications.MessageNotifier
 import app.getknit.knit.ui.call.stt.SttModelStore
 import app.getknit.knit.ui.chat.messagePreview
+import androidx.compose.runtime.CompositionLocalProvider
+import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.ui.components.Avatar
+import app.getknit.knit.ui.components.LocalDevBadges
+import app.getknit.knit.ui.components.PeerNameText
 import app.getknit.knit.ui.preview.KnitPreview
 import app.getknit.knit.ui.preview.PREVIEW_NOW
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -263,11 +267,19 @@ class CallActivity :
         val peerId = state?.peerId
         var name by remember { mutableStateOf("") }
         var avatarHash by remember { mutableStateOf<String?>(null) }
+        var devBadges by remember { mutableStateOf<Set<String>>(emptySet()) }
         var caller by remember { mutableStateOf<CallerContext?>(null) }
         LaunchedEffect(peerId) {
             if (peerId == null) return@LaunchedEffect
             name = callerName(peers, peerId)
-            avatarHash = peers.find(peerId)?.avatarHash
+            val peer = peers.find(peerId)
+            avatarHash = peer?.avatarHash
+            devBadges =
+                if (peer != null && peer.status.isNotEmpty() && DevCosmeticsCodec.decode(peer.status).cosmetics?.badge == true) {
+                    setOf(peerId)
+                } else {
+                    emptySet()
+                }
             caller = runCatching { callerContext(this@CallActivity, peerId, peers, messages, groups, settings, identity) }.getOrNull()
         }
         // Over the lock screen the last message stays hidden; unlocking with the call up shows it without a restart.
@@ -320,6 +332,7 @@ class CallActivity :
         val earpiece = routing?.current?.kind == CallAudioRoute.Kind.EARPIECE
         // Read again as the model's state moves: a tap on Download is when the route matters.
         val metered = remember(model) { stt?.metered() == true }
+        CompositionLocalProvider(LocalDevBadges provides devBadges) {
         CallScreen(
             state = state,
             name = name,
@@ -363,6 +376,7 @@ class CallActivity :
             captionsOn = captionsOn,
             onCaptions = { on -> lifecycleScope.launch { transcriptStore?.setLiveCaptions(on) } },
         )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -626,8 +640,9 @@ private fun StackedFace(
             )
         }
         Spacer(Modifier.height(24.dp))
-        Text(
-            name,
+        PeerNameText(
+            text = name,
+            nodeId = state?.peerId,
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -715,7 +730,7 @@ private fun InlineFace(
         )
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            PeerNameText(text = name, nodeId = state?.peerId, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!status.isNullOrBlank()) {
                 Text(
                     status,

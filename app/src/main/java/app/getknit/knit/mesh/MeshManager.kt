@@ -16,6 +16,7 @@ import app.getknit.knit.contacts.DirectContacts
 import app.getknit.knit.data.AttachmentIdentities
 import app.getknit.knit.data.AttachmentStore
 import app.getknit.knit.data.BlobRepository
+import app.getknit.knit.data.CommunityModerationEngine
 import app.getknit.knit.data.GroupRepository
 import app.getknit.knit.data.KnitDatabase
 import app.getknit.knit.data.MeshBlobStore
@@ -429,6 +430,7 @@ class MeshManager(
     private val presenceLinkUpDelayMs: () -> Long = {
         Random.nextLong(PresenceKeyEngine.LINK_UP_DELAY_MIN_MS, PresenceKeyEngine.LINK_UP_DELAY_MAX_MS + 1)
     },
+    private val communityModeration: CommunityModerationEngine? = null,
 ) : MeshController,
     TransferSignals,
     CallSignals,
@@ -859,6 +861,7 @@ class MeshManager(
             loraSeen = loraSeen,
             presenceKeys = presenceKeyStore,
             onProfileCapabilities = ::onProfileCapabilities,
+            communityModeration = communityModeration,
         )
 
     // Reconstructed per session so its inbound collector + relay jobs live on the session scope and are
@@ -1787,12 +1790,17 @@ class MeshManager(
         draftTranslatedFrom: String?,
     ): Boolean {
         val isRoom = recipientId == null && group == null
+        val me = identity.nodeId()
+        // Authoritative centralized Community restriction check covering WebView, native Compose,
+        // retry, forwarding, media, and notification replies. Moderation control frames pass through.
+        if (isRoom && communityModeration?.shouldBlockOutgoingCommunitySend(me, text, clock()) == true) {
+            return false
+        }
         // Whoever built it, a frame carries only what the wire does not imply: English by an English reader costs 0.
         val langs = declared.normalized()
         if (isRoom && isTextFlagged(text, "outgoing", isRoom = true)) return false
         // Indexed by the caller against exactly this text (it rebases across its own trim): normalised, never shifted.
         val spans = StyleSpans.normalize(text, styles)
-        val me = identity.nodeId()
         val id = FrameId.new()
         val sentAt = clock()
         val conversationId = Conversations.idFor(me, recipientId, me, group?.id)

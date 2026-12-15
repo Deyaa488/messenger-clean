@@ -111,6 +111,7 @@ import app.getknit.knit.ui.deviceSupervision
 import app.getknit.knit.ui.preview.KnitPreview
 import app.getknit.knit.ui.preview.PREVIEW_NOW
 import app.getknit.knit.ui.rememberOnResume
+import app.getknit.knit.ui.components.PeerNameText
 import app.getknit.knit.ui.theme.knitColors
 import app.getknit.knit.ui.util.compactTimeAgo
 import app.getknit.knit.ui.util.countText
@@ -1222,8 +1223,9 @@ private fun NodeName(node: NodeInfo) {
         Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(dotColor))
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(
+            PeerNameText(
                 text = node.displayName,
+                nodeId = node.nodeId,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

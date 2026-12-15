@@ -294,11 +294,29 @@ fun CustomMessengerScreen(
             }
         }
 
+    val multiPhotoPickerLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5),
+        ) { uris: List<Uri> ->
+            if (uris.isNotEmpty()) {
+                logUi("Multi photo picker selected ${uris.size} URI(s)")
+                bridge.handleSelectedImageUris(uris)
+            } else {
+                logUi("Multi photo picker cancelled")
+                bridge.handlePickerCancelled()
+            }
+        }
+
     LaunchedEffect(bridge, onNavigateRoute) {
         bridge.onOpenPicker = { category ->
             pendingPickerCategory = category
             when (category) {
-                "image", "wallpaper" -> {
+                "image" -> {
+                    multiPhotoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                }
+                "wallpaper" -> {
                     photoPickerLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                     )
@@ -327,6 +345,12 @@ fun CustomMessengerScreen(
         webView.evaluateJavascript(
             """
             (function() {
+               const medEd = document.getElementById('mediaEditorModal');
+               if (medEd && medEd.classList.contains('active')) {
+                   if (window.closeMediaEditor) window.closeMediaEditor();
+                   else medEd.classList.remove('active');
+                   return true;
+               }
                const imgv = document.getElementById('imageViewer');
                if (imgv && imgv.classList.contains('active')) {
                    if (window.closeImageViewer) window.closeImageViewer();

@@ -43,6 +43,7 @@ import app.getknit.knit.call.CallPhase
 import app.getknit.knit.call.CallState
 import app.getknit.knit.data.PeerRepository
 import app.getknit.knit.ui.components.Avatar
+import app.getknit.knit.ui.components.PeerNameText
 import app.getknit.knit.ui.preview.KnitPreview
 import app.getknit.knit.ui.preview.PREVIEW_NOW
 import kotlinx.coroutines.CoroutineScope
@@ -137,7 +138,7 @@ internal fun CallBar(
             Avatar(avatarHash = avatarHash, name = name, nodeId = state.peerId, size = 36.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                PeerNameText(text = name, nodeId = state.peerId, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (incoming) {
                         stringResource(

@@ -260,6 +260,21 @@ class CommunityModerationEngine(
         return messageSentAtMs >= startMs && messageSentAtMs < rec.expiresAtMs
     }
 
+    /**
+     * Centralized sender-side enforcement for Community (NEARBY) outgoing sends.
+     * Never blocks moderation control frames (`⁣MOD:...`) so authorized MUTE/UNMUTE/SYNC
+     * commands remain functional, and never blocks the developer.
+     */
+    fun shouldBlockOutgoingCommunitySend(
+        senderNodeId: String,
+        body: String,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (senderNodeId.isBlank() || isDeveloper(senderNodeId)) return false
+        if (CommunityModerationCodec.isModControl(body)) return false
+        return activeMuteFor(senderNodeId, nowMs) != null
+    }
+
     fun pinnedMessages(conversationId: String): List<String> = state.pinnedByConv[conversationId].orEmpty()
 
     fun snapshot(
@@ -531,6 +546,23 @@ class CommunityModerationEngine(
     }
 
     companion object {
+        @Volatile
+        private var sharedInstance: CommunityModerationEngine? = null
+
+        /**
+         * Process-wide shared moderation engine backed by SharedPreferences so MeshManager,
+         * InboundPipeline, KnitBridge, MessageNotifier, and NotificationActionReceiver all
+         * observe and update the exact same live state (even when WebView is closed).
+         */
+        fun shared(context: Context): CommunityModerationEngine {
+            sharedInstance?.let { return it }
+            return synchronized(this) {
+                sharedInstance ?: CommunityModerationEngine(
+                    SharedPrefsModerationStorage(context.applicationContext),
+                ).also { sharedInstance = it }
+            }
+        }
+
         /** Reads the live persisted moderation state to check if [nodeId] is actively muted in Community. */
         fun isMutedInPrefs(
             context: Context,
@@ -540,7 +572,7 @@ class CommunityModerationEngine(
             if (nodeId.isBlank()) return false
             val devUnlocked = context.getSharedPreferences("knit_dev_prefs_v1", Context.MODE_PRIVATE).getBoolean("unlocked", false)
             if (devUnlocked) return false
-            val engine = CommunityModerationEngine(SharedPrefsModerationStorage(context))
+            val engine = shared(context)
             return !engine.isDeveloper(nodeId) && engine.activeMuteFor(nodeId, nowMs) != null
         }
 
@@ -552,7 +584,7 @@ class CommunityModerationEngine(
             nowMs: Long = System.currentTimeMillis(),
         ): Boolean {
             if (senderNodeId.isBlank()) return false
-            val engine = CommunityModerationEngine(SharedPrefsModerationStorage(context))
+            val engine = shared(context)
             return engine.shouldHideCommunityMessage(senderNodeId, messageSentAtMs, nowMs)
         }
     }

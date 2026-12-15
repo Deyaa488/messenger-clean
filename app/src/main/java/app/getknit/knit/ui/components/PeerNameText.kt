@@ -15,6 +15,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,16 +31,17 @@ import app.getknit.knit.ui.preview.KnitPreview
  * One `Text`, one semantics node: the announced text is the full label, and nothing here sets a
  * `contentDescription`, so the accessibility suite sees no redundant description.
  */
-@Composable
 private const val DEV_BADGE_INLINE_ID = "dev_verified_badge"
 
+@Composable
 fun PeerNameText(
     text: String,
-    discriminator: String?,
+    discriminator: String? = null,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
     fontWeight: FontWeight? = null,
+    textAlign: TextAlign? = null,
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Ellipsis,
     nodeId: String? = null,
@@ -98,6 +100,7 @@ fun PeerNameText(
     Text(
         text = annotated,
         modifier = modifier,
+        textAlign = textAlign,
         style = style,
         color = color,
         fontWeight = fontWeight,

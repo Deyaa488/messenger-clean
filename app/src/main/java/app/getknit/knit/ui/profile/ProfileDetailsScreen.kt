@@ -229,8 +229,9 @@ internal fun ProfileDetailsScreenContent(
                 // The person's name, not the word "Profile". The screen is about one contact, and the
                 // name is already the first thing the body repeats at display size.
                 title = {
-                    Text(
+                    PeerNameText(
                         text = state.displayName,
+                        nodeId = state.nodeId,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

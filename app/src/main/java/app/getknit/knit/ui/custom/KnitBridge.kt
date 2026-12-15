@@ -96,6 +96,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -235,7 +238,8 @@ class KnitBridge(
     private val viewOncePrefs = context.getSharedPreferences("knit_view_once_consumed", Context.MODE_PRIVATE)
     private val pinStore = ConversationPinStore(context.getSharedPreferences("knit_conv_prefs", Context.MODE_PRIVATE))
     private val devLocalPrefs = context.getSharedPreferences("knit_dev_local", Context.MODE_PRIVATE)
-    private val moderationEngine by lazy { CommunityModerationEngine(SharedPrefsModerationStorage(context)) }
+    private val moderationEngine by lazy { CommunityModerationEngine.shared(context) }
+    private val reactionMutexes = ConcurrentHashMap<String, Mutex>()
     private val deletedMessagesStore by lazy { DeletedMessagesStore(context) }
     private val avatarB64Cache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
@@ -1357,6 +1361,89 @@ class KnitBridge(
         }
     }
 
+    fun handleSelectedImageUris(uris: List<Uri>) {
+        val capped = uris.take(5)
+        if (capped.isEmpty()) {
+            handlePickerCancelled()
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            try {
+                val contentResolver = context.contentResolver
+                val items = mutableListOf<Map<String, String>>()
+                for ((idx, uri) in capped.withIndex()) {
+                    val mime = contentResolver.getType(uri) ?: "image/jpeg"
+                    var name = "image_${idx + 1}.jpg"
+                    var size = 0L
+                    contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                            if (nameIdx >= 0) name = cursor.getString(nameIdx) ?: name
+                            if (sizeIdx >= 0) size = cursor.getLong(sizeIdx)
+                        }
+                    }
+                    val token = "staged_" + UUID.randomUUID().toString()
+                    stagedAttachments[token] = StagedAttachment(uri, name, size, mime)
+                    var thumbBase64 = ""
+                    runCatching {
+                        val bmp = decodeOrientedBounded(context, uri, 240)
+                        if (bmp != null) {
+                            val out = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
+                            bmp.recycle()
+                            thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                        }
+                    }
+                    items.add(
+                        mapOf(
+                            "token" to token,
+                            "name" to name,
+                            "size" to size.toString(),
+                            "mime" to mime,
+                            "thumb" to thumbBase64,
+                        ),
+                    )
+                }
+                val payloadJson = json.encodeToString(items)
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
+                        "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
+                )
+            } catch (e: Exception) {
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر فتح الصور المختارة: ${escapeJs(e.message ?: "")}');")
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun loadStagedImageForEditor(token: String) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val staged = stagedAttachments[token] ?: return@launch
+                val bmp = decodeOrientedBounded(context, staged.uri, 1600) ?: return@launch
+                val out = ByteArrayOutputStream()
+                bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
+                bmp.recycle()
+                val dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onEditorImageLoaded) " +
+                        "window.KnitBridge.onEditorImageLoaded('${escapeJs(token)}', '$dataUrl');",
+                )
+            } catch (e: Exception) {
+                Log.w(KNIT_UI_TAG, "loadStagedImageForEditor failed: ${e.message}")
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun releaseStagedTokens(tokensJson: String) {
+        val tokens = runCatching { json.decodeFromString<List<String>>(tokensJson) }.getOrDefault(emptyList())
+        for (t in tokens) {
+            stagedAttachments.remove(t)
+        }
+    }
+
     fun handlePickerCancelled() {
         evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentCancelled();")
     }
@@ -2001,6 +2088,18 @@ class KnitBridge(
                     return@launch
                 }
                 val kind = Conversations.kindFor(msg.conversationId)
+                if (kind == ConversationKind.NEARBY && !devLocalPrefs.getBoolean("unlocked", false)) {
+                    val myId = identity.nodeId()
+                    val mute = moderationEngine.activeMuteFor(myId)
+                    if (mute != null && !CommunityModerationCodec.isModControl(msg.body)) {
+                        evaluateJs("if (window.showToast) window.showToast('أنت مقيد حالياً من الكتابة في المجتمع', 'error');")
+                        evaluateJs(
+                            "if (window.KnitBridge) window.KnitBridge.onMessageStatusChanged(" +
+                                "'${escapeJs(msg.conversationId)}', '${escapeJs(msgId)}', 'failed');",
+                        )
+                        return@launch
+                    }
+                }
                 val groupInfo =
                     if (kind == ConversationKind.GROUP) {
                         groupRepository.find(msg.conversationId)?.toGroupInfo()
@@ -2100,8 +2199,17 @@ class KnitBridge(
                 val mime = src.attachmentMime.orEmpty()
 
                 var sentCount = 0
+                var blockedCommunity = false
+                val myNodeId = identity.nodeId()
                 for (targetConvId in targets) {
                     val kind = Conversations.kindFor(targetConvId)
+                    if (kind == ConversationKind.NEARBY && !devLocalPrefs.getBoolean("unlocked", false)) {
+                        val mute = moderationEngine.activeMuteFor(myNodeId)
+                        if (mute != null) {
+                            blockedCommunity = true
+                            continue
+                        }
+                    }
                     val groupInfo =
                         if (kind == ConversationKind.GROUP) {
                             groupRepository.find(targetConvId)?.toGroupInfo()
@@ -2160,8 +2268,13 @@ class KnitBridge(
                     if (ok) sentCount++
                 }
                 val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
-                val toastMsg = if (isEn) "Forwarded to $sentCount chat(s)" else "تمت إعادة التوجيه إلى $sentCount محادثة"
-                evaluateJs("if (window.showToast) window.showToast('${escapeJs(toastMsg)}', 'success');")
+                if (blockedCommunity && sentCount == 0) {
+                    val errMsg = if (isEn) "You are currently muted in Community" else "أنت مقيد حالياً من الكتابة في المجتمع"
+                    evaluateJs("if (window.showToast) window.showToast('${escapeJs(errMsg)}', 'error');")
+                } else {
+                    val toastMsg = if (isEn) "Forwarded to $sentCount chat(s)" else "تمت إعادة التوجيه إلى $sentCount محادثة"
+                    evaluateJs("if (window.showToast) window.showToast('${escapeJs(toastMsg)}', 'success');")
+                }
             } catch (e: Exception) {
                 Log.e(KNIT_UI_TAG, "Error forwarding message", e)
             }
@@ -2331,42 +2444,45 @@ class KnitBridge(
     ) {
         if (emoji.isBlank()) return
         debugLog("[JS->KT] toggleReaction(msgId=$msgId, emoji=$emoji)")
+        val mutex = reactionMutexes.computeIfAbsent(msgId) { Mutex() }
         scope.launch(Dispatchers.IO) {
-            try {
-                val msg = messageRepository.find(msgId)
-                if (msg == null) {
-                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onReactionFailed('${escapeJs(msgId)}', 'الرسالة غير موجودة');")
-                    return@launch
-                }
-                val kind = Conversations.kindFor(msg.conversationId)
-                val groupInfo =
-                    if (kind == ConversationKind.GROUP) {
-                        groupRepository.find(msg.conversationId)?.toGroupInfo()
-                    } else {
-                        null
+            mutex.withLock {
+                try {
+                    val msg = messageRepository.find(msgId)
+                    if (msg == null) {
+                        evaluateJs("if (window.KnitBridge) window.KnitBridge.onReactionFailed('${escapeJs(msgId)}', 'الرسالة غير موجودة');")
+                        return@withLock
                     }
-                val recipientId = if (kind == ConversationKind.DM) msg.conversationId else null
+                    val kind = Conversations.kindFor(msg.conversationId)
+                    val groupInfo =
+                        if (kind == ConversationKind.GROUP) {
+                            groupRepository.find(msg.conversationId)?.toGroupInfo()
+                        } else {
+                            null
+                        }
+                    val recipientId = if (kind == ConversationKind.DM) msg.conversationId else null
 
-              val myNodeId = identity.nodeId()
-                val existingReactions = reactionRepository.observeReactionsIn(msg.conversationId).first()
-                val alreadyHas = existingReactions.any { it.messageId == msg.id && it.reactorNodeId == myNodeId && it.emoji == emoji }
-                val targetEmoji = if (alreadyHas) "" else emoji
-                val added = !alreadyHas
-                meshController.sendReaction(
-                    messageId = msg.id,
-                    emoji = targetEmoji,
-                    recipientId = recipientId,
-                    group = groupInfo,
-                )
-                evaluateJs(
-                    "if (window.KnitBridge) window.KnitBridge.onReactionConfirmed(" +
-                        "'${escapeJs(msg.conversationId)}', '${escapeJs(msg.id)}', '${escapeJs(emoji)}', $added, 'me');",
-                )
-            } catch (e: Exception) {
-                evaluateJs(
-                    "if (window.KnitBridge) window.KnitBridge.onReactionFailed(" +
-                        "'${escapeJs(msgId)}', '${escapeJs(e.message ?: "فشل إرسال التفاعل")}');",
-                )
+                    val myNodeId = identity.nodeId()
+                    val existingReactions = reactionRepository.observeReactionsIn(msg.conversationId).first()
+                    val alreadyHas = existingReactions.any { it.messageId == msg.id && it.reactorNodeId == myNodeId && it.emoji == emoji }
+                    val targetEmoji = if (alreadyHas) "" else emoji
+                    val added = !alreadyHas
+                    meshController.sendReaction(
+                        messageId = msg.id,
+                        emoji = targetEmoji,
+                        recipientId = recipientId,
+                        group = groupInfo,
+                    )
+                    evaluateJs(
+                        "if (window.KnitBridge) window.KnitBridge.onReactionConfirmed(" +
+                            "'${escapeJs(msg.conversationId)}', '${escapeJs(msg.id)}', '${escapeJs(emoji)}', $added, 'me');",
+                    )
+                } catch (e: Exception) {
+                    evaluateJs(
+                        "if (window.KnitBridge) window.KnitBridge.onReactionFailed(" +
+                            "'${escapeJs(msgId)}', '${escapeJs(e.message ?: "فشل إرسال التفاعل")}');",
+                    )
+                }
             }
         }
     }
