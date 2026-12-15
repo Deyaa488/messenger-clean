@@ -2072,7 +2072,253 @@ body {
 #settingsModal .setting-sub, #settingsModal .setting-desc {
   font-size: clamp(11.5px, 0.8rem, 13.5px);
 }
-   </style>
+   
+    /* === V4 Professional Unified Pill Composer & Tools Sheet === */
+    .composer {
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+      background: var(--sidebar-bg);
+      border-top: 1px solid var(--border);
+    }
+    .composer-row {
+      display: flex !important;
+      align-items: flex-end !important;
+      gap: 8px !important;
+      width: 100%;
+    }
+    .composer-pill {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      padding: 4px 6px;
+      border-radius: 24px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    .composer-pill:focus-within {
+      background: var(--surface-3);
+      border-color: rgba(10, 132, 255, 0.45);
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.10);
+    }
+    .composer-pill .icon-btn {
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
+      border-radius: 50%;
+      color: var(--text-2);
+      flex-shrink: 0;
+      position: relative;
+    }
+    .composer-pill .icon-btn:hover {
+      background: rgba(128, 128, 128, 0.14);
+      color: var(--text);
+    }
+    .composer-pill .composer-input-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      position: relative;
+    }
+    .composer-pill .composer-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 36px !important;
+      max-height: 136px;
+      padding: 7px 6px !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      font-size: 15px !important;
+      line-height: 1.42 !important;
+      box-shadow: none !important;
+    }
+    .composer-pill .composer-input:focus {
+      background: transparent !important;
+    }
+    .composer-pill .composer-input.tiny-mode {
+      border-radius: 12px !important;
+      background: rgba(10, 132, 255, 0.08) !important;
+      padding: 10px 8px !important;
+    }
+    .composer-more-btn svg {
+      transition: transform 0.22s var(--ease);
+    }
+    .composer-more-btn.open svg {
+      transform: rotate(45deg);
+    }
+    .composer-more-btn.has-active-tool::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      inset-inline-end: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px var(--surface-2);
+    }
+    .composer-action-btn {
+      width: 44px !important;
+      height: 44px !important;
+      min-width: 44px !important;
+      border-radius: 50% !important;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #voiceBtn.composer-action-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    #voiceBtn.composer-action-btn:hover {
+      background: var(--surface-3);
+    }
+    #sendBtn.composer-action-btn {
+      background: var(--bubble-sent);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(10, 132, 255, 0.32);
+    }
+    .composer-tools-sheet {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+      animation: slideDown 0.2s var(--ease);
+    }
+    .composer-tools-sheet[hidden] {
+      display: none !important;
+    }
+    .composer-tool-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 4px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .composer-tool-tile:active {
+      transform: scale(0.96);
+    }
+    .composer-tool-tile .tool-icon-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 132, 255, 0.12);
+      color: var(--accent);
+    }
+    .composer-tool-tile .tool-icon-wrap svg {
+      width: 20px;
+      height: 20px;
+    }
+    .composer-tool-tile[data-tool="file"] .tool-icon-wrap {
+      background: rgba(139, 92, 246, 0.14);
+      color: #8b5cf6;
+    }
+    .composer-tool-tile[data-tool="tiny"] .tool-icon-wrap {
+      background: rgba(245, 158, 11, 0.15);
+      color: #d97706;
+    }
+    .composer-tool-tile[data-tool="privacy"] .tool-icon-wrap {
+      background: rgba(16, 185, 129, 0.14);
+      color: #10b981;
+    }
+    .composer-tool-tile.active {
+      border-color: var(--accent);
+      background: rgba(10, 132, 255, 0.10);
+    }
+    .composer-tool-tile.active .tool-icon-wrap {
+      background: var(--accent);
+      color: #fff;
+    }
+    .composer-tool-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    /* Frosted Privacy Shield replacing cartoon overlay */
+    .privacy-shield-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      max-width: 300px;
+      padding: 28px 24px;
+      border-radius: 24px;
+      background: rgba(22, 26, 38, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      color: #f8fafc;
+    }
+    .privacy-shield-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 132, 255, 0.22);
+      border: 1px solid rgba(10, 132, 255, 0.4);
+      color: #60a5fa;
+    }
+    .privacy-shield-icon svg {
+      width: 28px;
+      height: 28px;
+    }
+    .privacy-shield-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .privacy-shield-sub {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: rgba(248, 250, 252, 0.72);
+    }
+    .privacy-shield-btn {
+      margin-top: 4px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .privacy-shield-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .community-mute-banner svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+</style>
 <script>(function(){try{var p=JSON.parse(localStorage.getItem('knit-ui-prefs-v2')||'{}');var t=p.theme||localStorage.getItem('knit-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(_){}})();</script></head>
 <body>
 
@@ -2241,18 +2487,35 @@ body {
           <button type="button" class="dev-color-clear" id="devColorChipClear" aria-label="إلغاء اللون">✕</button>
         </div>
         <div class="community-mute-banner" id="communityMuteBanner" hidden>
-          <span>🔇</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
           <span id="communityMuteText"></span>
         </div>
+        <div class="composer-tools-sheet" id="composerToolsSheet" hidden role="menu" aria-label="أدوات الإرسال">
+          <button type="button" class="composer-tool-tile" id="photoBtn" data-tool="photo" title="إرسال صورة من المعرض">
+            <span class="tool-icon-wrap"><svg><use href="#i-image"/></svg></span>
+            <span class="composer-tool-label">صورة</span>
+          </button>
+          <button type="button" class="composer-tool-tile" id="attachBtn" data-tool="file" title="إرسال ملف">
+            <span class="tool-icon-wrap"><svg><use href="#i-paperclip"/></svg></span>
+            <span class="composer-tool-label">ملف</span>
+          </button>
+          <button type="button" class="composer-tool-tile" id="tinyBtn" data-tool="tiny" title="وضع الكتابة المصغر">
+            <span class="tool-icon-wrap"><svg><use href="#i-tiny"/></svg></span>
+            <span class="composer-tool-label">نص مصغّر</span>
+          </button>
+          <button type="button" class="composer-tool-tile" id="privacyBtn" data-tool="privacy" title="وضع الخصوصية">
+            <span class="tool-icon-wrap"><svg><use href="#i-eye"/></svg></span>
+            <span class="composer-tool-label">الخصوصية</span>
+          </button>
+        </div>
         <div class="composer-row" id="composerRow">
-          <button class="icon-btn" id="photoBtn" title="إرسال صورة من المعرض"><svg><use href="#i-image"/></svg></button>
-          <button class="icon-btn" id="attachBtn" title="إرسال ملف"><svg><use href="#i-paperclip"/></svg></button>
-          <button class="icon-btn" id="emojiBtn" title="إيموجي"><svg><use href="#i-smile"/></svg></button>
-          <button class="icon-btn" id="tinyBtn" title="وضع الكتابة المصغر"><svg><use href="#i-tiny"/></svg></button>
-          <div class="composer-input-wrap" id="composerInputWrap"><textarea class="composer-input" id="msgInput" placeholder="اكتب رسالة..." rows="1"></textarea><div class="tiny-mirror" id="tinyMirror" aria-hidden="true" hidden><span class="tiny-mirror-inner" id="tinyMirrorInner"></span></div></div>
-          <button class="icon-btn" id="privacyBtn" title="وضع الخصوصية"><svg><use href="#i-eye"/></svg></button>
-          <button class="icon-btn record-btn" id="voiceBtn" title="تسجيل صوتي"><svg><use href="#i-mic"/></svg></button>
-          <button class="send-btn" id="sendBtn" hidden title="إرسال (Enter)"><svg><use href="#i-send"/></svg></button>
+          <div class="composer-pill">
+            <button type="button" class="icon-btn" id="emojiBtn" title="إيموجي" aria-label="إيموجي"><svg><use href="#i-smile"/></svg></button>
+            <div class="composer-input-wrap" id="composerInputWrap"><textarea class="composer-input" id="msgInput" placeholder="اكتب رسالة..." rows="1"></textarea><div class="tiny-mirror" id="tinyMirror" aria-hidden="true" hidden><span class="tiny-mirror-inner" id="tinyMirrorInner"></span></div></div>
+            <button type="button" class="icon-btn composer-more-btn" id="composerMoreBtn" title="المرفقات والأدوات" aria-label="المرفقات والأدوات" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+          </div>
+          <button type="button" class="icon-btn record-btn composer-action-btn" id="voiceBtn" title="تسجيل صوتي" aria-label="تسجيل صوتي"><svg><use href="#i-mic"/></svg></button>
+          <button type="button" class="send-btn composer-action-btn" id="sendBtn" hidden title="إرسال (Enter)" aria-label="إرسال"><svg><use href="#i-send"/></svg></button>
         </div>
 
         <div class="voice-rec-bar" id="voiceRecordBar" hidden>
@@ -2290,48 +2553,13 @@ body {
 </div>
 
 <div class="privacy-overlay" id="privacyOverlay">
-  <div class="privacy-character" id="privacyCharacter">
-    <svg class="character-svg" viewBox="0 0 400 640" id="characterSvg" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="faceGradient" cx="0.5" cy="0.4">
-          <stop offset="0%" stop-color="#fde2c8"/>
-          <stop offset="100%" stop-color="#f5cba7"/>
-        </radialGradient>
-        <radialGradient id="blushGrad">
-          <stop offset="0%" stop-color="#ff9da0" stop-opacity="0.6"/>
-          <stop offset="100%" stop-color="#ff9da0" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <ellipse cx="200" cy="590" rx="180" ry="110" fill="#4a5568"/>
-      <path d="M 30 640 Q 40 520, 120 480 Q 200 460, 280 480 Q 360 520, 370 640 Z" fill="#2d3748" opacity="0.9"/>
-      <path d="M 160 380 Q 160 430, 200 430 Q 240 430, 240 380 Z" fill="#e8b690"/>
-      <g id="headGroup">
-        <ellipse cx="200" cy="230" rx="150" ry="175" fill="#2d1b0e"/>
-        <ellipse cx="200" cy="240" rx="125" ry="145" fill="url(#faceGradient)"/>
-        <path d="M 75 165 Q 90 55, 200 55 Q 310 55, 325 165 Q 290 115, 200 105 Q 110 115, 75 165 Z" fill="#1f1208"/>
-        <path d="M 75 165 Q 68 200, 85 235 Q 78 180, 92 145 Z" fill="#1f1208"/>
-        <path d="M 325 165 Q 332 200, 315 235 Q 322 180, 308 145 Z" fill="#1f1208"/>
-        <path d="M 140 195 Q 160 182, 185 190" stroke="#1f1208" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-        <path d="M 215 190 Q 240 182, 260 195" stroke="#1f1208" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-        <g>
-          <ellipse cx="162" cy="238" rx="29" ry="34" fill="#ffffff"/>
-          <circle cx="162" cy="242" r="16" fill="#2c1810" class="pupil" data-base-cx="162" data-base-cy="242"/>
-          <circle cx="168" cy="234" r="5" fill="#ffffff"/>
-          <ellipse cx="162" cy="238" rx="29" ry="34" fill="#f5cba7" class="eyelid"/>
-        </g>
-        <g>
-          <ellipse cx="238" cy="238" rx="29" ry="34" fill="#ffffff"/>
-          <circle cx="238" cy="242" r="16" fill="#2c1810" class="pupil" data-base-cx="238" data-base-cy="242"/>
-          <circle cx="244" cy="234" r="5" fill="#ffffff"/>
-          <ellipse cx="238" cy="238" rx="29" ry="34" fill="#f5cba7" class="eyelid"/>
-        </g>
-        <path d="M 200 275 Q 190 305, 200 320 Q 212 308, 206 292" stroke="#d4a373" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-        <path d="M 165 350 Q 200 385, 235 350" stroke="#a0522d" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-        <ellipse cx="110" cy="295" rx="24" ry="16" fill="url(#blushGrad)"/>
-        <ellipse cx="290" cy="295" rx="24" ry="16" fill="url(#blushGrad)"/>
-      </g>
-    </svg>
-    <div class="privacy-bubble">Hey! Privacy please 👀</div>
+  <div class="privacy-shield-card" id="privacyCharacter">
+    <div class="privacy-shield-icon">
+      <svg><use href="#i-eye-off"/></svg>
+    </div>
+    <div class="privacy-shield-title">وضع الخصوصية مُفعّل</div>
+    <div class="privacy-shield-sub">تم إخفاء محتوى المحادثة لحماية خصوصيتك.</div>
+    <button type="button" class="privacy-shield-btn" id="privacyExitBtn">إظهار المحادثة</button>
   </div>
 </div>
 
@@ -5542,10 +5770,12 @@ function togglePrivacy() {
   document.body.classList.toggle('privacy-mode', uiState.privacyOn);
   const btn = $('#privacyBtn');
   btn.classList.toggle('active', uiState.privacyOn);
-  btn.innerHTML = uiState.privacyOn
+  const iconHost = btn.querySelector('.tool-icon-wrap') || btn;
+  iconHost.innerHTML = uiState.privacyOn
     ? '<svg><use href="#i-eye-off"/></svg>'
     : '<svg><use href="#i-eye"/></svg>';
   btn.title = uiState.privacyOn ? 'إيقاف وضع الخصوصية' : 'وضع الخصوصية';
+  if (typeof window._syncComposerMoreIndicator === 'function') window._syncComposerMoreIndicator();
   if (uiState.privacyOn) {
     pupilTargetX = 0; pupilTargetY = 0;
     positionPrivacyCharacter();
@@ -7948,5 +8178,70 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 
 </script>
+
+<script>
+(function() {
+  const moreBtn = document.getElementById('composerMoreBtn');
+  const sheet = document.getElementById('composerToolsSheet');
+  const exitBtn = document.getElementById('privacyExitBtn');
+
+  window._syncComposerMoreIndicator = function() {
+    if (!moreBtn) return;
+    const tinyActive = document.getElementById('tinyBtn')?.classList.contains('active');
+    const privActive = document.getElementById('privacyBtn')?.classList.contains('active');
+    moreBtn.classList.toggle('has-active-tool', !!(tinyActive || privActive));
+  };
+
+  function setSheetOpen(open) {
+    if (!sheet || !moreBtn) return;
+    sheet.hidden = !open;
+    moreBtn.classList.toggle('open', open);
+    moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      const ep = document.getElementById('emojiPicker');
+      if (ep) ep.classList.remove('active');
+    }
+  }
+
+  if (moreBtn && sheet) {
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSheetOpen(sheet.hidden);
+    });
+    sheet.addEventListener('click', (e) => {
+      const tile = e.target.closest('.composer-tool-tile');
+      if (tile) {
+        setTimeout(() => {
+          setSheetOpen(false);
+          window._syncComposerMoreIndicator();
+        }, 40);
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!sheet.hidden && !sheet.contains(e.target) && !moreBtn.contains(e.target)) {
+        setSheetOpen(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !sheet.hidden) setSheetOpen(false);
+    });
+  }
+
+  if (exitBtn) {
+    exitBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (typeof togglePrivacy === 'function') togglePrivacy();
+    });
+  }
+
+  // Keep active-tool dot synced whenever #tinyBtn toggles
+  const tinyEl = document.getElementById('tinyBtn');
+  if (tinyEl && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => window._syncComposerMoreIndicator())
+      .observe(tinyEl, { attributes: true, attributeFilter: ['class'] });
+  }
+})();
+</script>
+
 </body>
 </html>
