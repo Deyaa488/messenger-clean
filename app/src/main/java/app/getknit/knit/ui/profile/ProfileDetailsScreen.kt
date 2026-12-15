@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -515,44 +516,58 @@ private fun PeerHeader(
     }
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Avatar(
-            avatarHash = state.avatarHash,
-            name = state.displayName,
-            nodeId = state.nodeId,
-            size = 96.dp,
-            textStyle = MaterialTheme.typography.displaySmall,
-            // Tappable only when a photo is set: a default (initials) avatar has nothing to enlarge,
-            // so onClick stays null and Avatar renders non-interactive (no ripple / no touch target).
-            // Named as the photo, not the person: the name heading below already reads the name, and a
-            // control announced as just "Dani Cho" says nothing about what tapping it does.
-            contentDescription =
-                if (state.avatarHash != null) {
-                    stringResource(R.string.profile_details_photo_desc, state.displayName)
-                } else {
-                    null
-                },
-            onClickLabel = stringResource(R.string.profile_details_view_photo),
-            onClick = if (state.avatarHash != null) onViewPhoto else null,
-            badge = badge,
-            onBadgeClick = { badgeSheet = true },
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Avatar(
+                avatarHash = state.avatarHash,
+                name = state.displayName,
+                nodeId = state.nodeId,
+                size = 84.dp,
+                shape = RoundedCornerShape(18.dp),
+                textStyle = MaterialTheme.typography.headlineMedium,
+                contentDescription =
+                    if (state.avatarHash != null) {
+                        stringResource(R.string.profile_details_photo_desc, state.displayName)
+                    } else {
+                        null
+                    },
+                onClickLabel = stringResource(R.string.profile_details_view_photo),
+                onClick = if (state.avatarHash != null) onViewPhoto else null,
+                badge = badge,
+                onBadgeClick = { badgeSheet = true },
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                PeerNameText(
+                    text = state.displayName,
+                    discriminator = state.discriminator,
+                    nodeId = state.nodeId,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val cleanStatus = app.getknit.knit.data.DevCosmeticsCodec.strip(state.status).trim()
+                if (cleanStatus.isNotBlank()) {
+                    Text(
+                        text = cleanStatus,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
 
-        PeerNameText(
-            text = state.displayName,
-            discriminator = state.discriminator,
-            nodeId = state.nodeId,
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = Int.MAX_VALUE,
-        )
-
-        // Four separate centred rows became one wrapping strip of pills. Each is present only when it has
-        // something to say — the verified-badge shape the open-to-chat line already used — so an ordinary
-        // contact shows one pill and a noteworthy one shows three.
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -635,14 +650,7 @@ private fun PeerHeader(
             }
         }
 
-        val cleanStatus = app.getknit.knit.data.DevCosmeticsCodec.strip(state.status).trim()
-        if (cleanStatus.isNotBlank()) {
-            Text(
-                text = cleanStatus,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
-        }
+
 
         // A contact added from a link: where the intro handshake stands (docs/CONTACT_CARD.md).
         state.intro?.let { intro ->

@@ -106,6 +106,11 @@ class ProfileViewModel(
         settings.openToChat
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /** Real persisted account creation timestamp, or null for pre-existing installs without one. */
+    val accountCreatedAt: StateFlow<Long?> =
+        settings.accountCreatedAt
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /**
      * "Show my supporter badge" (C-5-1), or null while it is not offered: shown only while this phone holds a customer
      * key or still holds a badge that verifies for it. [OwnBadgeRow.showing] is null when the switch is on and nothing

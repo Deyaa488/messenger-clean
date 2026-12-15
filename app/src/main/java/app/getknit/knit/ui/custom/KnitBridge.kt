@@ -118,6 +118,7 @@ data class UiUserProfile(
     val avatar: String? = null,
     val openToChat: Boolean = false,
     val cosmetics: DevCosmetics? = null,
+    val accountCreatedAt: Long? = null,
 )
 
 @Serializable
@@ -568,6 +569,7 @@ class KnitBridge(
                 val myStatus = withContext(Dispatchers.IO) { settingsStore.status.first() }
                 val openToChat = withContext(Dispatchers.IO) { settingsStore.openToChat.first() }
                 val myAvatarHash = withContext(Dispatchers.IO) { settingsStore.ownAvatarHash.first() }
+                val myCreatedAt = withContext(Dispatchers.IO) { settingsStore.accountCreatedAt.first() }?.takeIf { it > 0L }
                 val myAvatarB64 = cachedAvatarB64(myAvatarHash)
 
                 val decodedMyStatus = DevCosmeticsCodec.decode(myStatus)
@@ -580,6 +582,7 @@ class KnitBridge(
                         avatar = myAvatarB64,
                         openToChat = openToChat,
                         cosmetics = decodedMyStatus.cosmetics,
+                        accountCreatedAt = myCreatedAt,
                     )
 
                 val dir = withContext(Dispatchers.IO) { peerRepository.observeDirectory().first() }
@@ -1452,6 +1455,16 @@ class KnitBridge(
 
     @JavascriptInterface
     fun getLiquidGlassEnabled(): Boolean = liquidGlassEnabled
+
+    @JavascriptInterface
+    fun setLiquidGlassEnabled(enabled: Boolean) {
+        debugLog("[JS->KT] setLiquidGlassEnabled(enabled=$enabled)")
+        liquidGlassEnabled = enabled
+        scope.launch(Dispatchers.IO) {
+            runCatching { settingsStore.setLiquidGlass(enabled) }
+        }
+        pushLiquidGlassState(enabled)
+    }
 
     fun pushLiquidGlassState(enabled: Boolean) {
         liquidGlassEnabled = enabled

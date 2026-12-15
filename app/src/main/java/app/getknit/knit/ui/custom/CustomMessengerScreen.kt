@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.PermissionRequest
@@ -175,11 +176,17 @@ fun CustomMessengerScreen(
             if (retainedSession != null) {
                 logUi("Reusing retained WebView instance (zero-lag return)")
                 (retainedSession.webView.parent as? ViewGroup)?.removeView(retainedSession.webView)
+                retainedSession.webView.overScrollMode = View.OVER_SCROLL_NEVER
+                retainedSession.webView.isVerticalScrollBarEnabled = false
+                retainedSession.webView.isHorizontalScrollBarEnabled = false
                 retainedSession.webView.onResume()
                 retainedSession.webView
             } else {
                 logUi("Creating WebView instance (initialConversationId=$initialConversationId)")
                 WebView(hostActivity ?: context).apply {
+                    overScrollMode = View.OVER_SCROLL_NEVER
+                    isVerticalScrollBarEnabled = false
+                    isHorizontalScrollBarEnabled = false
                     layoutParams =
                         ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,

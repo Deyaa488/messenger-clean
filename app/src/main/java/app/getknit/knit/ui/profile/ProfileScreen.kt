@@ -7,6 +7,10 @@ package app.getknit.knit.ui.profile
 import android.content.ClipData
 import android.content.res.Configuration
 import android.os.Build
+import android.text.format.DateFormat
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
+import java.util.Date
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -93,6 +97,7 @@ internal data class ProfileFormState(
     val aliasMore: String = "",
     val avatarHash: String?,
     val openToChat: Boolean = false,
+    val accountCreatedAt: Long? = null,
     val isDirty: Boolean,
 )
 
@@ -113,6 +118,7 @@ fun ProfileScreen(
     val avatarHash by viewModel.avatarHash.collectAsStateWithLifecycle()
     val cropTarget by viewModel.cropTarget.collectAsStateWithLifecycle()
     val openToChat by viewModel.openToChat.collectAsStateWithLifecycle()
+    val accountCreatedAt by viewModel.accountCreatedAt.collectAsStateWithLifecycle()
     val badgeRow by viewModel.badgeRow.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
 
@@ -165,6 +171,7 @@ fun ProfileScreen(
                 aliasMore = aliasMore,
                 avatarHash = avatarHash,
                 openToChat = openToChat,
+                accountCreatedAt = accountCreatedAt,
                 isDirty = isDirty,
             ),
         onBack = onBack,
@@ -205,6 +212,7 @@ internal fun ProfileScreenContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val clipboard = LocalClipboard.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Android 13+ shows its own copy confirmation, so the snackbar only fires below it (the CrashLogScreen
     // idiom, also followed by Add contact).
@@ -249,38 +257,52 @@ internal fun ProfileScreenContent(
                     .padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // The photo is the one thing here that isn't a field or a row, so it keeps the centred hero
-            // position. Everything under it is left-aligned like every other list in the app, and the
-            // horizontal inset moves onto the children so the section headings line up with their rows.
-            Box(modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Avatar(
-                    avatarHash = form.avatarHash,
-                    name = displayNameFor(form.name, form.nodeId),
-                    nodeId = form.nodeId,
-                    size = 96.dp,
-                    textStyle = MaterialTheme.typography.displaySmall,
-                    contentDescription = stringResource(R.string.profile_change_photo_desc),
-                    onClick = onPickPhoto,
-                    // The mark contacts see, while the switch is on and a held badge verifies, so the toggle shows
-                    // its effect here. Lapsed draws nothing, as it does for them.
-                    badge = badgeRow?.takeIf { it.on }?.showing,
-                )
-                // Only offer "remove" when a photo is set. This also covers a dangling hash whose blob is
-                // gone (the avatar shows the initial fallback, but the hash is still non-null), giving the
-                // user a way to drop it.
-                if (form.avatarHash != null) {
-                    RemovePhotoButton(onClick = onClearPhoto)
-                }
-            }
             val resolvedOwnName = displayNameFor(form.name, form.nodeId)
-            if (resolvedOwnName.isNotBlank()) {
-                PeerNameText(
-                    text = resolvedOwnName,
-                    discriminator = null,
-                    nodeId = form.nodeId,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 16.dp),
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box {
+                    Avatar(
+                        avatarHash = form.avatarHash,
+                        name = resolvedOwnName,
+                        nodeId = form.nodeId,
+                        size = 84.dp,
+                        shape = RoundedCornerShape(18.dp),
+                        textStyle = MaterialTheme.typography.headlineMedium,
+                        contentDescription = stringResource(R.string.profile_change_photo_desc),
+                        onClick = onPickPhoto,
+                        badge = badgeRow?.takeIf { it.on }?.showing,
+                    )
+                    if (form.avatarHash != null) {
+                        RemovePhotoButton(onClick = onClearPhoto)
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (resolvedOwnName.isNotBlank()) {
+                        PeerNameText(
+                            text = resolvedOwnName,
+                            discriminator = null,
+                            nodeId = form.nodeId,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (form.status.isNotBlank()) {
+                        Text(
+                            text = form.status,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
             SectionHeader(stringResource(R.string.profile_section_public))
@@ -329,6 +351,14 @@ internal fun ProfileScreenContent(
             // trailing the fields peers read.
             SectionHeader(stringResource(R.string.profile_section_device))
             DetailCard {
+                form.accountCreatedAt?.takeIf { it > 0L }?.let { createdAtMs ->
+                    val joinedText = remember(createdAtMs) { DateFormat.getMediumDateFormat(context).format(Date(createdAtMs)) }
+                    DetailRow(
+                        label = stringResource(R.string.profile_joined_label),
+                        value = joinedText,
+                        modifier = Modifier.testTag("profile_joined_at"),
+                    )
+                }
                 DetailRow(
                     label = nodeIdLabel,
                     value = form.nodeId,

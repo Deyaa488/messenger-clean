@@ -1448,6 +1448,10 @@
     <string name="camera_capture_failed">تعذر التقاط هذه الصورة. حاول مجدداً.</string>
     <string name="camera_capturing">جارٍ التقاط الصورة</string>
     <string name="camera_switch_lens">تبديل الكاميرا</string>
+    <string name="camera_flash_off">الفلاش متوقف</string>
+    <string name="camera_flash_on">الفلاش قيد التشغيل</string>
+    <string name="camera_flash_auto">فلاش تلقائي</string>
+    <string name="profile_joined_label">تاريخ الانضمام</string>
     <string name="dev_view_open_diagnostics">فتح التشخيص</string>
     <string name="dev_view_events">الأحداث</string>
     <string name="dev_console_title">أحداث الشبكة</string>

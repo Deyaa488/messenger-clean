@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -83,6 +84,7 @@ fun Avatar(
     onClickLabel: String? = null,
     badge: String? = null,
     onBadgeClick: (() -> Unit)? = null,
+    shape: Shape = CircleShape,
 ) {
     val tint = MaterialTheme.knitColors.avatarTint(nodeId ?: name)
     // An avatar is a tap target with no container of its own, so a ripple alone is easy to miss on a
@@ -106,7 +108,7 @@ fun Avatar(
                 .then(press)
                 .size(size),
     ) {
-        AvatarCircle(avatarHash, name, size, textStyle, contentDescription, onClick, onClickLabel, interaction, tint)
+        AvatarCircle(avatarHash, name, size, textStyle, contentDescription, onClick, onClickLabel, interaction, tint, shape)
         if (badge != null) {
             BadgeMark(
                 badge = badge,
@@ -132,12 +134,13 @@ private fun AvatarCircle(
     onClickLabel: String?,
     interaction: MutableInteractionSource,
     tint: AvatarTint,
+    shape: Shape = CircleShape,
 ) {
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .clip(CircleShape)
+                .clip(shape)
                 .background(tint.container)
                 .then(
                     if (onClick != null) {

@@ -391,6 +391,9 @@ class SettingsStore(
      */
     val onboardingSeen: Flow<Boolean> = dataStore.data.map { it[KEY_ONBOARDING_SEEN] ?: false }
 
+    /** Real persisted epoch-millis timestamp recorded once when a new account finishes onboarding; null for legacy installs. */
+    val accountCreatedAt: Flow<Long?> = dataStore.data.map { it[KEY_ACCOUNT_CREATED_AT] }
+
     /**
      * Whether this settings file was installed by a backup restore and the mesh has not yet run its
      * first-start hooks against it (`MeshManager.finishRestore`: a fresh prekey, a profile bump, a session
@@ -979,7 +982,14 @@ class SettingsStore(
     suspend fun acceptDirectTransferConsent() = dataStore.edit { it[KEY_DIRECT_TRANSFER_CONSENTED] = true }
 
     /** Records that onboarding's welcome and name pages have been shown — see [onboardingSeen]. */
-    suspend fun markOnboardingSeen() = dataStore.edit { it[KEY_ONBOARDING_SEEN] = true }
+    suspend fun markOnboardingSeen() =
+        dataStore.edit { prefs ->
+            val wasUnseen = prefs[KEY_ONBOARDING_SEEN] != true
+            prefs[KEY_ONBOARDING_SEEN] = true
+            if (wasUnseen && prefs[KEY_ACCOUNT_CREATED_AT] == null) {
+                prefs[KEY_ACCOUNT_CREATED_AT] = System.currentTimeMillis()
+            }
+        }
 
     /** The restore's first-start hooks ran — see [restorePending]. */
     suspend fun clearRestorePending() = dataStore.edit { it.remove(KEY_RESTORE_PENDING) }
@@ -1182,6 +1192,7 @@ class SettingsStore(
         val KEY_LOCATION_SHARE_CONSENTED = booleanPreferencesKey("location_share_consented")
         val KEY_DIRECT_TRANSFER_CONSENTED = booleanPreferencesKey("direct_transfer_consented")
         val KEY_ONBOARDING_SEEN = booleanPreferencesKey(SettingsKeys.ONBOARDING_SEEN)
+        val KEY_ACCOUNT_CREATED_AT = longPreferencesKey("account_created_at")
         val KEY_RESTORE_PENDING = booleanPreferencesKey(SettingsKeys.RESTORE_PENDING)
         val KEY_CLONE_SEEN_AT = longPreferencesKey("clone_seen_at")
         val KEY_CLONE_DISMISSED_AT = longPreferencesKey("clone_dismissed_at")

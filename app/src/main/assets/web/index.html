@@ -27,7 +27,9 @@ img { display: block; max-width: 100%; }
   --bg-2: #ffffff;
   --sidebar-bg: rgba(255,255,255,0.62);
   --chat-bg: #ffffff;
-  --surface: rgba(255,255,255,0.86);
+  --surface: rgba(255,255,255,0.92);
+  --modal-bg: #ffffff;
+  --modal-card-bg: #f3f4f6;
   --surface-2: #f2f2f7;
   --surface-3: #e5e5ea;
   --text: #1c1c1e;
@@ -58,7 +60,8 @@ img { display: block; max-width: 100%; }
 
 [data-theme="dark"] {
   --bg: #000000; --bg-2: #1c1c1e; --sidebar-bg: rgba(28,28,30,0.72);
-  --chat-bg: #0d0d0f; --surface: rgba(44,44,46,0.86);
+  --chat-bg: #0d0d0f; --surface: rgba(44,44,46,0.94);
+  --modal-bg: #1c1c1e; --modal-card-bg: #262629;
   --surface-2: #2c2c2e; --surface-3: #3a3a3c;
   --text: #f2f2f7; --text-2: #98989d; --text-3: #5a5a5e;
   --border: rgba(255,255,255,0.08); --border-2: rgba(255,255,255,0.04);
@@ -185,8 +188,8 @@ body {
 .filter-tab.active { background: var(--text); color: var(--chat-bg); }
 
 .conv-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 8px 12px; }
-.conv-list::-webkit-scrollbar { width: 6px; }
-.conv-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.conv-list { scrollbar-width: none; -ms-overflow-style: none; }
+.conv-list::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 .conv-item {
   display: flex; align-items: center; gap: 12px;
@@ -287,8 +290,8 @@ body {
   position: relative;
   -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
 }
-.messages::-webkit-scrollbar { width: 8px; }
-.messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.messages { scrollbar-width: none; -ms-overflow-style: none; }
+.messages::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 .msg {
   max-width: 68%; display: flex; flex-direction: column;
@@ -928,23 +931,20 @@ body.privacy-mode .composer {
    MODALS
    ============================================================ */
 .modal-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.35);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  position: fixed; inset: 0; background: rgba(0,0,0,0.52);
   display: none; align-items: center; justify-content: center;
-  z-index: 100; padding: 20px; animation: fadeIn 0.2s var(--ease);
+  z-index: 100; padding: 20px; animation: fadeIn 0.18s var(--ease);
 }
 .modal-overlay.active { display: flex; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 .modal {
-  background: var(--surface);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  background: var(--modal-bg);
   border-radius: 20px; box-shadow: var(--shadow-lg);
   width: 100%; max-width: 440px; max-height: 90vh;
   display: flex; flex-direction: column; overflow: hidden;
   border: 1px solid var(--border);
-  animation: modalIn 0.3s var(--ease);
+  animation: modalIn 0.24s var(--ease);
 }
 @keyframes modalIn {
   from { opacity: 0; transform: scale(0.95) translateY(10px); }
@@ -1085,9 +1085,7 @@ input[type="range"].slider::-moz-range-thumb {
    CONTEXT MENU
    ============================================================ */
 .context-menu {
-  position: fixed; background: var(--surface);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  position: fixed; background: var(--modal-bg);
   border-radius: 12px; box-shadow: var(--shadow-lg);
   padding: 5px; z-index: 200; min-width: 190px;
   border: 1px solid var(--border); display: none;
@@ -1444,9 +1442,9 @@ body.native-app .back-btn { display: flex; }
 }
 
 [hidden] { display: none !important; }
-::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar { width: 0; height: 0; display: none; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: transparent; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .msg.tiny.magnifying .tiny-text { width: auto !important; height: auto !important; overflow: visible; }
 .msg.tiny.magnifying .tiny-inner { position: static; transform: none !important; width: auto; max-width: 100%; line-height: inherit; }
@@ -2299,11 +2297,17 @@ body {
       bottom: 0;
       z-index: 20;
       background: transparent !important;
-      border-top: none !important;
+      border-top: 0 solid transparent !important;
+      box-shadow: none !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       pointer-events: none;
       padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    body.liquid-glass .composer::before,
+    body.liquid-glass .composer::after {
+      display: none !important;
+      border: none !important;
     }
     body.liquid-glass .composer > * {
       pointer-events: auto;
@@ -2868,13 +2872,113 @@ body {
   cursor: pointer;
 }
 .me-emoji-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   border: none;
-  background: rgba(255, 255, 255, 0.1);
-  font-size: 20px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 22px;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+}
+.me-text-input {
+  flex: 1;
+  min-width: 140px;
+  max-width: 240px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.12);
+  color: #ffffff;
+  font-size: 13.5px;
+  outline: none;
+}
+.me-text-input::placeholder { color: rgba(255,255,255,0.62); }
+/* Phase 7: Redesigned Profile Header (square photo on left, name + status beside it) */
+.profile-header-card {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  direction: ltr;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--modal-card-bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.profile-square-avatar {
+  width: 84px;
+  height: 84px;
+  border-radius: 18px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 700;
+  color: #ffffff;
+  overflow: hidden;
+  position: relative;
+  z-index: 2;
+}
+.profile-square-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  display: block;
+}
+.profile-header-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  position: relative;
+  z-index: 2;
+}
+.profile-header-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  line-height: 1.25;
+  word-break: break-word;
+}
+.profile-header-bio {
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.4;
+  word-break: break-word;
+}
+.profile-joined-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--modal-bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+  width: fit-content;
+}
+.peer-mod-section {
+  background: var(--modal-card-bg) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 12px;
 }
 .me-stage {
   position: relative;
@@ -3488,6 +3592,20 @@ body {
         </div>
         <div class="toggle" id="swipeBackToggle"></div>
       </div>
+      <div class="setting-row" id="liquidGlassSettingRow">
+        <div>
+          <div class="setting-label" data-i18n-ar="الزجاج السائل (Liquid Glass)" data-i18n-en="Liquid Glass">الزجاج السائل (Liquid Glass)</div>
+          <div class="setting-desc" data-i18n-ar="مظهر زجاجي عائم لشريط الكتابة مع تمرير الرسائل خلفه" data-i18n-en="Floating glass composer surfaces with messages scrolling behind">مظهر زجاجي عائم لشريط الكتابة مع تمرير الرسائل خلفه</div>
+        </div>
+        <div class="toggle" id="liquidGlassToggle" role="switch" aria-checked="false"></div>
+      </div>
+      <div class="setting-row" id="devSettingsEntryRow" style="cursor:pointer;" hidden>
+        <div>
+          <div class="setting-label" data-i18n-ar="خيارات المطور" data-i18n-en="Developer Options">خيارات المطور</div>
+          <div class="setting-desc" data-i18n-ar="إعدادات وأدوات المطور المفعّلة" data-i18n-en="Activated developer tools and settings">إعدادات وأدوات المطور المفعّلة</div>
+        </div>
+        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
+      </div>
 
       <div class="setting-row">
         <div>
@@ -3597,6 +3715,7 @@ body {
       <button type="button" class="me-tool-btn" id="meCropBtn" title="قص" aria-label="قص"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></button>
       <button type="button" class="me-tool-btn" id="meRotateBtn" title="تدوير" aria-label="تدوير"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg></button>
       <button type="button" class="me-tool-btn" id="meDrawBtn" title="رسم" aria-label="رسم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg></button>
+      <button type="button" class="me-tool-btn" id="meTextBtn" title="نص" aria-label="إضافة نص"><span style="font-size:15px;font-weight:800;letter-spacing:-0.5px;">Aa</span></button>
       <button type="button" class="me-tool-btn" id="meEmojiBtn" title="ملصق / إيموجي" aria-label="إيموجي"><svg><use href="#i-smile"/></svg></button>
     </div>
   </div>
@@ -3612,6 +3731,16 @@ body {
   <div class="me-subbar" id="meCropSubbar" hidden>
     <button type="button" class="me-pill-action" id="meCropResetBtn">إعادة ضبط القص</button>
     <button type="button" class="me-pill-action" id="meCropDoneBtn">تم</button>
+  </div>
+  <div class="me-subbar" id="meTextSubbar" hidden>
+    <input type="text" class="me-text-input" id="meTextInput" maxlength="80" placeholder="اكتب نصاً..." data-i18n-placeholder-ar="اكتب نصاً..." data-i18n-placeholder-en="Type text..." />
+    <button type="button" class="me-color-dot active" data-me-text-color="#ffffff" style="background:#ffffff;"></button>
+    <button type="button" class="me-color-dot" data-me-text-color="#facc15" style="background:#facc15;"></button>
+    <button type="button" class="me-color-dot" data-me-text-color="#ef4444" style="background:#ef4444;"></button>
+    <button type="button" class="me-color-dot" data-me-text-color="#38bdf8" style="background:#38bdf8;"></button>
+    <button type="button" class="me-color-dot" data-me-text-color="#111827" style="background:#111827;"></button>
+    <button type="button" class="me-pill-action" id="meTextAddBtn" data-i18n-ar="إضافة" data-i18n-en="Add">إضافة</button>
+    <button type="button" class="me-pill-action" id="meTextClearBtn" data-i18n-ar="حذف" data-i18n-en="Undo">حذف</button>
   </div>
   <div class="me-subbar" id="meEmojiSubbar" hidden>
     <button type="button" class="me-emoji-btn" data-me-emoji="❤️">❤️</button>
@@ -3817,12 +3946,15 @@ body {
       <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body" style="padding:14px 16px 18px;">
-      <div class="dev-profile-hero" id="peerProfileHero">
+      <div class="profile-header-card" id="peerProfileHero">
         <div class="dev-profile-fx-layer" id="peerProfileFxLayer"></div>
-        <div id="peerProfileAvatarSlot" style="position:relative;z-index:2;"></div>
-        <div id="peerProfileNameRow" style="position:relative;z-index:2;margin-top:12px;font-size:19px;font-weight:800;color:var(--text);display:flex;align-items:center;justify-content:center;gap:4px;"></div>
-        <div id="peerProfileDevTitleSlot" style="position:relative;z-index:2;"></div>
-        <div id="peerProfileBio" style="position:relative;z-index:2;margin-top:8px;font-size:13px;color:var(--text-2);text-align:center;"></div>
+        <div id="peerProfileAvatarSlot" style="position:relative;z-index:2;flex-shrink:0;"></div>
+        <div class="profile-header-meta">
+          <div id="peerProfileNameRow" class="profile-header-name"></div>
+          <div id="peerProfileDevTitleSlot" style="position:relative;z-index:2;"></div>
+          <div id="peerProfileBio" class="profile-header-bio"></div>
+          <div id="peerProfileJoinedSlot" hidden></div>
+        </div>
       </div>
       <div style="display:flex;gap:8px;margin-top:14px;justify-content:center;">
         <button type="button" class="btn primary" id="peerProfileMsgBtn" style="flex:1;" data-i18n-ar="مراسلة" data-i18n-en="Message">مراسلة</button>
@@ -5889,6 +6021,7 @@ function createMediaEditorSession(rawItems) {
     crop: { x: 0, y: 0, w: 1, h: 1 },
     strokes: [],
     overlays: [],
+    textOverlays: [],
     viewOnce: false,
   }));
   let activeIndex = 0;
@@ -5941,6 +6074,27 @@ function createMediaEditorSession(rawItems) {
     if (it && it.overlays.length > 0) it.overlays.pop();
     return it;
   }
+  function addTextOverlay(text, color = '#ffffff', x = 0.5, y = 0.5, scale = 1) {
+    const it = active();
+    const clean = String(text || '').trim();
+    if (!it || !clean) return null;
+    if (!Array.isArray(it.textOverlays)) it.textOverlays = [];
+    const ov = {
+      id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      text: clean,
+      color: color || '#ffffff',
+      x,
+      y,
+      scale,
+    };
+    it.textOverlays.push(ov);
+    return ov;
+  }
+  function removeLastTextOverlay() {
+    const it = active();
+    if (it && Array.isArray(it.textOverlays) && it.textOverlays.length > 0) it.textOverlays.pop();
+    return it;
+  }
   function toggleActiveViewOnce() {
     const it = active();
     if (it) it.viewOnce = !it.viewOnce;
@@ -5950,7 +6104,7 @@ function createMediaEditorSession(rawItems) {
     if (!it) return false;
     const c = it.crop || { x: 0, y: 0, w: 1, h: 1 };
     const cropped = (Math.abs(c.x) > 0.005 || Math.abs(c.y) > 0.005 || Math.abs(c.w - 1) > 0.005 || Math.abs(c.h - 1) > 0.005);
-    return (it.rotation % 360 !== 0) || cropped || (it.strokes && it.strokes.length > 0) || (it.overlays && it.overlays.length > 0);
+    return (it.rotation % 360 !== 0) || cropped || (it.strokes && it.strokes.length > 0) || (it.overlays && it.overlays.length > 0) || (it.textOverlays && it.textOverlays.length > 0);
   }
   return {
     get items() { return items; },
@@ -5965,6 +6119,8 @@ function createMediaEditorSession(rawItems) {
     undoStroke,
     addOverlay,
     removeLastOverlay,
+    addTextOverlay,
+    removeLastTextOverlay,
     toggleActiveViewOnce,
     isItemEdited,
   };
@@ -6234,14 +6390,23 @@ function loadActiveEditorImage() {
   }
 }
 
+let mediaEditorTextColor = '#ffffff';
 function setMediaEditorMode(mode) {
   mediaEditorMode = mode;
   $('#meCropBtn')?.classList.toggle('active', mode === 'crop');
   $('#meDrawBtn')?.classList.toggle('active', mode === 'draw');
+  $('#meTextBtn')?.classList.toggle('active', mode === 'text');
   $('#meEmojiBtn')?.classList.toggle('active', mode === 'emoji');
   const drawSub = $('#meDrawSubbar'); if (drawSub) drawSub.hidden = (mode !== 'draw');
   const cropSub = $('#meCropSubbar'); if (cropSub) cropSub.hidden = (mode !== 'crop');
+  const textSub = $('#meTextSubbar'); if (textSub) textSub.hidden = (mode !== 'text');
   const emojiSub = $('#meEmojiSubbar'); if (emojiSub) emojiSub.hidden = (mode !== 'emoji');
+  if (mode === 'emoji' && document.fonts && document.fonts.load) {
+    document.fonts.load('48px "Apple Color Emoji"').then(() => drawMediaEditorCanvas()).catch(() => {});
+  }
+  if (mode === 'text') {
+    setTimeout(() => $('#meTextInput')?.focus(), 40);
+  }
   drawMediaEditorCanvas();
 }
 
@@ -6315,10 +6480,44 @@ function renderItemToCanvas(canvas, item, img, { showCropGuides = false, applyCr
   for (const ov of (item.overlays || [])) {
     octx.save();
     const fontPx = Math.round(Math.min(rw, rh) * 0.13 * (ov.scale || 1));
-    octx.font = `${fontPx}px "AppleColorEmoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    octx.font = `${fontPx}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
     octx.fillText(ov.emoji, ov.x * rw, ov.y * rh);
+    octx.restore();
+  }
+  for (const tx of (item.textOverlays || [])) {
+    if (!tx || !tx.text) continue;
+    octx.save();
+    const fontPx = Math.max(18, Math.round(Math.min(rw, rh) * 0.062 * (tx.scale || 1)));
+    octx.font = `700 ${fontPx}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Cairo", "Apple Color Emoji", sans-serif`;
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    const px = tx.x * rw;
+    const py = tx.y * rh;
+    const metrics = octx.measureText(tx.text);
+    const padX = Math.round(fontPx * 0.45);
+    const padY = Math.round(fontPx * 0.28);
+    const boxW = metrics.width + padX * 2;
+    const boxH = fontPx + padY * 2;
+    const bx = px - boxW / 2;
+    const by = py - boxH / 2;
+    const rad = Math.min(14, boxH / 2);
+    octx.fillStyle = (tx.color === '#111827') ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.58)';
+    octx.beginPath();
+    octx.moveTo(bx + rad, by);
+    octx.lineTo(bx + boxW - rad, by);
+    octx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + rad);
+    octx.lineTo(bx + boxW, by + boxH - rad);
+    octx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - rad, by + boxH);
+    octx.lineTo(bx + rad, by + boxH);
+    octx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - rad);
+    octx.lineTo(bx, by + rad);
+    octx.quadraticCurveTo(bx, by, bx + rad, by);
+    octx.closePath();
+    octx.fill();
+    octx.fillStyle = tx.color || '#ffffff';
+    octx.fillText(tx.text, px, py);
     octx.restore();
   }
 
@@ -6372,6 +6571,9 @@ function drawMediaEditorCanvas() {
 }
 
 async function exportEditedImageDataUrl(item) {
+  if (document.fonts && document.fonts.load) {
+    try { await document.fonts.load('48px "Apple Color Emoji"'); } catch (_) {}
+  }
   const src = item.fullDataUrl || item.thumb;
   const img = await new Promise((resolve, reject) => {
     const im = new Image();
@@ -6969,21 +7171,191 @@ function computeSwipeReply({ isSent, isRtl, dx, maxDrag = 90, activateAt = 55 })
   return { dirSign, directed, limited, visualDx, willReply: limited > activateAt };
 }
 
-function computeSwipeBackState({ startX, dx, width, isRtl, velocity = 0, edgeZone = 36, commitRatio = 0.32, commitVelocity = 0.45 }) {
+const SWIPE_BACK_EDGE_ZONE = 44;
+
+function computeSwipeBackState({ startX, dx, width, isRtl, velocity = 0, edgeZone = 44, commitRatio = 0.32, commitVelocity = 0.45, minVelocityProgress = 0.12 }) {
   const safeWidth = Math.max(1, width || 360);
   const validEdge = isRtl ? (startX >= safeWidth - edgeZone) : (startX <= edgeZone);
   const rawProgress = isRtl ? (-dx / safeWidth) : (dx / safeWidth);
   const progress = Math.max(0, Math.min(1, rawProgress));
   const chatTranslateX = isRtl ? (-progress * safeWidth) : (progress * safeWidth);
   const sidebarParallaxPct = (isRtl ? 24 : -24) * (1 - progress);
-  const shouldCommit = validEdge && (progress >= commitRatio || (velocity >= commitVelocity && progress >= 0.08));
+  const shouldCommit = validEdge && (progress >= commitRatio || (velocity >= commitVelocity && progress >= minVelocityProgress));
   return { validEdge, progress, chatTranslateX, sidebarParallaxPct, shouldCommit };
 }
 
+function createSwipeBackController({
+  edgeZone = SWIPE_BACK_EDGE_ZONE,
+  moveStart = 10,
+  commitRatio = 0.32,
+  commitVelocity = 0.45,
+  minVelocityProgress = 0.12,
+  verticalBias = 1.15,
+} = {}) {
+  let state = 'IDLE'; // 'IDLE' | 'TRACKING' | 'COMMITTED' | 'CANCELLED'
+  let session = null;
+
+  function reset() {
+    state = 'IDLE';
+    session = null;
+  }
+
+  function pointerDown({ pointerId = 1, x, y, width, isRtl, time = 0, blocked = false }) {
+    if (blocked) {
+      reset();
+      return { state, accepted: false };
+    }
+    const probe = computeSwipeBackState({ startX: x, dx: 0, width, isRtl, edgeZone, commitRatio, commitVelocity, minVelocityProgress });
+    if (!probe.validEdge) {
+      reset();
+      return { state, accepted: false };
+    }
+    state = 'IDLE';
+    session = {
+      pointerId,
+      isRtl: !!isRtl,
+      width: Math.max(1, width || 360),
+      startX: x,
+      startY: y,
+      lastX: x,
+      lastTime: time,
+      velocity: 0,
+      dx: 0,
+      dy: 0,
+      progress: 0,
+      chatTranslateX: 0,
+      sidebarParallaxPct: isRtl ? 24 : -24,
+      activated: false,
+      navigated: false,
+    };
+    return { state, accepted: true };
+  }
+
+  function pointerMove({ pointerId = 1, x, y, time = 0 }) {
+    if (!session || session.pointerId !== pointerId || state === 'COMMITTED' || state === 'CANCELLED') {
+      return { state, active: false, changed: false };
+    }
+    const dirSign = session.isRtl ? -1 : 1;
+    const dt = time - session.lastTime;
+    if (dt >= 4) {
+      const instV = ((x - session.lastX) * dirSign) / dt;
+      session.velocity = session.velocity === 0 ? instV : (session.velocity * 0.55 + instV * 0.45);
+      session.lastX = x;
+      session.lastTime = time;
+    }
+    session.dx = x - session.startX;
+    session.dy = y - session.startY;
+
+    if (!session.activated) {
+      const dist = Math.hypot(session.dx, session.dy);
+      if (dist < moveStart) return { state, active: false, changed: false };
+      if (Math.abs(session.dy) > Math.abs(session.dx) * verticalBias || (session.dx * dirSign) <= 0) {
+        state = 'CANCELLED';
+        session = null;
+        return { state, active: false, changed: true, reason: 'axis_or_direction' };
+      }
+      session.activated = true;
+      state = 'TRACKING';
+    }
+
+    const st = computeSwipeBackState({
+      startX: session.startX,
+      dx: session.dx,
+      width: session.width,
+      isRtl: session.isRtl,
+      velocity: session.velocity,
+      edgeZone,
+      commitRatio,
+      commitVelocity,
+      minVelocityProgress,
+    });
+    session.progress = st.progress;
+    session.chatTranslateX = st.chatTranslateX;
+    session.sidebarParallaxPct = st.sidebarParallaxPct;
+    return {
+      state,
+      active: true,
+      changed: true,
+      progress: st.progress,
+      chatTranslateX: st.chatTranslateX,
+      sidebarParallaxPct: st.sidebarParallaxPct,
+      velocity: session.velocity,
+    };
+  }
+
+  function finish({ pointerId = 1, commitAllowed = true } = {}) {
+    if (!session || session.pointerId !== pointerId) {
+      return { state, outcome: 'none', shouldNavigate: false };
+    }
+    const g = session;
+    session = null;
+    if (!g.activated || state !== 'TRACKING') {
+      state = 'IDLE';
+      return { state, outcome: 'none', shouldNavigate: false };
+    }
+    const st = computeSwipeBackState({
+      startX: g.startX,
+      dx: g.dx,
+      width: g.width,
+      isRtl: g.isRtl,
+      velocity: g.velocity,
+      edgeZone,
+      commitRatio,
+      commitVelocity,
+      minVelocityProgress,
+    });
+    if (commitAllowed && st.shouldCommit && !g.navigated) {
+      g.navigated = true;
+      state = 'COMMITTED';
+      return {
+        state,
+        outcome: 'commit',
+        shouldNavigate: true,
+        exitX: g.isRtl ? -g.width : g.width,
+        progress: st.progress,
+        velocity: g.velocity,
+      };
+    }
+    state = 'CANCELLED';
+    return {
+      state,
+      outcome: 'cancel',
+      shouldNavigate: false,
+      backParallax: g.isRtl ? 24 : -24,
+      progress: st.progress,
+      velocity: g.velocity,
+    };
+  }
+
+  function cancelLifecycle() {
+    const wasTracking = state === 'TRACKING';
+    state = wasTracking ? 'CANCELLED' : 'IDLE';
+    session = null;
+    return { state, wasTracking };
+  }
+
+  function completeTransition() {
+    state = 'IDLE';
+    session = null;
+    return state;
+  }
+
+  return {
+    get state() { return state; },
+    pointerDown,
+    pointerMove,
+    finish,
+    cancelLifecycle,
+    completeTransition,
+    reset,
+  };
+}
+
 function initInteractiveSwipeBack() {
-  const EDGE_ZONE = 36;
-  const MOVE_START = 10;
-  let sbGesture = null;
+  const EDGE_ZONE = SWIPE_BACK_EDGE_ZONE;
+  const controller = createSwipeBackController({ edgeZone: EDGE_ZONE });
+  let activeTarget = null;
+  let animTimer = null;
   let dimEl = null;
 
   function ensureDim() {
@@ -7000,12 +7372,12 @@ function initInteractiveSwipeBack() {
   }
 
   function getActiveSwipeTarget() {
-    // Yield to fullscreen image viewer, call overlay, or active voice recording
     if ($('#imageViewer')?.classList.contains('active')) return null;
     if ($('#callOverlay')?.classList.contains('active')) return null;
+    if ($('#mediaEditorModal')?.classList.contains('active')) return null;
     if (typeof isRecordingVoice !== 'undefined' && isRecordingVoice) return null;
+    if (typeof window._isMessageSwipeActive === 'function' && window._isMessageSwipeActive()) return null;
 
-    // Topmost active modal overlay (e.g., #settingsModal, #profileModal, #peerProfileModal)
     const activeModals = Array.from($$('.modal-overlay.active'));
     if (activeModals.length > 0) {
       const overlay = activeModals[activeModals.length - 1];
@@ -7013,7 +7385,6 @@ function initInteractiveSwipeBack() {
       if (modal) return { kind: 'modal', overlay, modal };
     }
 
-    // Active mobile chat view (#sidebar is hidden)
     const sidebar = $('#sidebar');
     const chat = $('.chat');
     if (isMobileLayout() && sidebar && chat && sidebar.classList.contains('hidden')) {
@@ -7022,18 +7393,45 @@ function initInteractiveSwipeBack() {
     return null;
   }
 
-  function cleanupStyles(target) {
-    document.body.classList.remove('swipe-back-active', 'swipe-back-animating');
-    if (dimEl) { dimEl.style.opacity = '0'; }
-    if (!target) return;
-    if (target.kind === 'chat') {
-      target.chat.style.transform = '';
+  function cleanupStyles(target, { hideSidebarWithoutFlash = false } = {}) {
+    if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+    if (target && target.kind === 'chat' && hideSidebarWithoutFlash) {
+      // CRITICAL: Hide sidebar BEFORE removing swipe-back-active so sidebar (default z-index: 10)
+      // NEVER jumps in front of .chat or plays a reverse slide animation on cancel.
+      target.sidebar.style.transition = 'none';
+      target.chat.style.transition = 'none';
+      target.sidebar.classList.add('hidden');
       target.sidebar.style.transform = '';
-    } else if (target.kind === 'modal') {
-      target.modal.style.transform = '';
-      target.modal.style.transition = '';
-      target.overlay.style.background = '';
+      target.chat.style.transform = '';
+      void target.sidebar.offsetWidth;
+      document.body.classList.remove('swipe-back-active', 'swipe-back-animating');
+      requestAnimationFrame(() => {
+        target.sidebar.style.transition = '';
+        target.chat.style.transition = '';
+      });
+    } else {
+      document.body.classList.remove('swipe-back-active', 'swipe-back-animating');
+      if (target && target.kind === 'chat') {
+        target.chat.style.transform = '';
+        target.sidebar.style.transform = '';
+      } else if (target && target.kind === 'modal') {
+        target.modal.style.transform = '';
+        target.modal.style.transition = '';
+        target.overlay.style.background = '';
+      }
     }
+    if (dimEl) { dimEl.style.opacity = '0'; }
+    controller.completeTransition();
+  }
+
+  function abortActiveGestureImmediately() {
+    const res = controller.cancelLifecycle();
+    if (res.wasTracking && activeTarget) {
+      cleanupStyles(activeTarget, { hideSidebarWithoutFlash: activeTarget.kind === 'chat' });
+    } else if (animTimer && activeTarget) {
+      cleanupStyles(activeTarget, { hideSidebarWithoutFlash: activeTarget.kind === 'chat' });
+    }
+    activeTarget = null;
   }
 
   document.addEventListener('pointerdown', (e) => {
@@ -7041,128 +7439,118 @@ function initInteractiveSwipeBack() {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (!e.isPrimary) return;
 
+    if (animTimer && activeTarget) {
+      cleanupStyles(activeTarget, { hideSidebarWithoutFlash: activeTarget.kind === 'chat' });
+      activeTarget = null;
+    }
+
     const target = getActiveSwipeTarget();
     if (!target) return;
 
-    const isRtl = isLayoutRtl();
-    const width = window.innerWidth || 360;
-    const probe = computeSwipeBackState({ startX: e.clientX, dx: 0, width, isRtl, edgeZone: EDGE_ZONE });
-    if (!probe.validEdge) return;
-
-    sbGesture = {
-      target,
-      isRtl,
-      width,
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      lastTime: performance.now(),
-      velocity: 0,
-      dx: 0,
-      dy: 0,
-      active: false,
-      cancelled: false,
+    const res = controller.pointerDown({
       pointerId: e.pointerId,
-    };
+      x: e.clientX,
+      y: e.clientY,
+      width: window.innerWidth || 360,
+      isRtl: isLayoutRtl(),
+      time: performance.now(),
+    });
+    if (res.accepted) {
+      activeTarget = target;
+    }
   }, { passive: true });
 
   document.addEventListener('pointermove', (e) => {
-    if (!sbGesture || e.pointerId !== sbGesture.pointerId || sbGesture.cancelled) return;
-    const g = sbGesture;
-    const now = performance.now();
-    const dt = Math.max(1, now - g.lastTime);
-    const stepDx = e.clientX - g.lastX;
-    const dirSign = g.isRtl ? -1 : 1;
-    g.velocity = (stepDx * dirSign) / dt;
-    g.lastX = e.clientX;
-    g.lastTime = now;
-    g.dx = e.clientX - g.startX;
-    g.dy = e.clientY - g.startY;
+    if (!activeTarget) return;
+    const prevState = controller.state;
+    const res = controller.pointerMove({
+      pointerId: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      time: performance.now(),
+    });
+    if (res.state === 'CANCELLED') {
+      activeTarget = null;
+      controller.completeTransition();
+      return;
+    }
+    if (!res.active) return;
 
-    if (!g.active) {
-      const dist = Math.hypot(g.dx, g.dy);
-      if (dist < MOVE_START) return;
-      if (Math.abs(g.dy) > Math.abs(g.dx) * 1.15 || (g.dx * dirSign) <= 0) {
-        g.cancelled = true;
-        return;
-      }
-      g.active = true;
+    if (prevState !== 'TRACKING') {
       window.resetMessageGestures?.();
-      if (g.target.kind === 'chat') {
+      if (activeTarget.kind === 'chat') {
         document.body.classList.add('swipe-back-active');
-        g.target.sidebar.classList.remove('hidden');
+        activeTarget.sidebar.classList.remove('hidden');
         ensureDim();
-      } else if (g.target.kind === 'modal') {
-        g.target.modal.style.transition = 'none';
+      } else if (activeTarget.kind === 'modal') {
+        activeTarget.modal.style.transition = 'none';
       }
     }
 
-    const st = computeSwipeBackState({
-      startX: g.startX, dx: g.dx, width: g.width, isRtl: g.isRtl, velocity: g.velocity, edgeZone: EDGE_ZONE
-    });
-    if (g.target.kind === 'chat') {
-      g.target.chat.style.transform = `translateX(${st.chatTranslateX}px)`;
-      g.target.sidebar.style.transform = `translateX(${st.sidebarParallaxPct}%)`;
-      if (dimEl) dimEl.style.opacity = String(Math.max(0, 0.22 * (1 - st.progress)));
-    } else if (g.target.kind === 'modal') {
-      g.target.modal.style.transform = `translateX(${st.chatTranslateX}px)`;
+    if (e.cancelable) e.preventDefault();
+
+    if (activeTarget.kind === 'chat') {
+      activeTarget.chat.style.transform = `translateX(${res.chatTranslateX}px)`;
+      activeTarget.sidebar.style.transform = `translateX(${res.sidebarParallaxPct}%)`;
+      if (dimEl) dimEl.style.opacity = String(Math.max(0, 0.22 * (1 - res.progress)));
+    } else if (activeTarget.kind === 'modal') {
+      activeTarget.modal.style.transform = `translateX(${res.chatTranslateX}px)`;
     }
-  }, { passive: true });
+  }, { passive: false });
 
-  function finishSwipeBack(commitAllowed) {
-    if (!sbGesture) return;
-    const g = sbGesture;
-    sbGesture = null;
-    if (!g.active) return;
+  function finishSwipeBack(pointerId, commitAllowed) {
+    if (!activeTarget) return;
+    const target = activeTarget;
+    const res = controller.finish({ pointerId, commitAllowed });
+    if (res.outcome === 'none') {
+      activeTarget = null;
+      return;
+    }
 
-    const st = computeSwipeBackState({
-      startX: g.startX, dx: g.dx, width: g.width, isRtl: g.isRtl, velocity: g.velocity, edgeZone: EDGE_ZONE
-    });
-    const shouldCommit = commitAllowed && st.shouldCommit;
-
-    if (g.target.kind === 'chat') {
+    if (target.kind === 'chat') {
       document.body.classList.add('swipe-back-animating');
-      if (shouldCommit) {
-        const exitX = g.isRtl ? -g.width : g.width;
-        g.target.chat.style.transform = `translateX(${exitX}px)`;
-        g.target.sidebar.style.transform = 'translateX(0%)';
+      if (res.outcome === 'commit' && res.shouldNavigate) {
+        target.chat.style.transform = `translateX(${res.exitX}px)`;
+        target.sidebar.style.transform = 'translateX(0%)';
         if (dimEl) dimEl.style.opacity = '0';
-        setTimeout(() => {
-          cleanupStyles(g.target);
+        animTimer = setTimeout(() => {
+          cleanupStyles(target, { hideSidebarWithoutFlash: false });
+          activeTarget = null;
           closeChatOnMobile();
         }, 240);
       } else {
-        const backParallax = g.isRtl ? 24 : -24;
-        g.target.chat.style.transform = 'translateX(0px)';
-        g.target.sidebar.style.transform = `translateX(${backParallax}%)`;
+        target.chat.style.transform = 'translateX(0px)';
+        target.sidebar.style.transform = `translateX(${res.backParallax}%)`;
         if (dimEl) dimEl.style.opacity = '0';
-        setTimeout(() => {
-          g.target.sidebar.classList.add('hidden');
-          cleanupStyles(g.target);
+        animTimer = setTimeout(() => {
+          cleanupStyles(target, { hideSidebarWithoutFlash: true });
+          activeTarget = null;
         }, 240);
       }
-    } else if (g.target.kind === 'modal') {
-      g.target.modal.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
-      if (shouldCommit) {
-        const exitX = g.isRtl ? -g.width : g.width;
-        g.target.modal.style.transform = `translateX(${exitX}px)`;
-        setTimeout(() => {
-          g.target.overlay.classList.remove('active');
-          cleanupStyles(g.target);
+    } else if (target.kind === 'modal') {
+      target.modal.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      if (res.outcome === 'commit' && res.shouldNavigate) {
+        target.modal.style.transform = `translateX(${res.exitX}px)`;
+        animTimer = setTimeout(() => {
+          target.overlay.classList.remove('active');
+          cleanupStyles(target);
+          activeTarget = null;
         }, 240);
       } else {
-        g.target.modal.style.transform = 'translateX(0px)';
-        setTimeout(() => cleanupStyles(g.target), 240);
+        target.modal.style.transform = 'translateX(0px)';
+        animTimer = setTimeout(() => {
+          cleanupStyles(target);
+          activeTarget = null;
+        }, 240);
       }
     }
   }
 
-  document.addEventListener('pointerup', (e) => {
-    if (sbGesture && e.pointerId === sbGesture.pointerId) finishSwipeBack(true);
-  }, { passive: true });
-  document.addEventListener('pointercancel', (e) => {
-    if (sbGesture && e.pointerId === sbGesture.pointerId) finishSwipeBack(false);
-  }, { passive: true });
+  document.addEventListener('pointerup', (e) => finishSwipeBack(e.pointerId, true), { passive: true });
+  document.addEventListener('pointercancel', (e) => finishSwipeBack(e.pointerId, false), { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) abortActiveGestureImmediately(); });
+  window.addEventListener('blur', abortActiveGestureImmediately);
+  window.addEventListener('pagehide', abortActiveGestureImmediately);
 }
 
 function initMessageGestures() {
@@ -7219,7 +7607,7 @@ function initMessageGestures() {
     const isRtl = isLayoutRtl();
     if (state.settings.swipeBack !== false && (document.body.classList.contains('native-app') || window.innerWidth <= 768)) {
       const vw = window.innerWidth || 360;
-      const inBackEdge = isRtl ? (e.clientX >= vw - 36) : (e.clientX <= 36);
+      const inBackEdge = isRtl ? (e.clientX >= vw - SWIPE_BACK_EDGE_ZONE) : (e.clientX <= SWIPE_BACK_EDGE_ZONE);
       if (inBackEdge) return;
     }
 
@@ -7373,7 +7761,7 @@ function initMessageGestures() {
     if (!gesture) return;
     if (e.pointerId !== gesture.pointerId) return;
     if (gesture) finishGesture(true);
-  }); document.addEventListener('pointercancel', () => { if (gesture) finishGesture(true); }); window.resetMessageGestures = () => { if (gesture) finishGesture(false); suppressNextClick = false; };
+  }); document.addEventListener('pointercancel', () => { if (gesture) finishGesture(true); }); window.resetMessageGestures = () => { if (gesture) finishGesture(false); suppressNextClick = false; }; window._isMessageSwipeActive = () => !!(gesture && gesture.mode === 'swipe');
 
   container.addEventListener('contextmenu', (e) => {
     if (gesture && (gesture.mode === 'magnify' || gesture.mode === 'swipe')) {
@@ -7811,9 +8199,22 @@ function bindEvents() {
   });
   $('#settingsBtn').addEventListener('click', () => {
     renderWallpaperGrid();
+    if (typeof window.syncDevSettingsEntryVisibility === 'function') window.syncDevSettingsEntryVisibility();
+    const lgToggle = $('#liquidGlassToggle');
+    if (lgToggle) {
+      const on = document.body.classList.contains('liquid-glass');
+      lgToggle.classList.toggle('on', on);
+      lgToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
     openModal('settingsModal');
   });
   $('#profileBtn').addEventListener('click', () => {
+    // Priority 4D: Opening My Profile navigates directly to the full native Profile screen
+    // instead of a redundant compact preview modal.
+    if (window.KnitNative && typeof window.KnitNative.navigateToNativeScreen === 'function') {
+      window.KnitNative.navigateToNativeScreen('profile', null);
+      return;
+    }
     updateUserUI();
     openModal('profileModal');
     const myFx = window._getMyDevCosmetics ? window._getMyDevCosmetics() : (state.currentUser && state.currentUser.cosmetics);
@@ -7947,7 +8348,9 @@ function bindEvents() {
   });
 
   $('#sendBtn').addEventListener('click', sendMessage);
-  // Part C: Hold-to-Record with Drag-Up-to-Lock
+  // Part C + Phase 7 P6: Single-Tap to Lock + Hold-to-Record + Drag-Up-to-Lock
+  const VOICE_TAP_MAX_MS = 220;
+  const VOICE_TAP_MAX_DIST = 14;
   let voiceGesture = null;
   const vBtn = $('#voiceBtn');
   if (vBtn) {
@@ -7956,7 +8359,13 @@ function bindEvents() {
       if (e.button && e.button !== 0) return;
       e.preventDefault();
       if (!voiceMachine.beginHold()) return;
-      voiceGesture = { pointerId: e.pointerId, startY: e.clientY, locked: false };
+      voiceGesture = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        downAt: performance.now(),
+        locked: false,
+      };
       try { vBtn.setPointerCapture(e.pointerId); } catch (_) {}
       showVoiceLockPill(false);
       toggleRecording();
@@ -7970,16 +8379,30 @@ function bindEvents() {
           voiceGesture.locked = true;
           hideVoiceLockPill();
           const statusEl = $('#voiceRecStatus');
-          if (statusEl) statusEl.textContent = 'التسجيل مقفل';
+          if (statusEl) statusEl.textContent = window._t ? window._t('التسجيل مقفل', 'Recording locked') : 'التسجيل مقفل';
         }
       }
     });
     const finishVoiceHold = (e) => {
       if (!voiceGesture || e.pointerId !== voiceGesture.pointerId) return;
-      const wasLocked = voiceGesture.locked;
+      const g = voiceGesture;
       voiceGesture = null;
       hideVoiceLockPill();
-      if (wasLocked) return;
+      if (g.locked) return;
+      if (e.type === 'pointercancel') {
+        voiceMachine.cancel();
+        cancelRecording();
+        return;
+      }
+      const elapsed = performance.now() - g.downAt;
+      const moveDist = Math.hypot((e.clientX || g.startX) - g.startX, (e.clientY || g.startY) - g.startY);
+      if (elapsed < VOICE_TAP_MAX_MS && moveDist < VOICE_TAP_MAX_DIST) {
+        if (voiceMachine.lock()) {
+          const statusEl = $('#voiceRecStatus');
+          if (statusEl) statusEl.textContent = window._t ? window._t('التسجيل مقفل', 'Recording locked') : 'التسجيل مقفل';
+        }
+        return;
+      }
       const act = voiceMachine.releaseHold();
       if (act === 'stop_and_send') {
         stopRecording();
@@ -8068,6 +8491,12 @@ function bindEvents() {
     const wasNearBottom =
       !!msgs && (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) <= 120;
     document.body.classList.toggle('liquid-glass', on);
+    const lgToggle = document.getElementById('liquidGlassToggle');
+    if (lgToggle) {
+      lgToggle.classList.toggle('on', on);
+      lgToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+    try { localStorage.setItem('knit_liquid_glass', on ? '1' : '0'); } catch (_) {}
     if (on) {
       syncLiquidGlassComposerMetrics();
       if (wasNearBottom && msgs) {
@@ -8097,7 +8526,16 @@ function bindEvents() {
     }
     if (window.KnitNative && typeof window.KnitNative.getLiquidGlassEnabled === 'function') {
       window.applyLiquidGlassAppearance(!!window.KnitNative.getLiquidGlassEnabled());
+    } else if (localStorage.getItem('knit_liquid_glass') === '1') {
+      window.applyLiquidGlassAppearance(true);
     }
+    $('#liquidGlassToggle')?.addEventListener('click', () => {
+      const next = !document.body.classList.contains('liquid-glass');
+      window.applyLiquidGlassAppearance(next);
+      if (window.KnitNative && typeof window.KnitNative.setLiquidGlassEnabled === 'function') {
+        window.KnitNative.setLiquidGlassEnabled(next);
+      }
+    });
   } catch (_) {}
 
   $('#photoBtn')?.addEventListener('click', (e) => {
@@ -8168,7 +8606,30 @@ function bindEvents() {
   });
   $('#meCropBtn')?.addEventListener('click', () => setMediaEditorMode(mediaEditorMode === 'crop' ? 'view' : 'crop'));
   $('#meDrawBtn')?.addEventListener('click', () => setMediaEditorMode(mediaEditorMode === 'draw' ? 'view' : 'draw'));
+  $('#meTextBtn')?.addEventListener('click', () => setMediaEditorMode(mediaEditorMode === 'text' ? 'view' : 'text'));
   $('#meEmojiBtn')?.addEventListener('click', () => setMediaEditorMode(mediaEditorMode === 'emoji' ? 'view' : 'emoji'));
+  $$('[data-me-text-color]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mediaEditorTextColor = btn.dataset.meTextColor || '#ffffff';
+      $$('[data-me-text-color]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  const addMeText = () => {
+    if (!mediaEditorSession) return;
+    const inp = $('#meTextInput');
+    const val = String(inp?.value || '').trim();
+    if (!val) return;
+    mediaEditorSession.addTextOverlay(val, mediaEditorTextColor, 0.5, 0.5, 1);
+    if (inp) inp.value = '';
+    drawMediaEditorCanvas();
+  };
+  $('#meTextAddBtn')?.addEventListener('click', addMeText);
+  $('#meTextInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMeText(); } });
+  $('#meTextClearBtn')?.addEventListener('click', () => {
+    if (!mediaEditorSession) return;
+    mediaEditorSession.removeLastTextOverlay();
+    drawMediaEditorCanvas();
+  });
   $('#meCropResetBtn')?.addEventListener('click', () => {
     if (!mediaEditorSession) return;
     mediaEditorSession.resetActiveCrop();
@@ -8259,8 +8720,13 @@ function bindEvents() {
         let hit = corners.find(k => Math.hypot(k.x - pt.x, k.y - pt.y) < 0.09);
         meDragState = { kind: 'crop', handle: hit ? hit.name : 'move', startPt: pt, startCrop: { ...c } };
       } else {
-        const ov = [...(item.overlays || [])].reverse().find(o => Math.hypot(o.x - pt.x, o.y - pt.y) < 0.11);
-        if (ov) meDragState = { kind: 'overlay', ov };
+        const tx = [...(item.textOverlays || [])].reverse().find(o => Math.abs(o.x - pt.x) < 0.22 && Math.abs(o.y - pt.y) < 0.1);
+        if (tx) {
+          meDragState = { kind: 'overlay', ov: tx };
+        } else {
+          const ov = [...(item.overlays || [])].reverse().find(o => Math.hypot(o.x - pt.x, o.y - pt.y) < 0.11);
+          if (ov) meDragState = { kind: 'overlay', ov };
+        }
       }
     });
     meCanvas.addEventListener('pointermove', (e) => {
@@ -9502,11 +9968,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const frameCls = (fx && fx.frame && fx.frame !== 'none') ? ('frame-' + fx.frame) : 'frame-none';
     const [g1, g2] = (typeof getAvatarGradient === 'function') ? getAvatarGradient(peer.name) : ['#0ea5e9', '#6366f1'];
     const avatarInner = peer.avatar
-      ? `<img src="${peer.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`
+      ? `<img src="${peer.avatar}" alt=""/>`
       : escapeHtml(typeof getInitial === 'function' ? getInitial(peer.name) : (peer.name || '?')[0]);
     const avSlot = document.getElementById('peerProfileAvatarSlot');
     if (avSlot) {
-      avSlot.innerHTML = `<div class="avatar-frame-wrap ${frameCls}" style="padding:${frameCls !== 'frame-none' ? '4px' : '0'};"><div class="avatar xl" style="background:linear-gradient(135deg,${g1},${g2});">${avatarInner}</div></div>`;
+      avSlot.innerHTML = `<div class="avatar-frame-wrap ${frameCls}" style="border-radius:20px;padding:${frameCls !== 'frame-none' ? '3px' : '0'};"><div class="profile-square-avatar" style="background:linear-gradient(135deg,${g1},${g2});">${avatarInner}</div></div>`;
+    }
+    const joinedSlot = document.getElementById('peerProfileJoinedSlot');
+    if (joinedSlot) {
+      const ts = Number(peer.accountCreatedAt || peer.joinedAt || 0);
+      if (ts > 0 && Number.isFinite(ts)) {
+        const lang = (typeof getAppLang === 'function' && getAppLang() === 'en') ? 'en-US' : 'ar';
+        const formatted = new Date(ts).toLocaleDateString(lang, { year: 'numeric', month: 'short', day: 'numeric' });
+        joinedSlot.innerHTML = `<span class="profile-joined-pill">${window._t('تاريخ الانضمام:', 'Joined:')} <strong>${escapeHtml(formatted)}</strong></span>`;
+        joinedSlot.hidden = false;
+      } else {
+        joinedSlot.innerHTML = '';
+        joinedSlot.hidden = true;
+      }
     }
     const nameRow = document.getElementById('peerProfileNameRow');
     if (nameRow) {
@@ -9813,6 +10292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (normalized === DEV_SECRET_NORMALIZED) {
       localStorage.setItem(K_UNLOCKED, '1');
       if (window.KnitNative && window.KnitNative.setDevUnlockedNative) window.KnitNative.setDevUnlockedNative(true);
+      if (typeof window.syncDevSettingsEntryVisibility === 'function') window.syncDevSettingsEntryVisibility();
       document.getElementById('devCodeModal')?.classList.remove('active');
       syncDevMenuUI();
       document.getElementById('devMenuModal')?.classList.add('active');
@@ -9891,12 +10371,24 @@ document.addEventListener('DOMContentLoaded', () => {
     saveAndSyncCosmetics(true);
     persistLocalDevPrefs();
   });
+  window.syncDevSettingsEntryVisibility = function() {
+    const row = document.getElementById('devSettingsEntryRow');
+    if (row) row.hidden = !isUnlocked();
+  };
+  document.getElementById('devSettingsEntryRow')?.addEventListener('click', () => {
+    if (!isUnlocked()) return;
+    syncDevMenuUI();
+    document.getElementById('devMenuModal')?.classList.add('active');
+  });
+  window.syncDevSettingsEntryVisibility();
+
   document.getElementById('devLockBtn')?.addEventListener('click', () => {
     [K_UNLOCKED, K_BUBBLE_CMD, K_COSMETICS, K_VO_REOPEN, K_VO_DOWNLOAD, K_GHOST_READ].forEach(k => localStorage.removeItem(k));
     window._clearDevBubbleColor();
     if (window.KnitNative && window.KnitNative.setDevUnlockedNative) window.KnitNative.setDevUnlockedNative(false);
     if (window.KnitNative && window.KnitNative.setDevLocalPrefs) window.KnitNative.setDevLocalPrefs(false, false, false);
     if (window.KnitNative && window.KnitNative.setDevCosmetics) window.KnitNative.setDevCosmetics('null');
+    if (typeof window.syncDevSettingsEntryVisibility === 'function') window.syncDevSettingsEntryVisibility();
     document.getElementById('devMenuModal')?.classList.remove('active');
     if (typeof updateUserUI === 'function') updateUserUI();
   });
