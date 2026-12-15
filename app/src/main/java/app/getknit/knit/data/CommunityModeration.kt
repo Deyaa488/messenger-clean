@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
  *
  * Hierarchy (ZERO escalation possible):
  * - Tier 1: Developer ONLY (the holder of the secret code). Exclusively authorized to `PROMOTE`
- *   and `DEMOTE` moderators and view the moderation audit log.
+ *   and `DEMOTE` moderators, `SYNC` the moderator set, and view the moderation audit log.
  * - Tier 2: Moderator (Copper Shield). Exclusively authorized to:
  *     (a) Mute a member in Community for a fixed duration in `{4, 8, 24, 72}` hours (auto-expires).
  *     (b) Pin / Unpin messages in Community/groups.
@@ -30,10 +30,15 @@ object CommunityModerationCodec {
             val targetNodeId: String,
         ) : Command()
 
+        data class SyncModerators(
+            val moderatorNodeIds: Set<String>,
+        ) : Command()
+
         data class Mute(
             val targetNodeId: String,
             val durationHours: Int,
             val expiresAtMs: Long,
+            val issuedAtMs: Long = (expiresAtMs - durationHours.toLong() * 3600_000L).coerceAtLeast(0L),
         ) : Command()
 
         data class Pin(
@@ -53,9 +58,14 @@ object CommunityModerationCodec {
         when (cmd) {
             is Command.Promote -> "\u2063MOD:PROMOTE:${sanitizeId(cmd.targetNodeId)}\u2063"
             is Command.Demote -> "\u2063MOD:DEMOTE:${sanitizeId(cmd.targetNodeId)}\u2063"
+            is Command.SyncModerators -> {
+                val joined = cmd.moderatorNodeIds.map(::sanitizeId).filter { it.isNotBlank() }.sorted().joinToString(",")
+                "\u2063MOD:SYNC:${joined.ifBlank { "-" }}\u2063"
+            }
             is Command.Mute -> {
                 val h = if (cmd.durationHours in ALLOWED_MUTE_HOURS) cmd.durationHours else 4
-                "\u2063MOD:MUTE:${sanitizeId(cmd.targetNodeId)}|$h|${cmd.expiresAtMs}\u2063"
+                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else (cmd.expiresAtMs - h.toLong() * 3600_000L).coerceAtLeast(0L)
+                "\u2063MOD:MUTE:${sanitizeId(cmd.targetNodeId)}|$h|${cmd.expiresAtMs}|$issued\u2063"
             }
             is Command.Pin -> "\u2063MOD:PIN:${sanitizeId(cmd.conversationId)}|${sanitizeId(cmd.messageId)}\u2063"
             is Command.Unpin -> "\u2063MOD:UNPIN:${sanitizeId(cmd.conversationId)}|${sanitizeId(cmd.messageId)}\u2063"
@@ -68,6 +78,15 @@ object CommunityModerationCodec {
         return when (op) {
             "PROMOTE" -> payload.takeIf { it.isNotBlank() }?.let { Command.Promote(it) }
             "DEMOTE" -> payload.takeIf { it.isNotBlank() }?.let { Command.Demote(it) }
+            "SYNC" -> {
+                val ids =
+                    if (payload == "-") {
+                        emptySet()
+                    } else {
+                        payload.split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+                    }
+                Command.SyncModerators(ids)
+            }
             "MUTE" -> {
                 val parts = payload.split("|")
                 if (parts.size < 3) return null
@@ -75,7 +94,10 @@ object CommunityModerationCodec {
                 val hours = parts[1].toIntOrNull() ?: return null
                 val expires = parts[2].toLongOrNull() ?: return null
                 if (target.isBlank() || hours !in ALLOWED_MUTE_HOURS || expires <= 0L) return null
-                Command.Mute(target, hours, expires)
+                val issued =
+                    parts.getOrNull(3)?.toLongOrNull()?.takeIf { it > 0L }
+                        ?: (expires - hours.toLong() * 3600_000L).coerceAtLeast(0L)
+                Command.Mute(target, hours, expires, issued)
             }
             "PIN" -> {
                 val parts = payload.split("|")
@@ -95,7 +117,7 @@ object CommunityModerationCodec {
         }
     }
 
-    private fun sanitizeId(s: String): String = s.replace("|", "").replace("\u2063", "").trim()
+    private fun sanitizeId(s: String): String = s.replace("|", "").replace("\u2063", "").replace(",", "").trim()
 }
 
 @Serializable
@@ -104,7 +126,11 @@ data class MuteRecord(
     val mutedByNodeId: String,
     val durationHours: Int,
     val expiresAtMs: Long,
-)
+    val issuedAtMs: Long = 0L,
+) {
+    fun effectiveIssuedAtMs(): Long =
+        if (issuedAtMs > 0L) issuedAtMs else (expiresAtMs - durationHours.toLong() * 3600_000L).coerceAtLeast(0L)
+}
 
 @Serializable
 data class ModLogEntry(
@@ -145,13 +171,22 @@ class SharedPrefsModerationStorage(
 
 /**
  * Stateful, thread-safe Community moderation policy enforcer.
- * Enforces strict 2-tier authority, automatic mute expiry, message pinning, and developer-only audit logging.
+ * Enforces strict 2-tier authority, automatic mute expiry, dual-side message filtering,
+ * out-of-order mesh command replay, message pinning, and developer-only audit logging.
  */
 class CommunityModerationEngine(
     private val storage: ModerationStorage,
 ) {
+    private data class PendingCommand(
+        val senderNodeId: String,
+        val senderName: String,
+        val cmd: CommunityModerationCodec.Command,
+        val nowMs: Long,
+    )
+
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val lock = Any()
+    private val pendingCommands = ArrayDeque<PendingCommand>()
 
     @Volatile
     private var state: ModerationSnapshot =
@@ -192,6 +227,22 @@ class CommunityModerationEngine(
         }
     }
 
+    /**
+     * Receiving-side enforcement: returns `true` if a Community message sent by [senderNodeId] at
+     * [messageSentAtMs] must be rejected/hidden on every peer because the sender is actively muted.
+     * Pre-mute messages remain visible; developer is never muted; expired mutes stop hiding automatically.
+     */
+    fun shouldHideCommunityMessage(
+        senderNodeId: String,
+        messageSentAtMs: Long,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (senderNodeId.isBlank() || isDeveloper(senderNodeId)) return false
+        val rec = activeMuteFor(senderNodeId, nowMs) ?: return false
+        val startMs = rec.effectiveIssuedAtMs()
+        return messageSentAtMs >= startMs && messageSentAtMs < rec.expiresAtMs
+    }
+
     fun pinnedMessages(conversationId: String): List<String> = state.pinnedByConv[conversationId].orEmpty()
 
     fun snapshot(
@@ -220,117 +271,204 @@ class CommunityModerationEngine(
         nowMs: Long = System.currentTimeMillis(),
     ): Boolean {
         synchronized(lock) {
-            if (senderIsDeveloperAuthority && state.developerNodeId.isNullOrBlank()) {
-                state = state.copy(developerNodeId = senderNodeId)
+            return applyCommandLocked(senderNodeId, senderName, senderIsDeveloperAuthority, cmd, nowMs, queueIfUnauthorized = true)
+        }
+    }
+
+    private fun applyCommandLocked(
+        senderNodeId: String,
+        senderName: String,
+        senderIsDeveloperAuthority: Boolean,
+        cmd: CommunityModerationCodec.Command,
+        nowMs: Long,
+        queueIfUnauthorized: Boolean,
+    ): Boolean {
+        if (senderIsDeveloperAuthority && state.developerNodeId.isNullOrBlank()) {
+            state = state.copy(developerNodeId = senderNodeId)
+        }
+        val actorIsDev = senderIsDeveloperAuthority || (state.developerNodeId == senderNodeId)
+        val actorIsMod = senderNodeId in state.moderators
+
+        when (cmd) {
+            is CommunityModerationCodec.Command.Promote -> {
+                // STRICT TIER 1 ONLY: moderators and normal users can NEVER promote anyone.
+                if (!actorIsDev) return false
+                if (cmd.targetNodeId == senderNodeId) return false
+                val newMods = state.moderators + cmd.targetNodeId
+                val updatedLog = appendAuditUniqueLocked(
+                    ModLogEntry(
+                        ts = nowMs,
+                        actorNodeId = senderNodeId,
+                        actorName = senderName,
+                        action = "PROMOTE",
+                        targetId = cmd.targetNodeId,
+                        detail = "Promoted to Moderator",
+                    ),
+                )
+                state = state.copy(moderators = newMods, auditLog = updatedLog)
+                persistLocked()
+                replayPendingForLocked(cmd.targetNodeId)
+                return true
             }
-            val actorIsDev = senderIsDeveloperAuthority || (state.developerNodeId == senderNodeId)
-            val actorIsMod = senderNodeId in state.moderators
 
-            when (cmd) {
-                is CommunityModerationCodec.Command.Promote -> {
-                    // STRICT TIER 1 ONLY: moderators and normal users can NEVER promote anyone.
-                    if (!actorIsDev) return false
-                    if (cmd.targetNodeId == senderNodeId) return false
-                    val newMods = state.moderators + cmd.targetNodeId
-                    val entry =
-                        ModLogEntry(
-                            ts = nowMs,
-                            actorNodeId = senderNodeId,
-                            actorName = senderName,
-                            action = "PROMOTE",
-                            targetId = cmd.targetNodeId,
-                            detail = "Promoted to Moderator",
-                        )
-                    state = state.copy(moderators = newMods, auditLog = (listOf(entry) + state.auditLog).take(150))
-                    persistLocked()
+            is CommunityModerationCodec.Command.Demote -> {
+                // STRICT TIER 1 ONLY: moderators and normal users can NEVER demote anyone.
+                if (!actorIsDev) return false
+                val newMods = state.moderators - cmd.targetNodeId
+                val updatedLog = appendAuditUniqueLocked(
+                    ModLogEntry(
+                        ts = nowMs,
+                        actorNodeId = senderNodeId,
+                        actorName = senderName,
+                        action = "DEMOTE",
+                        targetId = cmd.targetNodeId,
+                        detail = "Revoked Moderator role",
+                    ),
+                )
+                state = state.copy(moderators = newMods, auditLog = updatedLog)
+                persistLocked()
+                return true
+            }
+
+            is CommunityModerationCodec.Command.SyncModerators -> {
+                // STRICT TIER 1 ONLY: syncs authoritative moderator set for late-joining peers.
+                if (!actorIsDev) return false
+                val newMods = cmd.moderatorNodeIds.filter { it.isNotBlank() && it != senderNodeId }.toSet()
+                state = state.copy(moderators = newMods)
+                persistLocked()
+                for (modId in newMods) {
+                    replayPendingForLocked(modId)
+                }
+                return true
+            }
+
+            is CommunityModerationCodec.Command.Mute -> {
+                // TIER 1 or TIER 2 ONLY; cannot mute the developer.
+                if (!actorIsDev && !actorIsMod) {
+                    if (queueIfUnauthorized && nowMs < cmd.expiresAtMs) {
+                        enqueuePendingLocked(PendingCommand(senderNodeId, senderName, cmd, nowMs))
+                    }
+                    return false
+                }
+                if (cmd.targetNodeId == state.developerNodeId) return false
+                if (cmd.durationHours !in CommunityModerationCodec.ALLOWED_MUTE_HOURS) return false
+                if (nowMs >= cmd.expiresAtMs) return false
+                val existing = state.mutes[cmd.targetNodeId]
+                if (existing != null && existing.expiresAtMs >= cmd.expiresAtMs && existing.mutedByNodeId == senderNodeId) {
                     return true
                 }
+                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else nowMs
+                val rec =
+                    MuteRecord(
+                        targetNodeId = cmd.targetNodeId,
+                        mutedByNodeId = senderNodeId,
+                        durationHours = cmd.durationHours,
+                        expiresAtMs = cmd.expiresAtMs,
+                        issuedAtMs = issued,
+                    )
+                val newMutes = state.mutes.toMutableMap().apply { put(cmd.targetNodeId, rec) }
+                val updatedLog = appendAuditUniqueLocked(
+                    ModLogEntry(
+                        ts = nowMs,
+                        actorNodeId = senderNodeId,
+                        actorName = senderName,
+                        action = "MUTE",
+                        targetId = cmd.targetNodeId,
+                        detail = "${cmd.durationHours}h",
+                    ),
+                )
+                state = state.copy(mutes = newMutes, auditLog = updatedLog)
+                persistLocked()
+                return true
+            }
 
-                is CommunityModerationCodec.Command.Demote -> {
-                    // STRICT TIER 1 ONLY: moderators and normal users can NEVER demote anyone.
-                    if (!actorIsDev) return false
-                    val newMods = state.moderators - cmd.targetNodeId
-                    val entry =
-                        ModLogEntry(
-                            ts = nowMs,
-                            actorNodeId = senderNodeId,
-                            actorName = senderName,
-                            action = "DEMOTE",
-                            targetId = cmd.targetNodeId,
-                            detail = "Revoked Moderator role",
-                        )
-                    state = state.copy(moderators = newMods, auditLog = (listOf(entry) + state.auditLog).take(150))
-                    persistLocked()
-                    return true
+            is CommunityModerationCodec.Command.Pin -> {
+                if (!actorIsDev && !actorIsMod) {
+                    if (queueIfUnauthorized) {
+                        enqueuePendingLocked(PendingCommand(senderNodeId, senderName, cmd, nowMs))
+                    }
+                    return false
                 }
+                val existing = state.pinnedByConv[cmd.conversationId].orEmpty()
+                val updatedList = (listOf(cmd.messageId) + existing.filter { it != cmd.messageId }).take(10)
+                val newMap = state.pinnedByConv.toMutableMap().apply { put(cmd.conversationId, updatedList) }
+                val updatedLog = appendAuditUniqueLocked(
+                    ModLogEntry(
+                        ts = nowMs,
+                        actorNodeId = senderNodeId,
+                        actorName = senderName,
+                        action = "PIN",
+                        targetId = cmd.messageId,
+                        detail = cmd.conversationId,
+                    ),
+                )
+                state = state.copy(pinnedByConv = newMap, auditLog = updatedLog)
+                persistLocked()
+                return true
+            }
 
-                is CommunityModerationCodec.Command.Mute -> {
-                    // TIER 1 or TIER 2 ONLY; cannot mute the developer.
-                    if (!actorIsDev && !actorIsMod) return false
-                    if (cmd.targetNodeId == state.developerNodeId) return false
-                    if (cmd.durationHours !in CommunityModerationCodec.ALLOWED_MUTE_HOURS) return false
-                    if (nowMs >= cmd.expiresAtMs) return false
-                    val rec =
-                        MuteRecord(
-                            targetNodeId = cmd.targetNodeId,
-                            mutedByNodeId = senderNodeId,
-                            durationHours = cmd.durationHours,
-                            expiresAtMs = cmd.expiresAtMs,
-                        )
-                    val newMutes = state.mutes.toMutableMap().apply { put(cmd.targetNodeId, rec) }
-                    val entry =
-                        ModLogEntry(
-                            ts = nowMs,
-                            actorNodeId = senderNodeId,
-                            actorName = senderName,
-                            action = "MUTE",
-                            targetId = cmd.targetNodeId,
-                            detail = "${cmd.durationHours}h",
-                        )
-                    state = state.copy(mutes = newMutes, auditLog = (listOf(entry) + state.auditLog).take(150))
-                    persistLocked()
-                    return true
+            is CommunityModerationCodec.Command.Unpin -> {
+                if (!actorIsDev && !actorIsMod) {
+                    if (queueIfUnauthorized) {
+                        enqueuePendingLocked(PendingCommand(senderNodeId, senderName, cmd, nowMs))
+                    }
+                    return false
                 }
-
-                is CommunityModerationCodec.Command.Pin -> {
-                    if (!actorIsDev && !actorIsMod) return false
-                    val existing = state.pinnedByConv[cmd.conversationId].orEmpty()
-                    val updatedList = (listOf(cmd.messageId) + existing.filter { it != cmd.messageId }).take(10)
-                    val newMap = state.pinnedByConv.toMutableMap().apply { put(cmd.conversationId, updatedList) }
-                    val entry =
-                        ModLogEntry(
-                            ts = nowMs,
-                            actorNodeId = senderNodeId,
-                            actorName = senderName,
-                            action = "PIN",
-                            targetId = cmd.messageId,
-                            detail = cmd.conversationId,
-                        )
-                    state = state.copy(pinnedByConv = newMap, auditLog = (listOf(entry) + state.auditLog).take(150))
-                    persistLocked()
-                    return true
-                }
-
-                is CommunityModerationCodec.Command.Unpin -> {
-                    if (!actorIsDev && !actorIsMod) return false
-                    val existing = state.pinnedByConv[cmd.conversationId].orEmpty()
-                    val updatedList = existing.filter { it != cmd.messageId }
-                    val newMap = state.pinnedByConv.toMutableMap().apply { put(cmd.conversationId, updatedList) }
-                    val entry =
-                        ModLogEntry(
-                            ts = nowMs,
-                            actorNodeId = senderNodeId,
-                            actorName = senderName,
-                            action = "UNPIN",
-                            targetId = cmd.messageId,
-                            detail = cmd.conversationId,
-                        )
-                    state = state.copy(pinnedByConv = newMap, auditLog = (listOf(entry) + state.auditLog).take(150))
-                    persistLocked()
-                    return true
-                }
+                val existing = state.pinnedByConv[cmd.conversationId].orEmpty()
+                val updatedList = existing.filter { it != cmd.messageId }
+                val newMap = state.pinnedByConv.toMutableMap().apply { put(cmd.conversationId, updatedList) }
+                val updatedLog = appendAuditUniqueLocked(
+                    ModLogEntry(
+                        ts = nowMs,
+                        actorNodeId = senderNodeId,
+                        actorName = senderName,
+                        action = "UNPIN",
+                        targetId = cmd.messageId,
+                        detail = cmd.conversationId,
+                    ),
+                )
+                state = state.copy(pinnedByConv = newMap, auditLog = updatedLog)
+                persistLocked()
+                return true
             }
         }
+    }
+
+    private fun enqueuePendingLocked(item: PendingCommand) {
+        if (pendingCommands.size >= 64) pendingCommands.removeFirst()
+        pendingCommands.addLast(item)
+    }
+
+    private fun replayPendingForLocked(promotedNodeId: String) {
+        if (pendingCommands.isEmpty()) return
+        val remaining = ArrayDeque<PendingCommand>()
+        val toReplay = mutableListOf<PendingCommand>()
+        while (pendingCommands.isNotEmpty()) {
+            val item = pendingCommands.removeFirst()
+            if (item.senderNodeId == promotedNodeId) toReplay.add(item) else remaining.addLast(item)
+        }
+        pendingCommands.addAll(remaining)
+        for (item in toReplay) {
+            applyCommandLocked(
+                senderNodeId = item.senderNodeId,
+                senderName = item.senderName,
+                senderIsDeveloperAuthority = false,
+                cmd = item.cmd,
+                nowMs = item.nowMs,
+                queueIfUnauthorized = false,
+            )
+        }
+    }
+
+    private fun appendAuditUniqueLocked(entry: ModLogEntry): List<ModLogEntry> {
+        val dup =
+            state.auditLog.any {
+                it.ts == entry.ts &&
+                    it.actorNodeId == entry.actorNodeId &&
+                    it.action == entry.action &&
+                    it.targetId == entry.targetId
+            }
+        return if (dup) state.auditLog else (listOf(entry) + state.auditLog).take(150)
     }
 
     private fun persistLocked() {

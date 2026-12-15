@@ -106,7 +106,7 @@ class CommunityModerationTest {
                 mod,
                 "Mod",
                 false,
-                CommunityModerationCodec.Command.Mute(dev, 4, t0 + fourHoursMs),
+                CommunityModerationCodec.Command.Mute(dev, 4, t0 + fourHoursMs, issuedAtMs = t0),
                 nowMs = t0,
             ),
         )
@@ -118,7 +118,7 @@ class CommunityModerationTest {
                 mod,
                 "Mod",
                 false,
-                CommunityModerationCodec.Command.Mute(member, 4, t0 + fourHoursMs),
+                CommunityModerationCodec.Command.Mute(member, 4, t0 + fourHoursMs, issuedAtMs = t0),
                 nowMs = t0,
             ),
         )
@@ -137,12 +137,84 @@ class CommunityModerationTest {
     }
 
     @Test
-    fun wireCodec_roundTripsAllModerationCommands() {
+    fun receivingSideEnforcesMuteWindow_hidesDuringMute_keepsPreMute_andAutoUnblocksOnExpiry() {
+        val engine = CommunityModerationEngine(InMemoryStorage())
+        val dev = "node_dev"
+        val mod = "node_mod"
+        val spammer = "node_spammer"
+        val t0 = 1_700_000_000_000L
+        val fourHoursMs = 4L * 3600_000L
+
+        assertTrue(engine.applyCommand(dev, "Deyaa", true, CommunityModerationCodec.Command.Promote(mod), nowMs = t0))
+        assertTrue(
+            engine.applyCommand(
+                mod,
+                "Mod",
+                false,
+                CommunityModerationCodec.Command.Mute(spammer, 4, t0 + fourHoursMs, issuedAtMs = t0),
+                nowMs = t0,
+            ),
+        )
+
+        // Messages sent BEFORE mute remain visible
+        assertFalse(engine.shouldHideCommunityMessage(spammer, messageSentAtMs = t0 - 5_000L, nowMs = t0 + 10_000L))
+
+        // Messages sent DURING mute are strictly hidden on receiving devices
+        assertTrue(engine.shouldHideCommunityMessage(spammer, messageSentAtMs = t0 + 1_000L, nowMs = t0 + 10_000L))
+        assertTrue(engine.shouldHideCommunityMessage(spammer, messageSentAtMs = t0 + fourHoursMs - 1L, nowMs = t0 + fourHoursMs - 1L))
+
+        // Developer is never hidden
+        assertFalse(engine.shouldHideCommunityMessage(dev, messageSentAtMs = t0 + 1_000L, nowMs = t0 + 10_000L))
+
+        // Once mute expires, member is automatically unblocked
+        assertFalse(engine.shouldHideCommunityMessage(spammer, messageSentAtMs = t0 + fourHoursMs + 5_000L, nowMs = t0 + fourHoursMs + 6_000L))
+    }
+
+    @Test
+    fun outOfOrderMeshDelivery_muteArrivingBeforePromote_replaysOncePromoteArrives() {
+        val peerEngine = CommunityModerationEngine(InMemoryStorage())
+        val dev = "node_dev"
+        val mod = "node_mod"
+        val target = "node_target"
+        val t0 = 1_700_000_000_000L
+        val eightHoursMs = 8L * 3600_000L
+
+        // MUTE arrives FIRST before PROMOTE over Mesh -> initially queued, not yet active
+        assertFalse(
+            peerEngine.applyCommand(
+                mod,
+                "Mod",
+                false,
+                CommunityModerationCodec.Command.Mute(target, 8, t0 + eightHoursMs, issuedAtMs = t0),
+                nowMs = t0 + 1_000L,
+            ),
+        )
+        assertNull(peerEngine.activeMuteFor(target, nowMs = t0 + 2_000L))
+
+        // PROMOTE arrives next -> queued MUTE automatically replays and enforces!
+        assertTrue(
+            peerEngine.applyCommand(
+                dev,
+                "Deyaa",
+                true,
+                CommunityModerationCodec.Command.Promote(mod),
+                nowMs = t0 + 3_000L,
+            ),
+        )
+        assertNotNull(peerEngine.activeMuteFor(target, nowMs = t0 + 4_000L))
+        assertTrue(peerEngine.shouldHideCommunityMessage(target, messageSentAtMs = t0 + 5_000L, nowMs = t0 + 6_000L))
+    }
+
+    @Test
+    fun wireCodec_roundTripsAllModerationCommands_andBackwardCompatible3PartMute() {
+        val t0 = 1_800_000_000_000L
+        val exp = t0 + 24L * 3600_000L
         val cmds =
             listOf(
                 CommunityModerationCodec.Command.Promote("peer_1"),
                 CommunityModerationCodec.Command.Demote("peer_1"),
-                CommunityModerationCodec.Command.Mute("peer_2", 24, 1_800_000_000_000L),
+                CommunityModerationCodec.Command.SyncModerators(setOf("peer_1", "peer_3")),
+                CommunityModerationCodec.Command.Mute("peer_2", 24, exp, issuedAtMs = t0),
                 CommunityModerationCodec.Command.Pin("nearby", "msg_99"),
                 CommunityModerationCodec.Command.Unpin("nearby", "msg_99"),
             )
@@ -151,5 +223,9 @@ class CommunityModerationTest {
             assertTrue(CommunityModerationCodec.isModControl(encoded))
             assertEquals(cmd, CommunityModerationCodec.decode(encoded))
         }
+
+        // Legacy 3-part MUTE frame without issuedAtMs still decodes cleanly
+        val legacyDecoded = CommunityModerationCodec.decode("\u2063MOD:MUTE:peer_2|24|$exp\u2063")
+        assertEquals(CommunityModerationCodec.Command.Mute("peer_2", 24, exp, issuedAtMs = t0), legacyDecoded)
     }
 }

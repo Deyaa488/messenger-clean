@@ -4219,6 +4219,19 @@ function hideContextMenu() {
 function sendMessage() {
   const conv = getActiveConv();
   if (!conv) return;
+  if (conv.id === 'nearby' && typeof window._getActiveCommunityMute === 'function') {
+    const isDev = !!(window._isDevUnlocked && window._isDevUnlocked());
+    const myId = state.currentUser && state.currentUser.nodeId;
+    const activeMute = (!isDev && myId) ? window._getActiveCommunityMute(myId) : null;
+    if (activeMute) {
+      const minsLeft = Math.max(1, Math.ceil((Number(activeMute.expiresAtMs) - Date.now()) / 60000));
+      if (typeof showToast === 'function') {
+        showToast(typeof _t === 'function' ? _t(`تم تقييد كتابتك في المجتمع (المتبقي ~${minsLeft} دقيقة)`, `You are muted in Community (~${minsLeft}m left)`) : `تم تقييد كتابتك في المجتمع (المتبقي ~${minsLeft} دقيقة)`, 'error', 2800);
+      }
+      if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
+      return;
+    }
+  }
   const input = $('#msgInput');
   const text = input.value.trim();
   const attachment = uiState.pendingAttachment;
@@ -6632,7 +6645,7 @@ function showMsgContextMenu(msgId, x, y) {
   const canForward = !isDeleted && !msg.viewOnce;
   const canPinHere = !isDeleted && (conv.id === 'nearby' || conv.isGroup || conv.isRoom) &&
     ((window._isDevUnlocked && window._isDevUnlocked()) || (window._isCurrentUserModerator && window._isCurrentUserModerator()));
-  const isPinnedMsg = !!(state.moderation && Array.isArray(state.moderation.pinnedMessageIds) && state.moderation.pinnedMessageIds.includes(msgId));
+  const isPinnedMsg = !!(conv && typeof window._getPinnedIdsForConv === 'function' && window._getPinnedIdsForConv(conv.id).includes(msgId));
   const canDeleteAll = !isDeleted && msg.senderId === 'me';
 
   // Menu items
@@ -7662,7 +7675,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!btn || !_v3PeerId) return;
     const hrs = Number(btn.getAttribute('data-mute-hours')) || 4;
     if (window.KnitNative && window.KnitNative.muteCommunityMember) {
-      window.KnitNative.muteCommunityMember(_v3PeerId, hrs, '');
+      window.KnitNative.muteCommunityMember(_v3PeerId, hrs);
     }
     document.getElementById('peerProfileModal')?.classList.remove('active');
     if (typeof showToast === 'function') {
@@ -7681,8 +7694,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     list.innerHTML = logs.slice(-25).reverse().map(entry => {
       const ts = entry.ts ? new Date(entry.ts).toLocaleString() : '';
-      const dur = entry.durationHours ? ` (${entry.durationHours}h)` : '';
-      return `<div class="dev-mod-log-row"><strong>${escapeHtml(entry.action || '')}${escapeHtml(dur)}</strong> • ${escapeHtml(entry.target || '')}<div style="color:var(--text-2);font-size:10.5px;">by ${escapeHtml(entry.actor || '')} · ${escapeHtml(ts)}</div></div>`;
+      const detail = entry.detail ? ` (${entry.detail})` : (entry.durationHours ? ` (${entry.durationHours}h)` : '');
+      const targetTxt = entry.targetId || entry.target || '';
+      const actorTxt = entry.actorName || entry.actor || '';
+      return `<div class="dev-mod-log-row"><strong>${escapeHtml(entry.action || '')}${escapeHtml(detail)}</strong> • ${escapeHtml(targetTxt)}<div style="color:var(--text-2);font-size:10.5px;">by ${escapeHtml(actorTxt)} · ${escapeHtml(ts)}</div></div>`;
     }).join('');
   }
   const devModalEl = document.getElementById('devMenuModal');
@@ -7692,22 +7707,64 @@ document.addEventListener('DOMContentLoaded', () => {
     }).observe(devModalEl, { attributes: true, attributeFilter: ['class'] });
   }
 
-  // 6. Pinned Messages Banner + Community Mute Banner
+  // 6. Pinned Messages Banner + Community Mute Banner (Canonical ModerationSnapshot schema)
+  window._getActiveCommunityMute = function(nodeId) {
+    if (!nodeId || !state.moderation) return null;
+    const now = Date.now();
+    const mutesMap = state.moderation.mutes;
+    if (mutesMap && typeof mutesMap === 'object' && !Array.isArray(mutesMap)) {
+      const rec = mutesMap[nodeId];
+      if (rec && Number(rec.expiresAtMs) > now) return rec;
+    }
+    const legacyArr = state.moderation.activeMutes;
+    if (Array.isArray(legacyArr)) {
+      const rec = legacyArr.find(m => (m.targetNodeId === nodeId || m.targetId === nodeId) && Number(m.expiresAtMs) > now);
+      if (rec) return rec;
+    }
+    return null;
+  };
+
+  window._getPinnedIdsForConv = function(convId) {
+    if (!convId || !state.moderation) return [];
+    const byConv = state.moderation.pinnedByConv;
+    if (byConv && typeof byConv === 'object' && Array.isArray(byConv[convId])) {
+      return byConv[convId];
+    }
+    if (Array.isArray(state.moderation.pinnedMessageIds)) return state.moderation.pinnedMessageIds;
+    return [];
+  };
+
+  if (window.KnitBridge) {
+    window.KnitBridge.onModerationUpdated = function(modData) {
+      if (modData && typeof modData === 'object') {
+        state.moderation = modData;
+      }
+      if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
+      const conv = (typeof getActiveConv === 'function') ? getActiveConv() : null;
+      if (conv && conv.id === 'nearby' && typeof renderMessages === 'function') {
+        renderMessages();
+      }
+    };
+  }
+
   let _pinnedIdx = 0;
+  let _muteExpiryTimer = null;
   window._renderPinnedAndMuteBanners = function() {
     const conv = (typeof getActiveConv === 'function') ? getActiveConv() : null;
     const pinBanner = document.getElementById('pinnedMsgBanner');
     const muteBanner = document.getElementById('communityMuteBanner');
     const composerRow = document.getElementById('composerRow');
+    const msgInput = document.getElementById('msgInput');
     if (!conv) {
       if (pinBanner) pinBanner.hidden = true;
       if (muteBanner) muteBanner.hidden = true;
+      if (msgInput) msgInput.disabled = false;
       return;
     }
 
     // Pinned banner
     if (pinBanner) {
-      const pinIds = (state.moderation && Array.isArray(state.moderation.pinnedMessageIds)) ? state.moderation.pinnedMessageIds : [];
+      const pinIds = window._getPinnedIdsForConv(conv.id);
       const pinnedMsgs = (conv.id === 'nearby' || conv.isGroup || conv.isRoom)
         ? pinIds.map(id => (conv.messages || []).find(m => m.id === id && !m.deleted && !m.deletedForMe)).filter(Boolean)
         : [];
@@ -7720,8 +7777,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const snipEl = document.getElementById('pinnedMsgSnippet');
         const nextBtn = document.getElementById('pinnedMsgNextBtn');
         const unpinBtn = document.getElementById('pinnedMsgUnpinBtn');
-        if (titleEl) titleEl.textContent = _t('📌 رسالة مثبتة', '📌 Pinned Message') + (pinnedMsgs.length > 1 ? ` (${_pinnedIdx + 1}/${pinnedMsgs.length})` : '');
-        if (snipEl) snipEl.textContent = activePin.text || (activePin.type === 'image' ? _t('📷 صورة', '📷 Photo') : _t('📎 مرفق', '📎 Attachment'));
+        if (titleEl) titleEl.textContent = _t('رسالة مثبتة', 'Pinned Message') + (pinnedMsgs.length > 1 ? ` (${_pinnedIdx + 1}/${pinnedMsgs.length})` : '');
+        if (snipEl) snipEl.textContent = activePin.text || (activePin.type === 'image' ? _t('صورة', 'Photo') : _t('مرفق', 'Attachment'));
         if (nextBtn) { nextBtn.hidden = pinnedMsgs.length <= 1; nextBtn.textContent = `${_pinnedIdx + 1}/${pinnedMsgs.length}`; }
         const canUnpin = (window._isDevUnlocked && window._isDevUnlocked()) || (window._isCurrentUserModerator && window._isCurrentUserModerator());
         if (unpinBtn) { unpinBtn.hidden = !canUnpin; unpinBtn.dataset.msgId = activePin.id; }
@@ -7734,24 +7791,38 @@ document.addEventListener('DOMContentLoaded', () => {
     if (muteBanner && composerRow) {
       const myId = state.currentUser && state.currentUser.nodeId;
       const isDev = !!(window._isDevUnlocked && window._isDevUnlocked());
-      const mutes = (state.moderation && Array.isArray(state.moderation.activeMutes)) ? state.moderation.activeMutes : [];
-      const myMute = (conv.id === 'nearby' && myId && !isDev)
-        ? mutes.find(m => m.targetId === myId && Number(m.expiresAtMs) > Date.now())
-        : null;
+      const myMute = (conv.id === 'nearby' && myId && !isDev) ? window._getActiveCommunityMute(myId) : null;
+      if (_muteExpiryTimer) { clearTimeout(_muteExpiryTimer); _muteExpiryTimer = null; }
       if (myMute) {
-        const minsLeft = Math.max(1, Math.ceil((Number(myMute.expiresAtMs) - Date.now()) / 60000));
+        const msLeft = Math.max(0, Number(myMute.expiresAtMs) - Date.now());
+        const minsLeft = Math.max(1, Math.ceil(msLeft / 60000));
         const hrs = Math.floor(minsLeft / 60);
         const remMins = minsLeft % 60;
         const timeStr = hrs > 0 ? _t(`${hrs} ساعة و${remMins} دقيقة`, `${hrs}h ${remMins}m`) : _t(`${minsLeft} دقيقة`, `${minsLeft}m`);
         const muteText = document.getElementById('communityMuteText');
         if (muteText) muteText.textContent = _t(`تم تقييد كتابتك في المجتمع (المتبقي ${timeStr})`, `You are muted in Community (${timeStr} left)`);
         muteBanner.hidden = false;
+        composerRow.classList.add('is-muted');
         composerRow.style.opacity = '0.45';
         composerRow.style.pointerEvents = 'none';
+        if (msgInput) {
+          msgInput.disabled = true;
+          msgInput.blur();
+          msgInput.setAttribute('aria-disabled', 'true');
+        }
+        // Auto-refresh banner & unlock automatically once expiresAtMs elapses
+        _muteExpiryTimer = setTimeout(() => {
+          if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
+        }, Math.min(15000, msLeft + 500));
       } else {
         muteBanner.hidden = true;
+        composerRow.classList.remove('is-muted');
         composerRow.style.opacity = '';
         composerRow.style.pointerEvents = '';
+        if (msgInput) {
+          msgInput.disabled = false;
+          msgInput.removeAttribute('aria-disabled');
+        }
       }
     }
   };

@@ -488,6 +488,7 @@ class KnitBridge(
                             reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true
                     }.maxOfOrNull { it.sentAt } ?: -1L
 
+            applyModerationPass(sortedMessages, myNodeId, dir)
             val uiMsgs =
                 sortedMessages.mapIndexedNotNull { idx, m ->
                     val rList = reactionsInConv[m.id]?.mapNotNull { it.emoji }?.filter { it != "\u2063READ\u2063" } ?: emptyList()
@@ -692,6 +693,7 @@ class KnitBridge(
                     }
                     val maxReadIdx = sortedMessages.indexOfLast { m -> m.senderId == myNodeId && reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true }
                     val maxReadSentAt = messages.filter { m -> m.senderId == myNodeId && reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true }.maxOfOrNull { it.sentAt } ?: -1L
+                    applyModerationPass(sortedMessages, myNodeId, dir)
                     val inlineMediaForConv = (convId == precomputedActiveId && shouldOpenMobileChat)
                     val uiMsgs =
                         sortedMessages.mapIndexedNotNull { idx, m ->
@@ -2155,6 +2157,52 @@ class KnitBridge(
         }
     }
 
+    private fun pushModerationUpdateToJs() {
+        val snap = moderationEngine.snapshot(includeAuditLog = devLocalPrefs.getBoolean("unlocked", false))
+        val modJson = sanitizeJsonForJs(json.encodeToString(snap))
+        evaluateJs("if (window.KnitBridge && window.KnitBridge.onModerationUpdated) window.KnitBridge.onModerationUpdated($modJson);")
+    }
+
+    private fun applyModerationPass(
+        messages: List<MessageEntity>,
+        myNodeId: String,
+        dir: PeerDirectory,
+    ): Boolean {
+        val modMessages = messages.filter { CommunityModerationCodec.isModControl(it.body) }
+        if (modMessages.isEmpty()) return false
+        val before = moderationEngine.snapshot(includeAuditLog = false)
+        val decoded =
+            modMessages.mapNotNull { m ->
+                CommunityModerationCodec.decode(m.body)?.let { cmd -> m to cmd }
+            }
+        // Apply role changes (PROMOTE/DEMOTE/SYNC) first so MUTE/PIN commands from promoted moderators apply deterministically.
+        val ordered =
+            decoded.sortedBy { (_, cmd) ->
+                when (cmd) {
+                    is CommunityModerationCodec.Command.SyncModerators -> 0
+                    is CommunityModerationCodec.Command.Promote -> 1
+                    is CommunityModerationCodec.Command.Demote -> 2
+                    else -> 3
+                }
+            }
+        for ((m, cmd) in ordered) {
+            val isSentByMe = (m.senderId == myNodeId)
+            val senderLabel = if (isSentByMe) "You" else dir.label(m.senderId).text.ifBlank { Alias.aliasFor(m.senderId) }
+            val senderPeerStatus = dir.peers.firstOrNull { it.nodeId == m.senderId }?.status.orEmpty()
+            val senderHasDevBadge = DevCosmeticsCodec.decode(senderPeerStatus).cosmetics?.badge == true
+            val senderIsDev = (isSentByMe && devLocalPrefs.getBoolean("unlocked", false)) || senderHasDevBadge
+            moderationEngine.applyCommand(
+                senderNodeId = m.senderId,
+                senderName = senderLabel,
+                senderIsDeveloperAuthority = senderIsDev,
+                cmd = cmd,
+                nowMs = m.sentAt,
+            )
+        }
+        val after = moderationEngine.snapshot(includeAuditLog = false)
+        return before != after
+    }
+
     @JavascriptInterface
     fun promoteModerator(targetNodeId: String) {
         if (!devLocalPrefs.getBoolean("unlocked", false) || targetNodeId.isBlank()) return
@@ -2164,6 +2212,7 @@ class KnitBridge(
             val cmd = CommunityModerationCodec.Command.Promote(targetNodeId)
             if (moderationEngine.applyCommand(myId, myName, true, cmd)) {
                 meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                pushModerationUpdateToJs()
                 getInitialData()
             }
         }
@@ -2178,6 +2227,7 @@ class KnitBridge(
             val cmd = CommunityModerationCodec.Command.Demote(targetNodeId)
             if (moderationEngine.applyCommand(myId, myName, true, cmd)) {
                 meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                pushModerationUpdateToJs()
                 getInitialData()
             }
         }
@@ -2194,10 +2244,12 @@ class KnitBridge(
             val isDev = devLocalPrefs.getBoolean("unlocked", false)
             if (!isDev && !moderationEngine.isModerator(myId)) return@launch
             val myName = settingsStore.displayName.first().ifBlank { Alias.aliasFor(myId) }
-            val expiresAt = System.currentTimeMillis() + (durationHours.toLong() * 3600_000L)
-            val cmd = CommunityModerationCodec.Command.Mute(targetNodeId, durationHours, expiresAt)
-            if (moderationEngine.applyCommand(myId, myName, isDev, cmd)) {
+            val nowMs = System.currentTimeMillis()
+            val expiresAt = nowMs + (durationHours.toLong() * 3600_000L)
+            val cmd = CommunityModerationCodec.Command.Mute(targetNodeId, durationHours, expiresAt, issuedAtMs = nowMs)
+            if (moderationEngine.applyCommand(myId, myName, isDev, cmd, nowMs = nowMs)) {
                 meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                pushModerationUpdateToJs()
                 getInitialData()
             }
         }
@@ -2226,6 +2278,7 @@ class KnitBridge(
                 val groupInfo = if (kind == ConversationKind.GROUP) groupRepository.find(convId)?.toGroupInfo() else null
                 val recipientId = if (kind == ConversationKind.DM) convId else null
                 meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = recipientId, group = groupInfo, replyTo = null)
+                pushModerationUpdateToJs()
                 getInitialData()
             }
         }
@@ -2637,6 +2690,9 @@ class KnitBridge(
                 }.collect { (messages, reactionsByMsg, _) ->
                     if (isDestroyed) return@collect
                     val dir = withContext(Dispatchers.IO) { peerRepository.observeDirectory().first() }; val sortedMessages = messages; val effectiveTsById = HashMap<String, Long>(sortedMessages.size); var lastAssignedTs = 0L; for (sm in sortedMessages) { var t = if (sm.senderId == myNodeId) sm.sentAt else (sm.arrivedAt ?: sm.sentAt); val replyTs = sm.replyToId?.let { effectiveTsById[it] }; if (replyTs != null && t <= replyTs) t = replyTs + 1L; if (t <= lastAssignedTs) t = lastAssignedTs + 1L; effectiveTsById[sm.id] = t; lastAssignedTs = t }; val maxReadIdx = sortedMessages.indexOfLast { m -> m.senderId == myNodeId && reactionsByMsg[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true }; val maxReadSentAt = messages.filter { m -> m.senderId == myNodeId && reactionsByMsg[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true }.maxOfOrNull { it.sentAt } ?: -1L
+                    if (applyModerationPass(sortedMessages, myNodeId, dir)) {
+                        pushModerationUpdateToJs()
+                    }
                     for ((idx, m) in sortedMessages.withIndex()) {
                         val rList = reactionsByMsg[m.id]?.mapNotNull { it.emoji }?.filter { it != "\u2063READ\u2063" } ?: emptyList()
                         val rKey = rList.joinToString(",")
@@ -2792,6 +2848,9 @@ class KnitBridge(
                     nowMs = sentAt,
                 )
             }
+            return null
+        }
+        if (conversationId == Conversations.NEARBY && moderationEngine.shouldHideCommunityMessage(senderId, sentAt)) {
             return null
         }
         if (deletedMessagesStore.isDeleted(id)) {
