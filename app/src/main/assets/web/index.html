@@ -2509,6 +2509,36 @@ body {
       font-family: var(--font);
     }
 
+
+    /* === V5.1 Cross-Feature Integration Fixes === */
+    /* Align Tiny Text mirror inside new .composer-pill padding (10px 8px) */
+    .composer-pill .tiny-mirror {
+      top: 11px !important;
+      inset-inline: 9px !important;
+      font-family: var(--font);
+    }
+    .tiny-text,
+    .tiny-inner,
+    .msg-bubble,
+    .msg-bubble.image-bubble .msg-text,
+    .reply-preview-text,
+    #pinnedMsgSnippet,
+    .conv-name,
+    .chat-title {
+      font-family: var(--font);
+    }
+    /* Prevent vertical clipping of 64ppem Apple Color Emoji bitmaps in tight badges/buttons */
+    .emoji-btn,
+    .msg-bubble.emoji-only,
+    .reaction-pill {
+      line-height: 1.25;
+    }
+    /* Clean spacing & emoji rendering for captioned photos (when photo has text caption) */
+    .msg-bubble.image-bubble:not(.frameless-media) .msg-text {
+      padding: 7px 10px 6px !important;
+      line-height: 1.45;
+    }
+
 </style>
 <script>(function(){try{var p=JSON.parse(localStorage.getItem('knit-ui-prefs-v2')||'{}');var t=p.theme||localStorage.getItem('knit-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(_){}})();</script></head>
 <body>
@@ -8239,6 +8269,14 @@ document.addEventListener('DOMContentLoaded', () => {
           msgInput.blur();
           msgInput.setAttribute('aria-disabled', 'true');
         }
+        const toolsSheet = document.getElementById('composerToolsSheet');
+        const moreBtn = document.getElementById('composerMoreBtn');
+        if (toolsSheet) toolsSheet.hidden = true;
+        if (moreBtn) {
+          moreBtn.classList.remove('open');
+          moreBtn.setAttribute('aria-expanded', 'false');
+          moreBtn.disabled = true;
+        }
         // Auto-refresh banner & unlock automatically once expiresAtMs elapses
         _muteExpiryTimer = setTimeout(() => {
           if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
@@ -8252,6 +8290,8 @@ document.addEventListener('DOMContentLoaded', () => {
           msgInput.disabled = false;
           msgInput.removeAttribute('aria-disabled');
         }
+        const moreBtn = document.getElementById('composerMoreBtn');
+        if (moreBtn) moreBtn.disabled = false;
       }
     }
   };
@@ -8402,6 +8442,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (moreBtn && sheet) {
     moreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (document.getElementById('composerRow')?.classList.contains('is-muted')) return;
       setSheetOpen(sheet.hidden);
     });
     sheet.addEventListener('click', (e) => {
