@@ -57,3 +57,6 @@ scripts/__pycache__/
 # only what is new.
 .qodana/
 
+
+# Experimental personal-use Apple Color Emoji binary (fetched & optimized at build time; never committed)
+app/src/main/assets/web/fonts/AppleColorEmoji.ttf

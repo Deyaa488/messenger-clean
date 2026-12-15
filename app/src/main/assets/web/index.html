@@ -47,7 +47,7 @@ img { display: block; max-width: 100%; }
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-xl: 28px;
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', 'Helvetica Neue', 'Cairo', 'Tajawal', system-ui, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', 'Helvetica Neue', 'Cairo', 'Tajawal', 'Apple Color Emoji', system-ui, sans-serif;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --wallpaper: var(--chat-bg);
   --tiny-size: 10px;
@@ -2477,6 +2477,36 @@ body {
     }
     .msg-meta.media-overlay-meta .check-icon.read {
       color: #60a5fa !important;
+    }
+
+
+    /*
+     * ============================================================================
+     * COPYRIGHT & EXPERIMENTAL-USE NOTICE (Apple Color Emoji):
+     * هذا الخط للاستخدام الشخصي التجريبي فقط لأن رسومات Apple Color Emoji مملوكة
+     * لشركة Apple Inc. — يجب استبداله ببديل مفتوح الترخيص (مثل Twemoji أو OpenMoji)
+     * قبل أي نشر عام أو تجاري للتطبيق مستقبلاً.
+     * ============================================================================
+     */
+    @font-face {
+      font-family: 'Apple Color Emoji';
+      src: url('fonts/AppleColorEmoji.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      /* Scoped strictly to Emoji Unicode ranges so Arabic/Latin text & digits 0-9 are never affected */
+      unicode-range: U+200D, U+20E3, U+2194-21AA, U+231A-23FA, U+24C2, U+25AA-27BF, U+2934-2935, U+2B05-2B55, U+3030, U+303D, U+3297, U+3299, U+FE0F, U+1F000-1FAFF;
+    }
+    .emoji-btn,
+    .msg-bubble.emoji-only,
+    .reaction-pill,
+    .composer-input,
+    .msg-text,
+    .conv-preview,
+    #profileBio,
+    #peerProfileBio,
+    #myProfileBio {
+      font-family: var(--font);
     }
 
 </style>
