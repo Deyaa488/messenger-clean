@@ -131,6 +131,8 @@ internal class WebRtcCallMedia(
         events: (MediaEvent) -> Unit,
     ): CallSession {
         val a = audioFor(capture.choice.value.profile)
+        // Re-scan local SoftAP/LAN interfaces before ICE gathering so hotspots enabled after app start are seen.
+        DirectNetworkDetector.current?.refreshLocalLanInterfaces()
         // A glare's replacement opens beside the dropped session on the same module: the call is the same call.
         if (open.isEmpty()) {
             a.tap.begin(a.profile.name.lowercase(), canSwitch = a.profile == CaptureProfile.STANDARD)
@@ -475,8 +477,30 @@ private class WebRtcSession(
             override fun onConnectionChange(state: PeerConnection.PeerConnectionState) {
                 log("webrtc: connection $state")
                 when (state) {
-                    PeerConnection.PeerConnectionState.CONNECTED -> events(MediaEvent.Connected)
-                    PeerConnection.PeerConnectionState.DISCONNECTED -> events(MediaEvent.Disconnected)
+                    PeerConnection.PeerConnectionState.CONNECTED -> {
+                        events(MediaEvent.Connected)
+                        scope.launch {
+                            delay(2_000L)
+                            if (closed) return@launch
+                            val s = stats()
+                            val cap = tap.status.value
+                            val txPackets = s?.packetsSent ?: 0L
+                            val rxPackets = s?.packetsReceived ?: 0L
+                            val txOk = txPackets > 0L
+                            val rxOk = rxPackets > 0L
+                            log(
+                                "call_diag: transport_connected=true route=${selected ?: "unknown"} " +
+                                    "mic_profile=${cap.profile} mic_health=${cap.health.name.lowercase()} mic_switched=${cap.switched} " +
+                                    "packets_sent=$txPackets packets_received=$rxPackets " +
+                                    "remote_audio_received=$rxOk " +
+                                    "bidirectional_audio_confirmed=${txOk && rxOk}",
+                            )
+                        }
+                    }
+                    PeerConnection.PeerConnectionState.DISCONNECTED -> {
+                        DirectNetworkDetector.current?.refreshLocalLanInterfaces()
+                        events(MediaEvent.Disconnected)
+                    }
                     PeerConnection.PeerConnectionState.FAILED -> events(MediaEvent.Failed)
                     else -> Unit
                 }
@@ -573,7 +597,16 @@ private class WebRtcSession(
         val followPath = !direct && DefaultPath.enabled
         if (followPath) {
             // Known now unless this is the process's first call: its network monitor starts with the connection.
-            path.preference()?.let {
+            // On an offline local hotspot/LAN with no ICE/TURN servers, prefer WIFI rather than CELLULAR so
+            // local RFC1918 host pairs are never deprioritized behind mobile data.
+            val localLan = LanInterfaceDiscovery.hasActiveLocalLanInterface()
+            val candidatePref =
+                if (localLan && servers.isEmpty()) {
+                    PeerConnection.AdapterType.WIFI
+                } else {
+                    path.preference()
+                }
+            candidatePref?.let {
                 config.networkPreference = it
                 preferred = it
             }
@@ -626,6 +659,7 @@ private class WebRtcSession(
     }
 
     override suspend fun restart(servers: List<TurnServer>): String? {
+        DirectNetworkDetector.current?.refreshLocalLanInterfaces()
         if (!useServers(servers)) return null
         relays.restarted()
         pc.restartIce()

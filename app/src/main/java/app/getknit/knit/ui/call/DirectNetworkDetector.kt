@@ -36,6 +36,9 @@ internal class DirectNetworkDetector(
     private val base = NetworkMonitorAutoDetect(observer, context)
     private val lock = Any()
     private var reported: NetworkChangeDetector.NetworkInformation? = null
+    private var reportedLan: NetworkChangeDetector.NetworkInformation? = null
+    private var reportedLanSignature: String = ""
+    @Volatile private var destroyed = false
     private val watch = scope.launch { link.collect { onLink(it) } }
 
     init {
@@ -49,12 +52,62 @@ internal class DirectNetworkDetector(
 
     override fun supportNetworkCallback(): Boolean = base.supportNetworkCallback()
 
+    /**
+     * Re-scans system interfaces for local-only Wi-Fi Hotspot (SoftAP) / LAN IPv4 addresses and announces
+     * additions/changes to libwebrtc via [observer.onNetworkConnect]. Called when a call opens so hotspots
+     * enabled after process startup are immediately available for ICE host gathering.
+     */
+    fun refreshLocalLanInterfaces() {
+        if (destroyed) return
+        val baseList = base.activeNetworkList.orEmpty()
+        val group = synchronized(lock) { reported }
+        val lanInfo = buildExtraLanInfo(baseList, group)
+        val newSig = lanSignature(lanInfo)
+        val (changed, hadOld) =
+            synchronized(lock) {
+                if (reported != null) {
+                    // Wi-Fi Direct group currently owns UNBOUND_HANDLE (0L); do not collide.
+                    return
+                }
+                if (newSig == reportedLanSignature) return
+                val prev = reportedLan != null
+                reportedLan = lanInfo
+                reportedLanSignature = newSig
+                true to prev
+            }
+        if (!changed || destroyed) return
+        if (hadOld) observer.onNetworkDisconnect(UNBOUND_HANDLE)
+        if (lanInfo != null && !destroyed) {
+            log("webrtc: announced local SoftAP/LAN interface ${lanInfo.name} (handle=$UNBOUND_HANDLE, ${lanInfo.ipAddresses.size} addr)")
+            observer.onNetworkConnect(lanInfo)
+        }
+    }
+
     override fun getActiveNetworkList(): List<NetworkChangeDetector.NetworkInformation>? {
         val baseRaw = base.activeNetworkList
         val baseList = baseRaw.orEmpty()
         val group = synchronized(lock) { reported }
         val known = if (group != null) baseList + group else baseList
+        val lanInfo =
+            if (group != null) {
+                null
+            } else {
+                buildExtraLanInfo(baseList, null).also { info ->
+                    synchronized(lock) {
+                        reportedLan = info
+                        reportedLanSignature = lanSignature(info)
+                    }
+                }
+            }
+        if (group == null && lanInfo == null) return baseRaw
+        return if (lanInfo != null) known + lanInfo else known
+    }
 
+    private fun buildExtraLanInfo(
+        baseList: List<NetworkChangeDetector.NetworkInformation>,
+        group: NetworkChangeDetector.NetworkInformation?,
+    ): NetworkChangeDetector.NetworkInformation? {
+        val known = if (group != null) baseList + group else baseList
         val existingNames = known.map { it.name.lowercase() }.toSet()
         val existingIpv4s =
             known
@@ -63,47 +116,71 @@ internal class DirectNetworkDetector(
                 .filter { it.isNotEmpty() }
                 .toSet()
 
-        val extraLan =
-            LanInterfaceDiscovery
-                .discoverExtraLanInterfaces(
-                    snapshots = LanInterfaceDiscovery.readSystemSnapshots(),
-                    existingInterfaceNames = existingNames,
-                    existingIpv4Keys = existingIpv4s,
-                ).mapIndexed { idx, cand ->
-                    log(
-                        "webrtc: injecting local SoftAP/LAN interface ${cand.name} " +
-                            "(${cand.ipv4Addresses.joinToString(",") { LanInterfaceDiscovery.ipv4Key(it) }})",
-                    )
-                    NetworkChangeDetector.NetworkInformation(
-                        cand.name,
-                        NetworkChangeDetector.ConnectionType.CONNECTION_WIFI,
-                        NetworkChangeDetector.ConnectionType.CONNECTION_NONE,
-                        LAN_HANDLE_BASE - idx.toLong(),
-                        cand.ipv4Addresses.map { NetworkChangeDetector.IPAddress(it) }.toTypedArray(),
-                        NetworkChangeDetector.NetworkSlice.NO_SLICE,
-                    )
-                }
+        val discovered =
+            LanInterfaceDiscovery.discoverExtraLanInterfaces(
+                snapshots = LanInterfaceDiscovery.readSystemSnapshots(),
+                existingInterfaceNames = existingNames,
+                existingIpv4Keys = existingIpv4s,
+            )
+        if (discovered.isEmpty()) return null
 
-        if (group == null && extraLan.isEmpty()) return baseRaw
-        return known + extraLan
+        // Use UNBOUND_HANDLE (0L = NETWORK_UNSPECIFIED) so AndroidNetworkMonitor::BindSocketToNetwork
+        // never passes an invalid synthetic negative handle to android_setsocknetwork() (which fails with ENONET).
+        val primary = discovered.first()
+        val mergedIps = discovered.flatMap { it.ipv4Addresses }
+        log(
+            "webrtc: injecting local SoftAP/LAN interface ${primary.name} (handle=$UNBOUND_HANDLE, " +
+                "${mergedIps.joinToString(",") { LanInterfaceDiscovery.ipv4Key(it) }})",
+        )
+        return NetworkChangeDetector.NetworkInformation(
+            primary.name,
+            NetworkChangeDetector.ConnectionType.CONNECTION_WIFI,
+            NetworkChangeDetector.ConnectionType.CONNECTION_NONE,
+            UNBOUND_HANDLE,
+            mergedIps.map { NetworkChangeDetector.IPAddress(it) }.toTypedArray(),
+            NetworkChangeDetector.NetworkSlice.NO_SLICE,
+        )
+    }
+
+    private fun lanSignature(info: NetworkChangeDetector.NetworkInformation?): String {
+        if (info == null) return ""
+        return info.name + ":" + info.ipAddresses.joinToString(",") { LanInterfaceDiscovery.ipv4Key(it.address) }
     }
 
     override fun destroy() {
+        destroyed = true
         if (current === this) current = null
         watch.cancel()
+        synchronized(lock) {
+            reported = null
+            reportedLan = null
+            reportedLanSignature = ""
+        }
         base.destroy()
     }
 
     private fun onLink(link: DirectLink?) {
+        if (destroyed) return
         val info = link?.let(::infoFor)
-        val old =
+        val (oldGroup, hadLan) =
             synchronized(lock) {
-                reported.also { reported = info }
+                val prevGroup = reported
+                val prevLan = reportedLan != null
+                reported = info
+                if (info != null) {
+                    // Wi-Fi Direct group takes over handle 0L cleanly; clear cached LAN tracking.
+                    reportedLan = null
+                    reportedLanSignature = ""
+                }
+                prevGroup to prevLan
             }
-        if (old != null) observer.onNetworkDisconnect(GROUP_HANDLE)
-        if (info != null) {
+        if (oldGroup != null || (info != null && hadLan)) observer.onNetworkDisconnect(GROUP_HANDLE)
+        if (info != null && !destroyed) {
             log("webrtc: the group is a network (${info.name}, ${info.type}, ${info.ipAddresses.size} address(es))")
             observer.onNetworkConnect(info)
+        } else if (info == null && !destroyed) {
+            // Wi-Fi Direct group ended: restore any active SoftAP/LAN interface immediately.
+            refreshLocalLanInterfaces()
         }
     }
 
@@ -129,11 +206,13 @@ internal class DirectNetworkDetector(
     }
 
     companion object {
-        /** Upstream's Wi-Fi Direct handle: no `android.net.Network` stands behind the group. */
+        /**
+         * Upstream's unbound handle (0L = NETWORK_UNSPECIFIED): no `android.net.Network` stands behind
+         * a Wi-Fi Direct group or SoftAP/LAN interface. Passing any non-zero synthetic negative handle
+         * fails Android's `android_setsocknetwork()` with ENONET/EINVAL and breaks UDP/ICE binding.
+         */
         private const val GROUP_HANDLE = 0L
-
-        /** Synthetic negative handles for injected SoftAP/LAN interfaces so they never collide with Android handles or GROUP_HANDLE. */
-        private const val LAN_HANDLE_BASE = -100L
+        private const val UNBOUND_HANDLE = 0L
 
         /** The detector of the monitor running now (one per monitor start), or null while none runs. */
         @Volatile

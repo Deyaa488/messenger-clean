@@ -9,6 +9,7 @@ import app.getknit.knit.clampToUtf16
 import app.getknit.knit.data.AnimatedImage
 import app.getknit.knit.data.AttachmentIdentities
 import app.getknit.knit.data.BlobRepository
+import app.getknit.knit.data.AdminAuthorityPolicy
 import app.getknit.knit.data.CommunityModerationCodec
 import app.getknit.knit.data.CommunityModerationEngine
 import app.getknit.knit.data.DevCosmeticsCodec
@@ -3996,9 +3997,11 @@ class InboundPipeline(
                 if (cmd != null) {
                     val senderPeer = peers.find(env.senderId)
                     val senderIsDev =
-                        (senderPeer?.status?.isNotEmpty() == true &&
-                            DevCosmeticsCodec.decode(senderPeer.status).cosmetics?.badge == true) ||
-                            (env.senderId == me && communityModeration.isDeveloper(me))
+                        AdminAuthorityPolicy.isAuthorizedAdmin(
+                            senderNodeId = env.senderId,
+                            localNodeId = me,
+                            localDevUnlocked = communityModeration.isDeveloper(me),
+                        )
                     communityModeration.applyCommand(
                         senderNodeId = env.senderId,
                         senderName = senderPeer?.name?.takeIf { it.isNotBlank() } ?: env.senderId.take(8),

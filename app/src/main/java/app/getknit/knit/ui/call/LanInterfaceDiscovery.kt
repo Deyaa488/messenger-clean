@@ -28,6 +28,7 @@ internal object LanInterfaceDiscovery {
     )
 
     private val ALLOWED_PREFIXES = listOf("ap", "swlan", "softap", "wlan", "eth", "rndis", "en")
+    private val SOFTAP_PREFIXES = listOf("ap", "swlan", "softap", "wlan1", "rndis")
     private val EXCLUDED_PREFIXES = listOf("p2p", "rmnet", "ccmni", "tun", "lo", "dummy", "v4-rmnet")
 
     fun isEligibleLanInterfaceName(name: String): Boolean {
@@ -86,6 +87,17 @@ internal object LanInterfaceDiscovery {
         }
         return results
     }
+
+    /** Returns true if any UP non-loopback LAN/SoftAP interface carries an RFC1918 private IPv4 address. */
+    fun hasActiveLocalLanInterface(snapshots: List<InterfaceSnapshot> = readSystemSnapshots()): Boolean =
+        discoverExtraLanInterfaces(snapshots, emptySet(), emptySet()).isNotEmpty()
+
+    /** Returns true if a local Wi-Fi Hotspot (SoftAP) interface is UP with an RFC1918 private IPv4 address. */
+    fun hasActiveSoftApInterface(snapshots: List<InterfaceSnapshot> = readSystemSnapshots()): Boolean =
+        discoverExtraLanInterfaces(snapshots, emptySet(), emptySet()).any { cand ->
+            val lower = cand.name.trim().lowercase()
+            SOFTAP_PREFIXES.any { lower.startsWith(it) }
+        }
 
     fun readSystemSnapshots(): List<InterfaceSnapshot> =
         runCatching {

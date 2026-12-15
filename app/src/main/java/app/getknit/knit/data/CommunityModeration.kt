@@ -19,6 +19,48 @@ import kotlinx.serialization.json.Json
  *     (b) Pin / Unpin messages in Community/groups.
  *   Moderators can NEVER promote/demote anyone or mute the developer.
  */
+/**
+ * Authoritative administrator identity policy for Tier-1 moderation and Blue Verification Badge commands.
+ *
+ * Security model:
+ * - [app.getknit.knit.mesh.InboundPipeline.verifyInbound] cryptographically binds every incoming mesh frame's
+ *   `env.senderId` to the Ed25519 public key bundle whose hash equals `NodeId`.
+ * - Self-authored profile text (`PeerEntity.status` / `DevCosmeticsCodec`) is NEVER trusted for authority.
+ * - Remote admin commands are accepted ONLY if `senderNodeId` is in [TRUSTED_ADMIN_NODE_IDS] (fail-closed empty
+ *   until the project owner pins their verified Ed25519 NodeId).
+ * - Local admin actions on the owner's own unlocked device (`senderNodeId == localNodeId && localDevUnlocked`)
+ *   remain permitted locally.
+ */
+object AdminAuthorityPolicy {
+    /**
+     * Pinned Ed25519 NodeIds of authorized Tier-1 administrators.
+     * Fail-closed empty by default until the release owner pins their real NodeId.
+     */
+    val TRUSTED_ADMIN_NODE_IDS: Set<String> = emptySet()
+
+    /** Maximum future clock skew accepted for LWW timestamps (prevents Long.MAX_VALUE permanent wedge). */
+    const val MAX_FUTURE_SKEW_MS: Long = 5L * 60L * 1000L
+
+    fun isTrustedRemoteAdmin(nodeId: String?): Boolean =
+        !nodeId.isNullOrBlank() && nodeId in TRUSTED_ADMIN_NODE_IDS
+
+    fun isAuthorizedAdmin(
+        senderNodeId: String?,
+        localNodeId: String?,
+        localDevUnlocked: Boolean,
+    ): Boolean {
+        if (senderNodeId.isNullOrBlank()) return false
+        if (isTrustedRemoteAdmin(senderNodeId)) return true
+        return localDevUnlocked && !localNodeId.isNullOrBlank() && senderNodeId == localNodeId
+    }
+
+    fun clampIssuedAt(issuedAtMs: Long, nowMs: Long): Long {
+        val raw = if (issuedAtMs > 0L) issuedAtMs else nowMs
+        val maxAllowed = if (nowMs > Long.MAX_VALUE - MAX_FUTURE_SKEW_MS) Long.MAX_VALUE else nowMs + MAX_FUTURE_SKEW_MS
+        return raw.coerceAtMost(maxAllowed)
+    }
+}
+
 object CommunityModerationCodec {
     val ALLOWED_MUTE_HOURS = setOf(4, 8, 24, 72)
 
@@ -553,7 +595,7 @@ class CommunityModerationEngine(
                 // STRICT TIER 1 (Administrator/Developer) ONLY: moderators and ordinary users can NEVER grant badges.
                 if (!actorIsDev) return false
                 if (cmd.targetNodeId.isBlank()) return false
-                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else nowMs
+                val issued = AdminAuthorityPolicy.clampIssuedAt(cmd.issuedAtMs, nowMs)
                 val prevTs = state.verifiedUpdatedAt[cmd.targetNodeId] ?: 0L
                 if (prevTs > 0L && issued <= prevTs) {
                     // Reject stale or replayed VERIFY frame so a revoked badge can never be restored by replay.
@@ -580,7 +622,7 @@ class CommunityModerationEngine(
                 // STRICT TIER 1 (Administrator/Developer) ONLY: moderators and ordinary users can NEVER revoke badges.
                 if (!actorIsDev) return false
                 if (cmd.targetNodeId.isBlank()) return false
-                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else nowMs
+                val issued = AdminAuthorityPolicy.clampIssuedAt(cmd.issuedAtMs, nowMs)
                 val prevTs = state.verifiedUpdatedAt[cmd.targetNodeId] ?: 0L
                 if (prevTs > 0L && issued <= prevTs) {
                     // Reject stale or replayed UNVERIFY frame.

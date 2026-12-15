@@ -73,6 +73,7 @@ import app.getknit.knit.transfer.DirectWifiLease
 import app.getknit.knit.ui.call.CallBarHost
 import app.getknit.knit.ui.call.CallController
 import app.getknit.knit.ui.call.CallFaces
+import app.getknit.knit.ui.call.LanInterfaceDiscovery
 import app.getknit.knit.ui.call.CallService
 import app.getknit.knit.ui.call.TalkLinks
 import app.getknit.knit.ui.call.TalkPath
@@ -602,6 +603,9 @@ private fun Scope.walkieRoute(): CallWalkie =
             val caps = get<PeerRepository>().find(peerId)?.capabilities ?: 0L
             if (caps and Protocol.CAP_CALL == 0L) return false
             if (get<InternetGate>().isOnline()) return true
+            // Local Wi-Fi Hotspot (SoftAP) or offline LAN: both peers can pair directly via ICE host candidates
+            // without Internet or Wi-Fi Direct. Never downgrade a local LAN call to walkie-talkie.
+            if (LanInterfaceDiscovery.hasActiveLocalLanInterface()) return true
             val neighbour = get<MeshController>().neighbors.value.any { it.nodeId == peerId }
             val direct = caps and Protocol.CAP_DIRECT_TRANSFER != 0L
             // The caller hosts the leg, so a phone that may not host has none to offer (ADR 2026-10.w3dw).

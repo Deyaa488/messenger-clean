@@ -4733,6 +4733,8 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       uiState.call = null;
       if (event === 'ended' && reasonMsg && typeof showToast === 'function') {
         showToast(reasonMsg, 'error', 4200);
+      } else if (event === 'walkie_connected' && reasonMsg && typeof showToast === 'function') {
+        showToast(reasonMsg, 'info', 4200);
       }
       return;
     }

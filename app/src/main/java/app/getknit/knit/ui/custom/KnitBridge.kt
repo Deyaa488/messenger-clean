@@ -36,6 +36,7 @@ import app.getknit.knit.data.ViewOnceProtectionManager
 import app.getknit.knit.data.DevBubbleColorCodec
 import app.getknit.knit.data.ConversationPinStore
 import app.getknit.knit.data.DevCosmetics
+import app.getknit.knit.data.AdminAuthorityPolicy
 import app.getknit.knit.data.CommunityModerationCodec
 import app.getknit.knit.data.CommunityModerationEngine
 import app.getknit.knit.data.DeleteForEveryoneCodec
@@ -2471,9 +2472,12 @@ class KnitBridge(
         for ((m, cmd) in ordered) {
             val isSentByMe = (m.senderId == myNodeId)
             val senderLabel = if (isSentByMe) "You" else dir.label(m.senderId).text.ifBlank { Alias.aliasFor(m.senderId) }
-            val senderPeerStatus = dir.peers.firstOrNull { it.nodeId == m.senderId }?.status.orEmpty()
-            val senderHasDevBadge = DevCosmeticsCodec.decode(senderPeerStatus).cosmetics?.badge == true
-            val senderIsDev = (isSentByMe && devLocalPrefs.getBoolean("unlocked", false)) || senderHasDevBadge
+            val senderIsDev =
+                AdminAuthorityPolicy.isAuthorizedAdmin(
+                    senderNodeId = m.senderId,
+                    localNodeId = myNodeId,
+                    localDevUnlocked = devLocalPrefs.getBoolean("unlocked", false),
+                )
             moderationEngine.applyCommand(
                 senderNodeId = m.senderId,
                 senderName = senderLabel,
@@ -2764,6 +2768,17 @@ class KnitBridge(
             return
         }
         scope.launch {
+            // Cross-feature safety on Main thread (VoiceRecorder is not thread-safe): only cancel if actively recording/paused,
+            // and stop any active voice-note playback before acquiring Telecom/WebRTC audio resources.
+            val wasRecording = voiceRecorder.elapsedMs() > 0L || voiceRecorder.isPaused
+            if (wasRecording) {
+                runCatching { voiceRecorder.cancel() }
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
+                        "window.KnitBridge.onVoiceRecordingState(false, 0, '');",
+                )
+            }
+            runCatching { voicePlayer.stop() }
             val refusal = calls.start(peerId, CallKind.AUTO)
             debugLog("[KT->CALL] calls.start($peerId, CallKind.AUTO) -> refusal=$refusal")
             if (refusal != null) {
@@ -2856,6 +2871,7 @@ class KnitBridge(
                 var lastPhase: CallPhase? = null
                 var lastCallId: String? = null
                 var lastPeerId: String? = null
+                var lastWalkie: Boolean? = null
                 calls.state.collect { callState ->
                     if (callState == null) {
                         if (lastCallId != null || lastPhase != null) {
@@ -2864,15 +2880,18 @@ class KnitBridge(
                             lastPhase = null
                             lastCallId = null
                             lastPeerId = null
+                            lastWalkie = null
                             evaluateJs("if (window.KnitBridge && window.KnitBridge.onCallEvent) window.KnitBridge.onCallEvent('ended', '${escapeJs(endedPeer)}');")
                         }
                         return@collect
                     }
                     activeCallId = callState.id
-                    if (callState.phase != lastPhase || callState.id != lastCallId) {
+                    if (callState.phase != lastPhase || callState.id != lastCallId || callState.walkie != lastWalkie) {
                         lastPhase = callState.phase
                         lastCallId = callState.id
                         lastPeerId = callState.peerId
+                        lastWalkie = callState.walkie
+                        val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
                         val eventName =
                             when (callState.phase) {
                                 CallPhase.Calling -> "calling"
@@ -2884,20 +2903,25 @@ class KnitBridge(
                                     "incoming"
                                 }
                                 CallPhase.Connecting -> "connecting"
-                                CallPhase.Connected -> "connected"
+                                CallPhase.Connected -> if (callState.walkie) "walkie_connected" else "connected"
                                 CallPhase.Reconnecting -> "reconnecting"
                                 CallPhase.Ended -> "ended"
                             }
                         val endReasonMsg =
-                            if (callState.phase == CallPhase.Ended && callState.reason == CallPayload.REASON_NO_ROUTE) {
-                                val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
-                                if (isEn) {
-                                    "Call failed: no audio path found. Ensure both devices share Wi-Fi/Hotspot and 'Relay all calls' is off when offline."
-                                } else {
-                                    "تعذر فتح مسار صوتي للمكالمة: تأكد من اتصال الجهازين بنفس الشبكة/الهوتسبوت وإيقاف خيار التمرير الإجباري بدون إنترنت."
-                                }
-                            } else {
-                                ""
+                            when {
+                                callState.phase == CallPhase.Connected && callState.walkie && callState.degraded ->
+                                    if (isEn) {
+                                        "Live audio unavailable — switched to Walkie-Talkie mode (hold to talk)."
+                                    } else {
+                                        "تعذر الصوت المباشر — تم التحويل إلى وضع اللاسلكي (اضغط مطولاً للتحدث)."
+                                    }
+                                callState.phase == CallPhase.Ended && callState.reason == CallPayload.REASON_NO_ROUTE ->
+                                    if (isEn) {
+                                        "Call failed: no audio path found. Ensure both devices share Wi-Fi/Hotspot and 'Relay all calls' is off when offline."
+                                    } else {
+                                        "تعذر فتح مسار صوتي للمكالمة: تأكد من اتصال الجهازين بنفس الشبكة/الهوتسبوت وإيقاف خيار التمرير الإجباري بدون إنترنت."
+                                    }
+                                else -> ""
                             }
                         evaluateJs(
                             "if (window.KnitBridge && window.KnitBridge.onCallEvent) " +
@@ -3269,9 +3293,12 @@ class KnitBridge(
         if (CommunityModerationCodec.isModControl(body)) {
             val cmd = CommunityModerationCodec.decode(body)
             if (cmd != null) {
-                val senderPeerStatus = dir.peers.firstOrNull { it.nodeId == senderId }?.status.orEmpty()
-                val senderHasDevBadge = DevCosmeticsCodec.decode(senderPeerStatus).cosmetics?.badge == true
-                val senderIsDev = (isSentByMe && devLocalPrefs.getBoolean("unlocked", false)) || senderHasDevBadge
+                val senderIsDev =
+                    AdminAuthorityPolicy.isAuthorizedAdmin(
+                        senderNodeId = senderId,
+                        localNodeId = myNodeId,
+                        localDevUnlocked = devLocalPrefs.getBoolean("unlocked", false),
+                    )
                 moderationEngine.applyCommand(
                     senderNodeId = senderId,
                     senderName = senderLabel,
