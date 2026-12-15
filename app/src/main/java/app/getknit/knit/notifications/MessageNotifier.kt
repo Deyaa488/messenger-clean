@@ -105,8 +105,15 @@ class MessageNotifier internal constructor(
         val messages: List<NotifMessage>,
     )
 
-    /** Guards [states]; every mutation + snapshot happens under it. */
+    /** Guards [states] and [lastClearedAt]; every mutation + snapshot happens under it. */
     private val states = LinkedHashMap<String, ConvState>()
+
+    /**
+     * Per-conversation timestamp (epoch ms) when the thread was last explicitly cleared/read.
+     * Prevents delayed background notification tasks for older already-read messages from
+     * re-creating a notification after the user has opened/read that conversation.
+     */
+    private val lastClearedAt = HashMap<String, Long>()
 
     override fun createChannel() = NotificationChannels.ensure(context)
 
@@ -151,6 +158,13 @@ class MessageNotifier internal constructor(
         val tag = tagFor(conversation.conversationId, isMention)
         val render =
             synchronized(states) {
+                // Re-check visibility and last-cleared watermark under lock to eliminate
+                // delayed-task races where an in-flight post arrives after clearConversation().
+                if (incoming.conversationId == visibleConversationId) return@synchronized null
+                val clearedWatermark = lastClearedAt[conversation.conversationId] ?: 0L
+                if (clearedWatermark > 0L && incoming.sentAt in 1L..clearedWatermark) {
+                    return@synchronized null
+                }
                 val state = states.getOrPut(tag) { ConvState(tag, conversation.conversationId, isMention) }
                 state.kind = conversation.kind
                 state.title = conversation.title
@@ -162,7 +176,7 @@ class MessageNotifier internal constructor(
                 val replaced = incoming.key?.let { state.history.removeKey(it) } == true
                 if (!replaced) state.count += 1
                 renderOf(state, state.history.add(incoming))
-            }
+            } ?: return
         buildAndPost(render, self)
         postSummary()
     }
@@ -341,8 +355,14 @@ class MessageNotifier internal constructor(
     }
 
     override fun clearConversation(conversationId: String) {
-        listOf(tagFor(conversationId, false), tagFor(conversationId, true)).forEach { tag ->
-            synchronized(states) { states.remove(tag) }
+        val nowMs = System.currentTimeMillis()
+        val tags = listOf(tagFor(conversationId, false), tagFor(conversationId, true))
+        synchronized(states) {
+            val prev = lastClearedAt[conversationId] ?: 0L
+            lastClearedAt[conversationId] = maxOf(prev, nowMs)
+            tags.forEach { tag -> states.remove(tag) }
+        }
+        tags.forEach { tag ->
             runCatching { manager.cancel(tag, ID_MESSAGE) }
         }
         // The offer heads-up belongs to the same thread and goes when it does — opening the chat puts the

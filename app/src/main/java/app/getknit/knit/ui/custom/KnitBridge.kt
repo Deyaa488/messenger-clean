@@ -82,6 +82,11 @@ import app.getknit.knit.mesh.MeshController
 import app.getknit.knit.mesh.MeshService
 import app.getknit.knit.mesh.crypto.AttachmentCrypto
 import app.getknit.knit.mesh.protocol.ReplyRef
+import app.getknit.knit.notifications.Notifier
+import app.getknit.knit.update.SystemNotificationPayload
+import app.getknit.knit.update.UpdateAnnouncement
+import app.getknit.knit.update.UpdateAnnouncementValidator
+import app.getknit.knit.update.UpdateValidationResult
 import app.getknit.knit.ui.share.ShareInbox
 import app.getknit.knit.ui.signout.SignOut
 import app.getknit.knit.ui.voice.VoicePlayer
@@ -222,6 +227,7 @@ class KnitBridge(
     private val gallerySaver: GallerySaver? = null,
     private val shareInbox: ShareInbox? = null,
     private val callManager: CallManager? = null,
+    private val notifier: Notifier? = null,
     private val initialConversationId: String? = null,
 ) {
     private val ackedReadMessageIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -239,6 +245,11 @@ class KnitBridge(
     private val pinStore = ConversationPinStore(context.getSharedPreferences("knit_conv_prefs", Context.MODE_PRIVATE))
     private val devLocalPrefs = context.getSharedPreferences("knit_dev_local", Context.MODE_PRIVATE)
     private val moderationEngine by lazy { CommunityModerationEngine.shared(context) }
+    private val updateAnnouncementValidator by lazy {
+        UpdateAnnouncementValidator(currentVersionCode = BuildConfig.VERSION_CODE)
+    }
+    private var moderationWatchJob: Job? = null
+    private var lastObservedMyMuteExpiryMs: Long? = null
     private val reactionMutexes = ConcurrentHashMap<String, Mutex>()
     private val deletedMessagesStore by lazy { DeletedMessagesStore(context) }
     private val avatarB64Cache = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -379,6 +390,7 @@ class KnitBridge(
         }
         pushLiquidGlassState(liquidGlassEnabled)
         val target = if (shouldOpenMobileChat) activeConversationIdState else null
+        notifier?.setVisibleConversation(target)
         debugLog("onResumeFromKotlin -> shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
         getInitialDataInternal(forceOpenId = target)
     }
@@ -388,6 +400,7 @@ class KnitBridge(
         debugLog("[NATIVE->KT] openConversationFromNative(conversationId=$conversationId)")
         activeConversationIdState = conversationId
         shouldOpenMobileChat = true
+        notifier?.setVisibleConversation(conversationId)
         scope.launch {
             withContext(Dispatchers.IO) {
                 runCatching { settingsStore.accept(conversationId) }
@@ -432,6 +445,18 @@ class KnitBridge(
     fun onMobileChatClosed() {
         debugLog("[JS->KT] onMobileChatClosed()")
         shouldOpenMobileChat = false
+        notifier?.setVisibleConversation(null)
+    }
+
+    @JavascriptInterface
+    fun setActiveConversationVisible(conversationId: String) {
+        val visibleId = conversationId.trim().takeIf { it.isNotBlank() }
+        debugLog("[JS->KT] setActiveConversationVisible(visibleId=$visibleId)")
+        if (visibleId != null) {
+            activeConversationIdState = visibleId
+            shouldOpenMobileChat = true
+        }
+        notifier?.setVisibleConversation(visibleId)
     }
 
     @JavascriptInterface
@@ -440,6 +465,7 @@ class KnitBridge(
         debugLog("[JS->KT] startOrOpenConversation(peerId=$peerId)")
         activeConversationIdState = peerId
         shouldOpenMobileChat = true
+        notifier?.setVisibleConversation(peerId)
         openConversationJob?.cancel()
         openConversationJob =
             scope.launch {
@@ -973,6 +999,7 @@ class KnitBridge(
     @JavascriptInterface
     fun markMessageRead(conversationId: String, messageId: String) {
         if (conversationId.isBlank()) return
+        notifier?.clearConversation(conversationId)
         scope.launch(Dispatchers.IO) {
             try {
                 val newest = messageRepository.newestSentAt(conversationId) ?: System.currentTimeMillis()
@@ -2054,6 +2081,7 @@ class KnitBridge(
     }
 
     fun onStopFromKotlin() {
+        notifier?.setVisibleConversation(null)
         if (viewOnceManager.isViewerActive()) {
             debugLog("[KT->VO] App backgrounded while View-Once active; purging bytes and keeping FLAG_SECURE for Recents")
             scope.launch(Dispatchers.IO) {
@@ -2385,6 +2413,31 @@ class KnitBridge(
         evaluateJs("if (window.KnitBridge && window.KnitBridge.onModerationUpdated) window.KnitBridge.onModerationUpdated($modJson);")
     }
 
+    fun pushSystemNotificationToJs(payload: SystemNotificationPayload) {
+        val notifJson = sanitizeJsonForJs(json.encodeToString(payload))
+        evaluateJs(
+            "if (window.KnitBridge && window.KnitBridge.onSystemNotification) " +
+                "window.KnitBridge.onSystemNotification($notifJson);",
+        )
+    }
+
+    /**
+     * Foundation entry point for future Bluetooth/nearby signed update announcements.
+     * Validates authenticity, freshness, version, compatibility, deduplication, and rate-limits
+     * before surfacing a localized card in the System Notifications Center.
+     * Never downloads or installs APKs.
+     */
+    fun handleDiscoveredUpdateAnnouncement(
+        announcement: UpdateAnnouncement,
+        peerNodeId: String,
+    ): UpdateValidationResult {
+        val result = updateAnnouncementValidator.validate(announcement, peerNodeId)
+        if (result is UpdateValidationResult.Accepted) {
+            pushSystemNotificationToJs(result.notification)
+        }
+        return result
+    }
+
     private fun applyModerationPass(
         messages: List<MessageEntity>,
         myNodeId: String,
@@ -2550,8 +2603,8 @@ class KnitBridge(
                     val recipientId = if (kind == ConversationKind.DM) msg.conversationId else null
 
                     val myNodeId = identity.nodeId()
-                    val existingReactions = reactionRepository.observeReactionsIn(msg.conversationId).first()
-                    val alreadyHas = existingReactions.any { it.messageId == msg.id && it.reactorNodeId == myNodeId && it.emoji == emoji }
+                    val currentEmoji = reactionRepository.currentEmoji(msg.id, myNodeId)
+                    val alreadyHas = currentEmoji == emoji
                     val targetEmoji = if (alreadyHas) "" else emoji
                     val added = !alreadyHas
                     meshController.sendReaction(
@@ -2904,6 +2957,59 @@ class KnitBridge(
                 }
             }
 
+        // 3b. Observe Live Community Moderation State (immediate UI enforcement on active Community chat)
+        moderationWatchJob?.cancel()
+        moderationWatchJob =
+            scope.launch {
+                val myNodeId = runCatching { withContext(Dispatchers.IO) { identity.nodeId() } }.getOrDefault("")
+                lastObservedMyMuteExpiryMs =
+                    if (myNodeId.isNotBlank()) moderationEngine.activeMuteFor(myNodeId)?.expiresAtMs else null
+                moderationEngine.stateFlow.collect { snap ->
+                    if (isDestroyed) return@collect
+                    pushModerationUpdateToJs()
+                    if (myNodeId.isNotBlank() && !devLocalPrefs.getBoolean("unlocked", false)) {
+                        val currentMute = snap.mutes[myNodeId]?.takeIf { it.expiresAtMs > System.currentTimeMillis() }
+                        val newExpiry = currentMute?.expiresAtMs
+                        val prevExpiry = lastObservedMyMuteExpiryMs
+                        if (newExpiry != prevExpiry) {
+                            lastObservedMyMuteExpiryMs = newExpiry
+                            if (newExpiry != null) {
+                                val hrs = currentMute.durationHours
+                                pushSystemNotificationToJs(
+                                    SystemNotificationPayload(
+                                        id = "mod_mute_${currentMute.effectiveIssuedAtMs()}",
+                                        dedupKey = "mod_mute_${currentMute.expiresAtMs}",
+                                        category = "moderation",
+                                        titleAr = "تم تقييد كتابتك في المجتمع",
+                                        titleEn = "Community messaging restricted",
+                                        bodyAr = "تم تقييد إرسال الرسائل في غرفة المجتمع لمدة $hrs ساعات.",
+                                        bodyEn = "You have been muted in Community for $hrs hours.",
+                                        timestampMs = System.currentTimeMillis(),
+                                        persistent = true,
+                                        dismissible = false,
+                                    ),
+                                )
+                            } else if (prevExpiry != null) {
+                                pushSystemNotificationToJs(
+                                    SystemNotificationPayload(
+                                        id = "mod_unmute_${System.currentTimeMillis()}",
+                                        dedupKey = "mod_unmute_$prevExpiry",
+                                        category = "info",
+                                        titleAr = "تم رفع التقييد في المجتمع",
+                                        titleEn = "Community restriction lifted",
+                                        bodyAr = "يمكنك الآن إرسال الرسائل في غرفة المجتمع مجدداً.",
+                                        bodyEn = "You can now send messages in Community again.",
+                                        timestampMs = System.currentTimeMillis(),
+                                        persistent = false,
+                                        dismissible = true,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
         // 4. Observe Active Conversations (DB + Groups + Accepted DMs) & Attach Real-Time Message + Reaction + Blob Collectors
         conversationsWatchJob =
             scope.launch {
@@ -3171,12 +3277,14 @@ class KnitBridge(
         viewOnceManager.forceReleaseWindow()
         debugLog("KnitBridge.destroy() cancelling all collectors and stopping recorder/player")
         isDestroyed = true
+        notifier?.setVisibleConversation(null)
         runCatching { voiceRecorder.cancel() }
         runCatching { voicePlayer.stop() }
         initialDataJob?.cancel()
         openConversationJob?.cancel()
         meshStatusJob?.cancel()
         peerDirectoryJob?.cancel()
+        moderationWatchJob?.cancel()
         conversationsWatchJob?.cancel()
         typingWatchJob?.cancel()
         arrivalsWatchJob?.cancel()

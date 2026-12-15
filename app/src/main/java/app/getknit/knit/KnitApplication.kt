@@ -64,6 +64,9 @@ class KnitApplication :
 
     override fun onCreate() {
         super.onCreate()
+        // Warm AppLocaleManager before any Activity or Compose screen observes languageFlow
+        // so cold starts never flash Arabic/RTL when English/LTR is persisted (or vice versa).
+        AppLocaleManager.getLanguage(this)
         AppForegroundTracker.install(this)
         // The restore trampoline's process (ui/backup/RestartActivity) exists to kill this one and relaunch
         // it; it must not build a Koin graph, open the DataStore a second time or seed anything of its own.

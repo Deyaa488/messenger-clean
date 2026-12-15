@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.getknit.knit.R
 import app.getknit.knit.ui.components.ButtonRow
+import app.getknit.knit.ui.components.PeerNameText
 import app.getknit.knit.ui.components.leftToRight
 import app.getknit.knit.ui.image.QrCode
 import app.getknit.knit.ui.preview.KnitPreview
@@ -59,6 +60,7 @@ data class PeerVerification(
     val hasKey: Boolean,
     val verified: Boolean,
     val safetyNumber: String?,
+    val nodeId: String? = null,
 )
 
 /**
@@ -105,6 +107,15 @@ fun EncryptionSection(
         }
 
         if (peer != null) {
+            // Peer identity line carrying the blue developer verification badge when applicable
+            // (display-only; never grants admin or moderation privileges to viewers).
+            PeerNameText(
+                text = peer.displayName,
+                nodeId = peer.nodeId,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+
             // Verified / not-verified badge.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(

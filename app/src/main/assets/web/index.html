@@ -4,6 +4,32 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <title>رسائل — تطبيق مراسلة</title>
+<script>
+(function preInitAppLanguage() {
+  try {
+    var lang = '';
+    if (window.KnitNative && typeof window.KnitNative.getAppLanguage === 'function') {
+      lang = window.KnitNative.getAppLanguage() || '';
+    }
+    if (!lang) {
+      var m = /[?&]lang=(en|ar)(?:&|$)/i.exec(window.location.search || '');
+      if (m) lang = m[1].toLowerCase();
+    }
+    if (!lang) {
+      lang = localStorage.getItem('knit_app_lang') || 'ar';
+    }
+    lang = (String(lang).toLowerCase().indexOf('en') === 0) ? 'en' : 'ar';
+    var root = document.documentElement;
+    root.lang = lang;
+    root.dir = (lang === 'en') ? 'ltr' : 'rtl';
+    if (lang === 'en') {
+      root.setAttribute('data-i18n-pending', '1');
+    }
+    try { localStorage.setItem('knit_app_lang', lang); } catch (_) {}
+  } catch (_) {}
+})();
+</script>
+<style>html[data-i18n-pending="1"] body { opacity: 0 !important; }</style>
 
 <!-- Offline-first P2P messenger: uses native OS emojis without blocking CDN requests -->
 
@@ -264,8 +290,12 @@ body {
   min-height: 64px; position: relative; z-index: 3;
 }
 
-.chat-header-info { flex: 1; min-width: 0; }
-.chat-header-name { font-weight: 600; font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-header-info { flex: 1; min-width: 0; overflow: hidden; }
+.chat-header-name { font-weight: 600; font-size: 15px; color: var(--text); display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; overflow: hidden; }
+.chat-header-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-header-name .dev-verified-badge,
+.chat-header-name .dev-verified-svg,
+.chat-header .icon-btn { flex-shrink: 0; }
 .chat-header-status { font-size: 12px; color: var(--text-2); }
 .chat-header-status.online { color: var(--green); }
 
@@ -1480,17 +1510,42 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    .dev-color-clear { background: none; border: none; color: var(--text-2); font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; border-radius: 6px; }
    .dev-color-sheet { position: fixed; inset: 0; z-index: 960; background: rgba(0,0,0,0.48); display: none; align-items: flex-end; justify-content: center; }
    .dev-color-sheet.active { display: flex; }
-   .dev-color-sheet-panel { width: 100%; max-width: 520px; max-height: 62vh; background: var(--surface); border-radius: 20px 20px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -8px 28px rgba(0,0,0,0.32); }
+   .dev-color-sheet-panel { width: 100%; max-width: 480px; max-height: 60vh; background: var(--modal-bg); border-radius: 22px 22px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -10px 32px rgba(0,0,0,0.34); }
    .dev-color-sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: var(--border); margin: 10px auto 4px; flex-shrink: 0; }
-   .dev-color-sheet-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 12px; border-bottom: 1px solid var(--border); }
+   .dev-color-sheet-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 12px; border-bottom: 1px solid var(--border); background: var(--modal-bg); }
    .dev-color-sheet-title { font-size: 15px; font-weight: 700; color: var(--text); }
-   .dev-color-sheet-list { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 14px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-   .dev-color-item { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 13px; background: var(--surface-2); border: 2px solid transparent; cursor: pointer; text-align: start; color: var(--text); transition: transform 0.1s ease, border-color 0.15s ease; }
-   .dev-color-item:active { transform: scale(0.98); }
+   .dev-color-sheet-list { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; background: var(--modal-bg); }
+   .dev-color-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--modal-card-bg); border: 2px solid transparent; cursor: pointer; text-align: start; color: var(--text); min-width: 0; transition: transform 0.1s ease, border-color 0.15s ease; }
+   .dev-color-item:active { transform: scale(0.97); }
    .dev-color-item.active { border-color: var(--accent); }
-   .dev-color-swatch { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.22); }
-   .dev-color-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-   .dev-color-hex { font-size: 11px; color: var(--text-2); font-family: monospace; }
+   .dev-color-swatch { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.28), 0 1px 4px rgba(0,0,0,0.18); }
+   .dev-color-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+   .dev-color-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+   /* P8: System Notifications Center */
+   .sys-notif-badge { position: absolute; top: 3px; inset-inline-end: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--red, #ff453a); color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; pointer-events: none; box-shadow: 0 0 0 2px var(--chat-bg); }
+   .sys-notif-badge[hidden] { display: none !important; }
+   .sys-notif-modal-card { width: 100%; max-width: 440px; max-height: 76vh; background: var(--modal-bg); border-radius: 20px; border: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg); }
+   .sys-notif-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+   .sys-notif-title { font-size: 16px; font-weight: 700; color: var(--text); }
+   .sys-notif-actions { display: flex; align-items: center; gap: 6px; }
+   .sys-notif-mark-btn { font-size: 12px; font-weight: 600; color: var(--accent); padding: 5px 9px; border-radius: 8px; background: rgba(10,132,255,0.10); }
+   .sys-notif-list { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+   .sys-notif-empty { padding: 36px 18px; text-align: center; color: var(--text-2); font-size: 13.5px; }
+   .sys-notif-card { background: var(--modal-card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px 13px; display: flex; flex-direction: column; gap: 5px; position: relative; }
+   .sys-notif-card.unread { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+   .sys-notif-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+   .sys-notif-card-title-row { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+   .sys-notif-cat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--accent); }
+   .sys-notif-cat-dot.cat-moderation, .sys-notif-cat-dot.cat-critical { background: var(--red, #ff453a); }
+   .sys-notif-cat-dot.cat-update { background: var(--green, #30d158); }
+   .sys-notif-card-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.3; }
+   .sys-notif-card-body { font-size: 12.5px; color: var(--text-2); line-height: 1.45; }
+   .sys-notif-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 11px; color: var(--text-2); }
+   .sys-notif-cat-pill { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); }
+   .sys-notif-cat-pill.cat-moderation, .sys-notif-cat-pill.cat-critical { background: rgba(255,69,58,0.14); color: var(--red, #ff453a); }
+   .sys-notif-cat-pill.cat-update { background: rgba(48,209,88,0.15); color: #16a34a; }
+   .sys-notif-dismiss { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); flex-shrink: 0; font-size: 13px; }
+   .sys-notif-dismiss:hover { background: var(--hover); color: var(--text); }
    /* Item 7 Audit fixes: narrow-screen composer comfort, emoji picker overflow guard, and scroll compositing */
    .composer-input-wrap { flex: 1; min-width: 0; }
    .emoji-picker { max-width: calc(100vw - 16px); }
@@ -1652,7 +1707,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    }
    .dev-color-item.holding .dev-color-hold-progress {
      width: 100%;
-     transition: width 5s linear;
+     transition: width 3s linear;
    }
    .dev-color-item > *:not(.dev-color-hold-progress) { position: relative; z-index: 1; }
    .dev-pin-pill {
@@ -3168,6 +3223,10 @@ body {
           <div class="me-status" id="myStatus">متصل الآن</div>
         </div>
       </button>
+      <button class="icon-btn" id="systemNotifBtn" title="إشعارات النظام" aria-label="إشعارات النظام">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="sys-notif-badge" id="systemNotifBadge" hidden>0</span>
+      </button>
       <button class="icon-btn" id="qrAddContactBtn" title="إضافة صديق (QR أو رابط)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
       </button>
@@ -3310,6 +3369,10 @@ body {
           <button type="button" class="composer-tool-tile" id="privacyBtn" data-tool="privacy" title="وضع الخصوصية">
             <span class="tool-icon-wrap"><svg><use href="#i-eye"/></svg></span>
             <span class="composer-tool-label">الخصوصية</span>
+          </button>
+          <button type="button" class="composer-tool-tile" id="devBubbleStyleBtn" data-tool="bubbleStyle" title="مظهر الرسالة" hidden>
+            <span class="tool-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6Z"/></svg></span>
+            <span class="composer-tool-label" data-i18n-ar="مظهر الرسالة" data-i18n-en="Message Style">مظهر الرسالة</span>
           </button>
         </div>
         <div class="composer-row" id="composerRow">
@@ -4009,6 +4072,19 @@ body {
   </div>
 </div>
 
+<div class="modal-overlay" id="systemNotifModal" aria-hidden="true">
+  <div class="sys-notif-modal-card" role="dialog" aria-modal="true" aria-labelledby="systemNotifTitle">
+    <div class="sys-notif-header">
+      <div class="sys-notif-title" id="systemNotifTitle" data-i18n-ar="إشعارات النظام" data-i18n-en="System Notifications">إشعارات النظام</div>
+      <div class="sys-notif-actions">
+        <button type="button" class="sys-notif-mark-btn" id="systemNotifMarkAllBtn" data-i18n-ar="تحديد الكل كمقروء" data-i18n-en="Mark all read">تحديد الكل كمقروء</button>
+        <button type="button" class="icon-btn" id="systemNotifCloseBtn" aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="sys-notif-list" id="systemNotifList"></div>
+  </div>
+</div>
+
 <script>
 
 /* ============================================================
@@ -4065,6 +4141,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   },
 
   onReactionConfirmed: function(convId, msgId, emoji, added, reactorId) {
+    if (window._releaseReactionLock) window._releaseReactionLock(msgId);
     const conv = getConversation(convId);
     if (!conv) return;
     const msg = conv.messages.find(m => m.id === msgId);
@@ -4075,10 +4152,15 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     const shouldAdd = (typeof added === 'boolean') ? added : !alreadyMine;
     msg.reactionEntries = applyUserReactionUpdate(currentEntries, emoji, owner, shouldAdd);
     msg.reactions = msg.reactionEntries.map(e => e.emoji);
-    if (state.activeConversationId === conv.id) renderMessages(false);
+    if (state.activeConversationId === conv.id) {
+      if (typeof updateMessageReactionsInDom === 'function') {
+        updateMessageReactionsInDom(msg.id, msg);
+      }
+    }
   },
 
   onReactionFailed: function(msgId, reason) {
+    if (window._releaseReactionLock) window._releaseReactionLock(msgId);
     showToast('فشل إرسال التفاعل: ' + reason, 'error', 2500);
   },
 
@@ -4442,7 +4524,26 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       const existingIdx = conv.messages.findIndex(m => m.id === msg.id); const isBrandNew = existingIdx < 0;
       const chatVisibleNow = isChatActuallyVisible(conv.id);
       if (existingIdx >= 0) {
+        const prevMsg = conv.messages[existingIdx];
+        const isReactionOnlyUpdate = (
+          prevMsg &&
+          prevMsg.text === msg.text &&
+          prevMsg.type === msg.type &&
+          !!prevMsg.deleted === !!msg.deleted &&
+          !!prevMsg.pending === !!msg.pending &&
+          !!prevMsg.delivered === !!msg.delivered &&
+          !!prevMsg.read === !!msg.read &&
+          !!prevMsg.failed === !!msg.failed &&
+          !!prevMsg.blobAvailable === !!msg.blobAvailable &&
+          prevMsg.data === msg.data
+        );
         conv.messages[existingIdx] = msg;
+        if (isReactionOnlyUpdate) {
+          if (state.activeConversationId === conv.id && typeof updateMessageReactionsInDom === 'function') {
+            updateMessageReactionsInDom(msg.id, msg);
+          }
+          return;
+        }
       } else {
         conv.messages.push(msg);
         if (!chatVisibleNow && msg.senderId !== 'me') {
@@ -5079,7 +5180,7 @@ function renderChat() {
   const chatNameEl = $('#chatName');
   if (chatNameEl) {
     const goldBadge = (chatPeerFx && chatPeerFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(chatPeerFx, true) : '';
-    chatNameEl.innerHTML = escapeHtml(displayTitle) + goldBadge;
+    chatNameEl.innerHTML = `<span class="chat-header-name-text">${escapeHtml(displayTitle)}</span>${goldBadge}`;
   }
   const chatAv = $('#chatAvatar');
   if (chatAv && chatAv.parentElement) {
@@ -5214,6 +5315,44 @@ function applyUserReactionUpdate(entries, emoji, userId, added) {
     return filtered;
   }
   return list.filter(e => !(e.userId === uid && e.emoji === em));
+}
+
+function buildReactionsHtml(m) {
+  const aggregatedReactions = aggregateReactions(normalizeReactionEntries(m));
+  if (!aggregatedReactions.length) return '';
+  return `<div class="msg-reactions">${aggregatedReactions.map(r => {
+    const countBadge = r.count > 1 ? `<span class="reaction-count">${r.count}</span>` : '';
+    const tip = r.reactedByMe
+      ? (window._t ? window._t('إزالة تفاعلك', 'Remove your reaction') : 'إزالة تفاعلك')
+      : (window._t ? window._t('إضافة نفس التفاعل', 'Add reaction') : 'إضافة نفس التفاعل');
+    return `<button class="reaction-chip${r.reactedByMe ? ' mine' : ''}" type="button" data-remove-reaction="${escapeHtml(r.emoji)}" title="${escapeHtml(tip)}">${escapeHtml(r.emoji)}${countBadge}</button>`;
+  }).join('')}</div>`;
+}
+
+function updateMessageReactionsInDom(msgId, msg) {
+  const container = $('#messages');
+  if (!container || !msgId) return false;
+  const row = container.querySelector(`.msg[data-msg-id="${CSS.escape ? CSS.escape(String(msgId)) : String(msgId)}"]`);
+  if (!row) return false;
+  const existing = row.querySelector('.msg-reactions');
+  const html = buildReactionsHtml(msg);
+  if (!html) {
+    if (existing) existing.remove();
+    return true;
+  }
+  const tpl = document.createElement('div');
+  tpl.innerHTML = html;
+  const nextEl = tpl.firstElementChild;
+  if (!nextEl) return false;
+  if (existing) {
+    existing.replaceWith(nextEl);
+  } else {
+    const meta = row.querySelector('.msg-meta');
+    if (meta) row.insertBefore(nextEl, meta);
+    else row.appendChild(nextEl);
+  }
+  if (typeof renderTwemoji === 'function') renderTwemoji(nextEl);
+  return true;
 }
 
 function aggregateReactions(entries) {
@@ -5507,16 +5646,7 @@ function messageHtml(m, conv, searchQ) {
 
   // Reactions row (below the bubble, before meta) with per-user ownership & counts
   let reactionsHtml = '';
-  const aggregatedReactions = aggregateReactions(normalizeReactionEntries(m));
-  if (aggregatedReactions.length > 0) {
-    reactionsHtml = `<div class="msg-reactions">${aggregatedReactions.map(r => {
-      const countBadge = r.count > 1 ? `<span class="reaction-count">${r.count}</span>` : '';
-      const tip = r.reactedByMe
-        ? (window._t ? window._t('إزالة تفاعلك', 'Remove your reaction') : 'إزالة تفاعلك')
-        : (window._t ? window._t('إضافة نفس التفاعل', 'Add reaction') : 'إضافة نفس التفاعل');
-      return `<button class="reaction-chip${r.reactedByMe ? ' mine' : ''}" type="button" data-remove-reaction="${escapeHtml(r.emoji)}" title="${escapeHtml(tip)}">${escapeHtml(r.emoji)}${countBadge}</button>`;
-    }).join('')}</div>`;
-  }
+  reactionsHtml = buildReactionsHtml(m);
 
   const progKey = escapeHtml(m.attachmentHash || m.id);
   const progressHtml = (m.transferProgress !== undefined && m.transferProgress < 100)
@@ -5887,13 +6017,23 @@ function showMessageInfo(msgId) {
 }
 
 /* --- Reactions --- */
+const _reactionInFlight = new Map();
+window._releaseReactionLock = function(msgId) {
+  const rec = _reactionInFlight.get(String(msgId));
+  if (rec && rec.timer) clearTimeout(rec.timer);
+  _reactionInFlight.delete(String(msgId));
+};
 function toggleReaction(msgId, emoji) {
   const conv = getActiveConv();
-  if (!conv) return;
+  if (!conv || !emoji) return;
   const msg = conv.messages.find(m => m.id === msgId);
   if (!msg || msg.deleted) return;
+  const key = String(msgId);
   if (window.KnitNative) {
-    // Send to Knit Native engine and update on confirmation
+    if (_reactionInFlight.has(key)) return;
+    const timer = setTimeout(() => _reactionInFlight.delete(key), 1500);
+    _reactionInFlight.set(key, { emoji, timer });
+    // Send to Knit Native engine and update on confirmation (in-place, zero scroll jump)
     window.KnitNative.toggleReaction(msgId, emoji);
   } else {
     const entries = normalizeReactionEntries(msg);
@@ -5901,7 +6041,7 @@ function toggleReaction(msgId, emoji) {
     msg.reactionEntries = applyUserReactionUpdate(entries, emoji, 'me', !alreadyMine);
     msg.reactions = msg.reactionEntries.map(e => e.emoji);
     save();
-    renderMessages();
+    if (!updateMessageReactionsInDom(msg.id, msg)) renderMessages(false);
   }
   if (navigator.vibrate) navigator.vibrate(6);
 }
@@ -7121,7 +7261,15 @@ function cleanupTransientUI(opts) {
       $$('.msg.magnifying').forEach(el => el.classList.remove('magnifying'));
     }
     window.cleanupTransientUI = cleanupTransientUI;
-    function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); }
+    function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); if (state.activeConversationId && window.KnitNative && window.KnitNative.setActiveConversationVisible) window.KnitNative.setActiveConversationVisible(state.activeConversationId); }
+    document.addEventListener('visibilitychange', () => {
+      if (!window.KnitNative || !window.KnitNative.setActiveConversationVisible) return;
+      if (document.hidden) {
+        window.KnitNative.setActiveConversationVisible('');
+      } else if (state.activeConversationId && isChatActuallyVisible(state.activeConversationId)) {
+        window.KnitNative.setActiveConversationVisible(state.activeConversationId);
+      }
+    });
 function closeChatOnMobile() { const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
@@ -9700,6 +9848,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchEl) searchEl.placeholder = isEn ? 'Search chats...' : 'بحث في المحادثات...';
     const msgEl = document.getElementById('msgInput');
     if (msgEl) msgEl.placeholder = isEn ? 'Type a message...' : 'اكتب رسالة...';
+    const sysBtn = document.getElementById('systemNotifBtn');
+    if (sysBtn) {
+      const lbl = isEn ? 'System Notifications' : 'إشعارات النظام';
+      sysBtn.title = lbl;
+      sysBtn.setAttribute('aria-label', lbl);
+    }
+    if (window.SystemNotifications && typeof window.SystemNotifications.render === 'function') {
+      window.SystemNotifications.render();
+    }
+    document.documentElement.removeAttribute('data-i18n-pending');
   }
 
   let currentLang = 'ar';
@@ -10149,6 +10307,12 @@ document.addEventListener('DOMContentLoaded', () => {
     syncDevChipBar();
   };
 
+  function syncAdminBubbleTileVisibility() {
+    const tile = document.getElementById('devBubbleStyleBtn');
+    if (tile) tile.hidden = !(isUnlocked() && isBubbleCmdOn());
+  }
+  window._syncAdminBubbleTileVisibility = syncAdminBubbleTileVisibility;
+
   function renderDevColorSheet() {
     const list = document.getElementById('devColorSheetList');
     if (!list) return;
@@ -10157,23 +10321,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const pinBadge = (tok) => (pinnedTok && pinnedTok === tok)
       ? `<div class="dev-pin-pill">📌 ${en ? 'Pinned' : 'دائم'}</div>` : '';
     const hintHtml = `<div class="dev-sheet-hint">${en
-      ? 'Tap = next message only • Press & hold 5s = pin permanently (hold again to unpin)'
-      : 'ضغطة عادية = للرسالة التالية فقط • ضغط مطوّل 5 ثوانٍ = تثبيت دائم (اضغط مطوّلاً مجدداً للإلغاء)'}</div>`;
+      ? 'Tap = next message only • Press & hold 3s = pin permanently (hold again to unpin)'
+      : 'ضغطة عادية = للرسالة التالية فقط • ضغط مطوّل 3 ثوانٍ = تثبيت دائم (اضغط مطوّلاً مجدداً للإلغاء)'}</div>`;
     const resetBtn = `<button type="button" class="dev-color-item${!window._devPendingBubbleColor ? ' active' : ''}" data-dev-color="">
-      <span class="dev-color-swatch" style="background:linear-gradient(135deg,var(--surface) 45%,var(--red) 48%,var(--red) 52%,var(--surface) 55%);border:1px solid var(--border);"></span>
-      <div style="min-width:0;"><div class="dev-color-name">${en ? 'Default (None)' : 'الافتراضي (بدون لون)'}</div><div class="dev-color-hex">RESET</div></div>
+      <span class="dev-color-swatch" style="background:linear-gradient(135deg,var(--modal-bg) 45%,var(--red) 48%,var(--red) 52%,var(--modal-bg) 55%);border:1px solid var(--border);"></span>
+      <div class="dev-color-meta"><div class="dev-color-name">${en ? 'Default' : 'الافتراضي'}</div></div>
     </button>`;
-    const animHdr = `<div class="dev-sheet-subhdr">${en ? '✨ Animated Gradients & Gentle Waves' : '✨ تدرجات متحركة وتموّجات'}</div>`;
+    const animHdr = `<div class="dev-sheet-subhdr">${en ? '✨ Animated Styles' : '✨ أنماط متحركة'}</div>`;
     const animCards = ANIMATED_PALETTE.map(c => `<button type="button" class="dev-color-item${window._devPendingBubbleColor === c.token ? ' active' : ''}" data-dev-color="${c.token}">
       <span class="dev-color-hold-progress"></span>
       <span class="dev-color-swatch" style="background:${c.bg};"></span>
-      <div style="min-width:0;"><div class="dev-color-name">${en ? c.en : c.ar}</div><div class="dev-color-hex">FX</div>${pinBadge(c.token)}</div>
+      <div class="dev-color-meta"><div class="dev-color-name">${en ? c.en : c.ar}</div>${pinBadge(c.token)}</div>
     </button>`).join('');
     const solidHdr = `<div class="dev-sheet-subhdr">${en ? '🎨 Solid Colors' : '🎨 ألوان ثابتة'}</div>`;
     const solidCards = SOLID_PALETTE.map(c => `<button type="button" class="dev-color-item${window._devPendingBubbleColor === c.token ? ' active' : ''}" data-dev-color="${c.token}">
       <span class="dev-color-hold-progress"></span>
       <span class="dev-color-swatch" style="background:${c.bg};"></span>
-      <div style="min-width:0;"><div class="dev-color-name">${en ? c.en : c.ar}</div><div class="dev-color-hex">${c.token}</div>${pinBadge(c.token)}</div>
+      <div class="dev-color-meta"><div class="dev-color-name">${en ? c.en : c.ar}</div>${pinBadge(c.token)}</div>
     </button>`).join('');
     list.innerHTML = hintHtml + resetBtn + animHdr + animCards + solidHdr + solidCards;
   }
@@ -10348,6 +10512,7 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem(K_BUBBLE_CMD, next);
     if (next !== '1') window._clearDevBubbleColor();
     document.getElementById('devBubbleCmdToggle')?.classList.toggle('on', next === '1');
+    syncAdminBubbleTileVisibility();
   });
   document.getElementById('devVoReopenToggle')?.addEventListener('click', () => {
     const next = localStorage.getItem(K_VO_REOPEN) === '1' ? '0' : '1';
@@ -10374,6 +10539,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.syncDevSettingsEntryVisibility = function() {
     const row = document.getElementById('devSettingsEntryRow');
     if (row) row.hidden = !isUnlocked();
+    syncAdminBubbleTileVisibility();
   };
   document.getElementById('devSettingsEntryRow')?.addEventListener('click', () => {
     if (!isUnlocked()) return;
@@ -10400,14 +10566,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // ./ trigger in composer
+  // Admin-only composer (+) menu tile for Message Appearance (persists once enabled; hidden from non-admins)
+  document.getElementById('devBubbleStyleBtn')?.addEventListener('click', () => {
+    if (!isUnlocked() || !isBubbleCmdOn()) return;
+    const sheet = document.getElementById('composerToolsSheet');
+    const moreBtn = document.getElementById('composerMoreBtn');
+    if (sheet) sheet.hidden = true;
+    if (moreBtn) { moreBtn.classList.remove('open'); moreBtn.setAttribute('aria-expanded', 'false'); }
+    openDevColorSheet();
+  });
+  syncAdminBubbleTileVisibility();
+
+  // ./ trigger in composer (preserved alongside the admin composer tile)
   const msgInput = document.getElementById('msgInput');
   msgInput?.addEventListener('input', () => {
     if (!isBubbleCmdOn()) return;
     const val = msgInput.value || '';
     if (val === './' || /(?:^|\s)\.\/$/.test(val)) openDevColorSheet();
   });
-  (function wireDevColorSheet5sPin() {
+  (function wireDevColorSheet3sPin() {
     const listEl = document.getElementById('devColorSheetList');
     if (!listEl) return;
     let holdTimer = null;
@@ -10447,7 +10624,7 @@ document.addEventListener('DOMContentLoaded', () => {
           msgInput.value = (msgInput.value || '').replace(/(?:^|\s)\.\/$/, '').trimStart();
           if (typeof updateSendBtn === 'function') updateSendBtn();
         }
-      }, 5000);
+      }, 3000);
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => listEl.addEventListener(ev, cancelHold));
     listEl.addEventListener('click', (e) => {
@@ -10784,6 +10961,10 @@ document.addEventListener('DOMContentLoaded', () => {
           moreBtn.setAttribute('aria-expanded', 'false');
           moreBtn.disabled = true;
         }
+        const sendBtnEl = document.getElementById('sendBtn');
+        const voiceBtnEl = document.getElementById('voiceBtn');
+        if (sendBtnEl) sendBtnEl.disabled = true;
+        if (voiceBtnEl) voiceBtnEl.disabled = true;
         // Auto-refresh banner & unlock automatically once expiresAtMs elapses
         _muteExpiryTimer = setTimeout(() => {
           if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
@@ -10798,7 +10979,11 @@ document.addEventListener('DOMContentLoaded', () => {
           msgInput.removeAttribute('aria-disabled');
         }
         const moreBtn = document.getElementById('composerMoreBtn');
+        const sendBtnEl = document.getElementById('sendBtn');
+        const voiceBtnEl = document.getElementById('voiceBtn');
         if (moreBtn) moreBtn.disabled = false;
+        if (sendBtnEl) sendBtnEl.disabled = false;
+        if (voiceBtnEl) voiceBtnEl.disabled = false;
       }
     }
   };
@@ -10823,6 +11008,201 @@ document.addEventListener('DOMContentLoaded', () => {
       window.KnitNative.togglePinCommunityMessage(conv.id, mid, false);
     }
   });
+
+  // 6b. Important System Notifications Center (P8 + P9 foundation consumer)
+  (function initSystemNotificationsCenter() {
+    const STORAGE_KEY = 'knit_system_notifications_v1';
+    const MAX_ITEMS = 60;
+    const isEn = () => document.documentElement.lang === 'en';
+    const t = (ar, en) => (isEn() ? en : ar);
+
+    function loadItems() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    let items = loadItems();
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, MAX_ITEMS))); } catch (_) {}
+    }
+
+    function sortItems() {
+      items.sort((a, b) => {
+        const ap = a.persistent ? 1 : 0;
+        const bp = b.persistent ? 1 : 0;
+        if (ap !== bp) return bp - ap;
+        return (Number(b.timestampMs) || 0) - (Number(a.timestampMs) || 0);
+      });
+    }
+
+    function unreadCount() {
+      return items.filter(it => !it.read).length;
+    }
+
+    function syncBadge() {
+      const badge = document.getElementById('systemNotifBadge');
+      if (!badge) return;
+      const count = unreadCount();
+      if (count > 0) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
+
+    function categoryLabel(cat) {
+      if (cat === 'moderation' || cat === 'critical') return t('تنبيه مهم', 'Important');
+      if (cat === 'update') return t('تحديث', 'Update');
+      return t('معلومة', 'Info');
+    }
+
+    function formatNotifTime(ts) {
+      try {
+        const d = new Date(Number(ts) || Date.now());
+        return d.toLocaleString(isEn() ? 'en-US' : 'ar-EG', {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function render() {
+      syncBadge();
+      const list = document.getElementById('systemNotifList');
+      if (!list) return;
+      if (!items.length) {
+        list.innerHTML = `<div class="sys-notif-empty">${escapeHtml(t('لا توجد إشعارات نظام حالياً', 'No system notifications yet'))}</div>`;
+        return;
+      }
+      sortItems();
+      list.innerHTML = items.map(it => {
+        const title = isEn() ? (it.titleEn || it.titleAr || '') : (it.titleAr || it.titleEn || '');
+        const body = isEn() ? (it.bodyEn || it.bodyAr || '') : (it.bodyAr || it.bodyEn || '');
+        const cat = String(it.category || 'info').toLowerCase();
+        const dismissHtml = (it.dismissible !== false && !it.persistent)
+          ? `<button type="button" class="sys-notif-dismiss" data-sys-dismiss="${escapeHtml(it.id)}" aria-label="${escapeHtml(t('إخفاء', 'Dismiss'))}">✕</button>`
+          : '';
+        return `<div class="sys-notif-card${it.read ? '' : ' unread'}" data-sys-id="${escapeHtml(it.id)}">
+          <div class="sys-notif-card-top">
+            <div class="sys-notif-card-title-row">
+              <span class="sys-notif-cat-dot cat-${escapeHtml(cat)}"></span>
+              <div class="sys-notif-card-title">${escapeHtml(title)}</div>
+            </div>
+            ${dismissHtml}
+          </div>
+          <div class="sys-notif-card-body">${escapeHtml(body)}</div>
+          <div class="sys-notif-card-foot">
+            <span class="sys-notif-cat-pill cat-${escapeHtml(cat)}">${escapeHtml(categoryLabel(cat))}</span>
+            <span dir="ltr">${escapeHtml(formatNotifTime(it.timestampMs))}</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function add(payload) {
+      if (!payload || typeof payload !== 'object') return false;
+      const id = String(payload.id || ('sys_' + Date.now()));
+      const dedupKey = String(payload.dedupKey || id);
+      const existsIdx = items.findIndex(it => it.dedupKey === dedupKey || it.id === id);
+      const entry = {
+        id,
+        dedupKey,
+        category: String(payload.category || 'info').toLowerCase(),
+        titleAr: String(payload.titleAr || payload.title || ''),
+        titleEn: String(payload.titleEn || payload.title || ''),
+        bodyAr: String(payload.bodyAr || payload.body || ''),
+        bodyEn: String(payload.bodyEn || payload.body || ''),
+        timestampMs: Number(payload.timestampMs) || Date.now(),
+        persistent: !!payload.persistent,
+        dismissible: payload.dismissible !== false && !payload.persistent,
+        read: false,
+      };
+      if (existsIdx >= 0) {
+        if (entry.timestampMs <= (Number(items[existsIdx].timestampMs) || 0)) return false;
+        items[existsIdx] = Object.assign({}, items[existsIdx], entry);
+      } else {
+        items.unshift(entry);
+      }
+      sortItems();
+      if (items.length > MAX_ITEMS) items = items.slice(0, MAX_ITEMS);
+      persist();
+      render();
+      return true;
+    }
+
+    function markAllRead() {
+      let changed = false;
+      items.forEach(it => { if (!it.read) { it.read = true; changed = true; } });
+      if (changed) { persist(); render(); }
+    }
+
+    function dismiss(id) {
+      const idx = items.findIndex(it => it.id === id);
+      if (idx < 0 || items[idx].persistent || items[idx].dismissible === false) return false;
+      items.splice(idx, 1);
+      persist();
+      render();
+      return true;
+    }
+
+    function open() {
+      const modal = document.getElementById('systemNotifModal');
+      if (!modal) return;
+      render();
+      modal.classList.add('active');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function close() {
+      const modal = document.getElementById('systemNotifModal');
+      if (!modal) return;
+      modal.classList.remove('active');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('systemNotifBtn')?.addEventListener('click', open);
+    document.getElementById('systemNotifCloseBtn')?.addEventListener('click', close);
+    document.getElementById('systemNotifMarkAllBtn')?.addEventListener('click', markAllRead);
+    document.getElementById('systemNotifModal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'systemNotifModal') close();
+    });
+    document.getElementById('systemNotifList')?.addEventListener('click', (e) => {
+      const disBtn = e.target.closest('[data-sys-dismiss]');
+      if (disBtn) {
+        e.stopPropagation();
+        dismiss(disBtn.getAttribute('data-sys-dismiss'));
+        return;
+      }
+      const card = e.target.closest('[data-sys-id]');
+      if (card) {
+        const id = card.getAttribute('data-sys-id');
+        const found = items.find(it => it.id === id);
+        if (found && !found.read) { found.read = true; persist(); render(); }
+      }
+    });
+
+    window.SystemNotifications = { add, markAllRead, dismiss, open, close, render, unreadCount, getAll: () => items.slice() };
+    if (window.KnitBridge) {
+      window.KnitBridge.onSystemNotification = function(payload) {
+        try {
+          const obj = (typeof payload === 'string') ? JSON.parse(payload) : payload;
+          add(obj);
+        } catch (e) {
+          console.warn('onSystemNotification parse error', e);
+        }
+      };
+    }
+    syncBadge();
+  })();
 
   // 7. Forward / Share Multi-Select Modal
   let _forwardMsgId = null;

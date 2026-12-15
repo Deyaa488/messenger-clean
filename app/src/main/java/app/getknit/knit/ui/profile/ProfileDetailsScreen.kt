@@ -346,6 +346,7 @@ internal fun ProfileDetailsScreenContent(
                         hasKey = state.hasKey,
                         verified = state.verified,
                         safetyNumber = state.safetyNumber,
+                        nodeId = state.nodeId,
                     ),
                 onScan = onScan,
                 onMarkVerified = onMarkVerified,

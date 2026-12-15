@@ -59,6 +59,7 @@ import app.getknit.knit.identity.Identity
 import app.getknit.knit.mesh.MeshController
 import app.getknit.knit.mesh.MeshService
 import app.getknit.knit.mesh.MeshStartGate
+import app.getknit.knit.notifications.Notifier
 import app.getknit.knit.ui.camera.PhotoCapture
 import app.getknit.knit.ui.hasRadioPermissions
 import app.getknit.knit.ui.requiredRadioPermissions
@@ -105,6 +106,7 @@ fun CustomMessengerScreen(
     val gallerySaver = koinInject<GallerySaver>()
     val shareInbox = koinInject<ShareInbox>()
     val startGate = koinInject<MeshStartGate>()
+    val notifier = koinInject<Notifier>()
     val appScope = koinInject<CoroutineScope>()
     val callManager = remember(koin) { if (CALLS_WIRED) koin.getOrNull<CallManager>() else null }
 
@@ -229,6 +231,7 @@ fun CustomMessengerScreen(
                 gallerySaver = gallerySaver,
                 shareInbox = shareInbox,
                 callManager = callManager,
+                notifier = notifier,
                 initialConversationId = initialConversationId,
             ).also { createdBridge ->
                 if (canRetain) {
@@ -481,8 +484,10 @@ fun CustomMessengerScreen(
             }
 
         if (!wasReused) {
-            logUi("Loading file:///android_asset/web/index.html")
-            webView.loadUrl("file:///android_asset/web/index.html")
+            val initialLang = AppLocaleManager.getLanguage(context)
+            val entryUrl = "file:///android_asset/web/index.html?lang=$initialLang"
+            logUi("Loading $entryUrl")
+            webView.loadUrl(entryUrl)
         } else {
             logUi("Skipping WebView reload on retained session return")
             bridge.onResumeFromKotlin()

@@ -1,6 +1,9 @@
 package app.getknit.knit.data
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -210,6 +213,11 @@ class CommunityModerationEngine(
         storage.load()?.let { raw ->
             runCatching { json.decodeFromString<ModerationSnapshot>(raw) }.getOrNull()
         } ?: ModerationSnapshot()
+
+    private val _stateFlow = MutableStateFlow(state)
+
+    /** Live stream of moderation state mutations for immediate UI enforcement across active chats. */
+    val stateFlow: StateFlow<ModerationSnapshot> = _stateFlow.asStateFlow()
 
     fun setDeveloperNodeId(nodeId: String) {
         if (nodeId.isBlank()) return
@@ -542,7 +550,9 @@ class CommunityModerationEngine(
     }
 
     private fun persistLocked() {
-        storage.save(json.encodeToString(state))
+        val current = state
+        storage.save(json.encodeToString(current))
+        _stateFlow.value = current
     }
 
     companion object {
@@ -570,7 +580,9 @@ class CommunityModerationEngine(
             nowMs: Long = System.currentTimeMillis(),
         ): Boolean {
             if (nodeId.isBlank()) return false
-            val devUnlocked = context.getSharedPreferences("knit_dev_prefs_v1", Context.MODE_PRIVATE).getBoolean("unlocked", false)
+            val devUnlocked =
+                context.getSharedPreferences("knit_dev_local", Context.MODE_PRIVATE).getBoolean("unlocked", false) ||
+                    context.getSharedPreferences("knit_dev_prefs_v1", Context.MODE_PRIVATE).getBoolean("unlocked", false)
             if (devUnlocked) return false
             val engine = shared(context)
             return !engine.isDeveloper(nodeId) && engine.activeMuteFor(nodeId, nowMs) != null

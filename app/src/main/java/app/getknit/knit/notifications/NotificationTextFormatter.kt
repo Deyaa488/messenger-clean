@@ -5,6 +5,7 @@ import app.getknit.knit.data.DeleteForEveryoneCodec
 import app.getknit.knit.data.DevBubbleColorCodec
 import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.data.VIEW_ONCE_MARKER
+import app.getknit.knit.update.UpdateAnnouncementCodec
 
 /**
  * Sanitizes incoming message bodies before posting them to Android system notifications.
@@ -24,7 +25,8 @@ object NotificationTextFormatter {
         val t = rawBody.trim()
         return t.contains("\u2063READ\u2063") ||
             DeleteForEveryoneCodec.isDeleteControl(t) ||
-            CommunityModerationCodec.isModControl(t)
+            CommunityModerationCodec.isModControl(t) ||
+            UpdateAnnouncementCodec.isUpdateControl(t)
     }
 
     /**
