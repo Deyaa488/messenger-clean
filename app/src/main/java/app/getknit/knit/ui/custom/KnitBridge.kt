@@ -2517,6 +2517,38 @@ class KnitBridge(
     }
 
     @JavascriptInterface
+    fun grantVerificationBadge(targetNodeId: String) {
+        // Strict native Tier-1 authority gate: never trust JS alone.
+        if (!devLocalPrefs.getBoolean("unlocked", false) || targetNodeId.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            val myId = identity.nodeId()
+            val myName = settingsStore.displayName.first().ifBlank { "Developer" }
+            val issuedAt = maxOf(System.currentTimeMillis(), moderationEngine.verifiedUpdatedAt(targetNodeId) + 1L)
+            val cmd = CommunityModerationCodec.Command.VerifyUser(targetNodeId, issuedAtMs = issuedAt)
+            if (moderationEngine.applyCommand(myId, myName, true, cmd, nowMs = issuedAt)) {
+                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                pushModerationUpdateToJs()
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun revokeVerificationBadge(targetNodeId: String) {
+        // Strict native Tier-1 authority gate: never trust JS alone.
+        if (!devLocalPrefs.getBoolean("unlocked", false) || targetNodeId.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            val myId = identity.nodeId()
+            val myName = settingsStore.displayName.first().ifBlank { "Developer" }
+            val issuedAt = maxOf(System.currentTimeMillis(), moderationEngine.verifiedUpdatedAt(targetNodeId) + 1L)
+            val cmd = CommunityModerationCodec.Command.RevokeVerify(targetNodeId, issuedAtMs = issuedAt)
+            if (moderationEngine.applyCommand(myId, myName, true, cmd, nowMs = issuedAt)) {
+                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                pushModerationUpdateToJs()
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun muteCommunityMember(
         targetNodeId: String,
         durationHours: Int,

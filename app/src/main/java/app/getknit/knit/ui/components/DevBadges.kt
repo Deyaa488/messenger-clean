@@ -35,8 +35,12 @@ fun resolveDevVerifiedNodeIds(
     peers: List<PeerEntity>,
     ownNodeId: String?,
     ownStatus: String?,
+    adminVerifiedNodeIds: Set<String> = emptySet(),
 ): Set<String> {
-    val result = HashSet<String>()
+    val result = HashSet<String>(adminVerifiedNodeIds.size + 4)
+    for (id in adminVerifiedNodeIds) {
+        if (id.isNotBlank()) result.add(id)
+    }
     for (p in peers) {
         if (p.status.isNotEmpty() && DevCosmeticsCodec.decode(p.status).cosmetics?.badge == true) {
             result.add(p.nodeId)

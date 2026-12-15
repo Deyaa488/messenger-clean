@@ -274,8 +274,9 @@ class CallActivity :
             name = callerName(peers, peerId)
             val peer = peers.find(peerId)
             avatarHash = peer?.avatarHash
+            val isAdminVerified = app.getknit.knit.data.CommunityModerationEngine.shared(this@CallActivity).isVerifiedUser(peerId)
             devBadges =
-                if (peer != null && peer.status.isNotEmpty() && DevCosmeticsCodec.decode(peer.status).cosmetics?.badge == true) {
+                if (isAdminVerified || (peer != null && peer.status.isNotEmpty() && DevCosmeticsCodec.decode(peer.status).cosmetics?.badge == true)) {
                     setOf(peerId)
                 } else {
                     emptySet()

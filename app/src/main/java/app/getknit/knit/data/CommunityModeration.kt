@@ -58,6 +58,16 @@ object CommunityModerationCodec {
             val conversationId: String,
             val messageId: String,
         ) : Command()
+
+        data class VerifyUser(
+            val targetNodeId: String,
+            val issuedAtMs: Long = 0L,
+        ) : Command()
+
+        data class RevokeVerify(
+            val targetNodeId: String,
+            val issuedAtMs: Long = 0L,
+        ) : Command()
     }
 
     fun isModControl(raw: String): Boolean = raw.startsWith("\u2063MOD:") && raw.endsWith("\u2063")
@@ -81,6 +91,14 @@ object CommunityModerationCodec {
             }
             is Command.Pin -> "\u2063MOD:PIN:${sanitizeId(cmd.conversationId)}|${sanitizeId(cmd.messageId)}\u2063"
             is Command.Unpin -> "\u2063MOD:UNPIN:${sanitizeId(cmd.conversationId)}|${sanitizeId(cmd.messageId)}\u2063"
+            is Command.VerifyUser -> {
+                val issued = cmd.issuedAtMs.coerceAtLeast(0L)
+                "\u2063MOD:VERIFY:${sanitizeId(cmd.targetNodeId)}|$issued\u2063"
+            }
+            is Command.RevokeVerify -> {
+                val issued = cmd.issuedAtMs.coerceAtLeast(0L)
+                "\u2063MOD:UNVERIFY:${sanitizeId(cmd.targetNodeId)}|$issued\u2063"
+            }
         }
 
     fun decode(raw: String): Command? {
@@ -132,6 +150,20 @@ object CommunityModerationCodec {
                 val msgId = parts[1].trim()
                 if (conv.isBlank() || msgId.isBlank()) null else Command.Unpin(conv, msgId)
             }
+            "VERIFY" -> {
+                val parts = payload.split("|")
+                val target = parts.getOrNull(0)?.trim().orEmpty()
+                if (target.isBlank()) return null
+                val issued = parts.getOrNull(1)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                Command.VerifyUser(target, issued)
+            }
+            "UNVERIFY" -> {
+                val parts = payload.split("|")
+                val target = parts.getOrNull(0)?.trim().orEmpty()
+                if (target.isBlank()) return null
+                val issued = parts.getOrNull(1)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                Command.RevokeVerify(target, issued)
+            }
             else -> null
         }
     }
@@ -168,6 +200,8 @@ data class ModerationSnapshot(
     val mutes: Map<String, MuteRecord> = emptyMap(),
     val unmutedAt: Map<String, Long> = emptyMap(),
     val pinnedByConv: Map<String, List<String>> = emptyMap(),
+    val verifiedUsers: Set<String> = emptySet(),
+    val verifiedUpdatedAt: Map<String, Long> = emptyMap(),
     val auditLog: List<ModLogEntry> = emptyList(),
 )
 
@@ -234,6 +268,11 @@ class CommunityModerationEngine(
     fun isModerator(nodeId: String?): Boolean = !nodeId.isNullOrBlank() && nodeId in state.moderators
 
     fun canModerate(nodeId: String?): Boolean = isDeveloper(nodeId) || isModerator(nodeId)
+
+    /** Returns `true` if [nodeId] holds an administrator-granted Blue Verification Badge (grants ZERO privileges). */
+    fun isVerifiedUser(nodeId: String?): Boolean = !nodeId.isNullOrBlank() && nodeId in state.verifiedUsers
+
+    fun verifiedUpdatedAt(nodeId: String): Long = state.verifiedUpdatedAt[nodeId] ?: 0L
 
     /** Returns the active [MuteRecord] if [nodeId] is still muted at [nowMs], automatically expiring old mutes. */
     fun activeMuteFor(
@@ -506,6 +545,60 @@ class CommunityModerationEngine(
                     ),
                 )
                 state = state.copy(pinnedByConv = newMap, auditLog = updatedLog)
+                persistLocked()
+                return true
+            }
+
+            is CommunityModerationCodec.Command.VerifyUser -> {
+                // STRICT TIER 1 (Administrator/Developer) ONLY: moderators and ordinary users can NEVER grant badges.
+                if (!actorIsDev) return false
+                if (cmd.targetNodeId.isBlank()) return false
+                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else nowMs
+                val prevTs = state.verifiedUpdatedAt[cmd.targetNodeId] ?: 0L
+                if (prevTs > 0L && issued <= prevTs) {
+                    // Reject stale or replayed VERIFY frame so a revoked badge can never be restored by replay.
+                    return false
+                }
+                val newVerified = state.verifiedUsers + cmd.targetNodeId
+                val newUpdatedAt = state.verifiedUpdatedAt.toMutableMap().apply { put(cmd.targetNodeId, issued) }
+                val updatedLog = appendAuditUniqueLocked(
+                    ModLogEntry(
+                        ts = nowMs,
+                        actorNodeId = senderNodeId,
+                        actorName = senderName,
+                        action = "VERIFY",
+                        targetId = cmd.targetNodeId,
+                        detail = "Granted Blue Verification Badge",
+                    ),
+                )
+                state = state.copy(verifiedUsers = newVerified, verifiedUpdatedAt = newUpdatedAt, auditLog = updatedLog)
+                persistLocked()
+                return true
+            }
+
+            is CommunityModerationCodec.Command.RevokeVerify -> {
+                // STRICT TIER 1 (Administrator/Developer) ONLY: moderators and ordinary users can NEVER revoke badges.
+                if (!actorIsDev) return false
+                if (cmd.targetNodeId.isBlank()) return false
+                val issued = if (cmd.issuedAtMs > 0L) cmd.issuedAtMs else nowMs
+                val prevTs = state.verifiedUpdatedAt[cmd.targetNodeId] ?: 0L
+                if (prevTs > 0L && issued <= prevTs) {
+                    // Reject stale or replayed UNVERIFY frame.
+                    return false
+                }
+                val newVerified = state.verifiedUsers - cmd.targetNodeId
+                val newUpdatedAt = state.verifiedUpdatedAt.toMutableMap().apply { put(cmd.targetNodeId, issued) }
+                val updatedLog = appendAuditUniqueLocked(
+                    ModLogEntry(
+                        ts = nowMs,
+                        actorNodeId = senderNodeId,
+                        actorName = senderName,
+                        action = "UNVERIFY",
+                        targetId = cmd.targetNodeId,
+                        detail = "Revoked Blue Verification Badge",
+                    ),
+                )
+                state = state.copy(verifiedUsers = newVerified, verifiedUpdatedAt = newUpdatedAt, auditLog = updatedLog)
                 persistLocked()
                 return true
             }

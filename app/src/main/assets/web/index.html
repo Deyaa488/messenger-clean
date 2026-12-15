@@ -231,9 +231,11 @@ body {
 .conv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .conv-name {
   font-weight: 600; font-size: 14.5px; color: var(--text);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0; overflow: hidden;
   display: flex; align-items: center; gap: 4px;
 }
+.conv-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-name .verified-badge { flex-shrink: 0; }
 .conv-name svg { width: 12px; height: 12px; opacity: 0.7; }
 .conv-time { font-size: 11.5px; color: var(--text-2); flex-shrink: 0; white-space: nowrap; }
 .conv-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -296,6 +298,8 @@ body {
 .chat-header-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-header-name .dev-verified-badge,
 .chat-header-name .dev-verified-svg,
+.chat-header-name .verified-badge,
+.chat-header-name .user-verified,
 .chat-header .icon-btn { flex-shrink: 0; }
 .chat-header-status { font-size: 12px; color: var(--text-2); }
 .chat-header-status.online { color: var(--green); }
@@ -1501,6 +1505,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    .lang-option-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
    .verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-inline-start: 5px; vertical-align: -2px; flex-shrink: 0; }
    .verified-badge svg { width: 16px; height: 16px; display: block; }
+   .verified-badge.user-verified { color: #1D9BF0; flex-shrink: 0; }
+   .verified-badge.user-verified svg .badge-bg { fill: #1D9BF0; }
+   .verified-badge.user-verified svg .badge-check { fill: #FFFFFF; }
    .msg-bubble.dev-colored { border: 1px solid rgba(255,255,255,0.14); }
    .msg-bubble.dev-colored .msg-reply { background: rgba(0,0,0,0.16); color: inherit; }
    .msg-bubble.dev-colored .msg-reply-name, .msg-bubble.dev-colored .msg-reply-text { color: inherit; opacity: 0.92; }
@@ -4025,8 +4032,11 @@ body {
         <button type="button" class="btn secondary" id="peerProfileNativeBtn" style="flex:1;" data-i18n-ar="التوثيق والتفاصيل" data-i18n-en="Security & Details">التوثيق والتفاصيل</button>
       </div>
       <div class="peer-mod-section" id="peerProfileDevModBar" hidden>
-        <div class="peer-mod-label" data-i18n-ar="صلاحيات المطور (تعيين المشرفين)" data-i18n-en="Developer Controls (Moderator Role)">صلاحيات المطور (تعيين المشرفين)</div>
-        <button type="button" class="btn secondary" id="peerPromoteModBtn" style="width:100%;font-weight:700;"></button>
+        <div class="peer-mod-label" data-i18n-ar="صلاحيات المطور (الإشراف والتوثيق)" data-i18n-en="Developer Controls (Moderation & Verification)">صلاحيات المطور (الإشراف والتوثيق)</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" class="btn secondary" id="peerVerifyUserBtn" style="width:100%;font-weight:700;"></button>
+          <button type="button" class="btn secondary" id="peerPromoteModBtn" style="width:100%;font-weight:700;"></button>
+        </div>
       </div>
       <div class="peer-mod-section" id="peerProfileMuteBar" hidden>
         <div class="peer-mod-label" data-i18n-ar="تقييد الكتابة في المجتمع (كتم مؤقت)" data-i18n-en="Mute in Community (Temporary)">تقييد الكتابة في المجتمع (كتم مؤقت)</div>
@@ -5146,7 +5156,7 @@ function renderConversations() {
       : (window._t ? window._t('لا توجد رسائل بعد', 'No messages yet') : 'لا توجد رسائل بعد');
     const showBadge = c.unread > 0 && !c.muted;
     const time = last ? formatConvTime(last.ts) : '';
-    const isCommunity = (c.id === 'nearby' || c.isRoom); const finalDisplayName = isCommunity ? (window._t ? window._t('\u0627\u0644\u0645\u062C\u062A\u0645\u0639', 'Community') : '\u0627\u0644\u0645\u062C\u062A\u0645\u0639') : convDisplayName; const peerFx = (!isCommunity && !c.isGroup && window._getPeerCosmetics) ? window._getPeerCosmetics(contact) : null; const frameCls = (peerFx && peerFx.frame && peerFx.frame !== 'none') ? ('frame-' + peerFx.frame) : 'frame-none'; const badgeHtml = (peerFx && peerFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(peerFx, false) : ''; const [c1, c2] = isCommunity ? ['#0ea5e9', '#6366f1'] : getAvatarGradient(finalDisplayName);
+    const isCommunity = (c.id === 'nearby' || c.isRoom); const finalDisplayName = isCommunity ? (window._t ? window._t('\u0627\u0644\u0645\u062C\u062A\u0645\u0639', 'Community') : '\u0627\u0644\u0645\u062C\u062A\u0645\u0639') : convDisplayName; const peerFx = (!isCommunity && !c.isGroup && window._getPeerCosmetics) ? window._getPeerCosmetics(contact) : null; const frameCls = (peerFx && peerFx.frame && peerFx.frame !== 'none') ? ('frame-' + peerFx.frame) : 'frame-none'; const badgeHtml = (peerFx && peerFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(peerFx, false) : ''; const userBadgeHtml = (!isCommunity && !c.isGroup && window._renderUserVerifiedBadgeHtml) ? window._renderUserVerifiedBadgeHtml(contact.id) : ''; const [c1, c2] = isCommunity ? ['#0ea5e9', '#6366f1'] : getAvatarGradient(finalDisplayName);
     const avatarStyle = isCommunity ? 'background:linear-gradient(135deg, #0ea5e9, #6366f1);' : (contact.avatar ? 'background:#eee;' : `background:linear-gradient(135deg,${c1},${c2});`);
   let previewHtml = escapeHtml(preview); if (last && (last.isTiny || /^\u2063TINY/.test(last.text || ''))) { const sc = clampTinyScale(state.settings?.tinyScale ?? 80); const tk = Math.max(0.0005, tinyScaleToPx(sc) / TINY_REF_PX); const mePrefix = last.senderId === 'me' ? (window._t ? window._t('أنت: ', 'You: ') : 'أنت: ') : ''; previewHtml = `${mePrefix}<span class="tiny-text" data-tiny-scale="${sc}" data-tiny-k="${tk}"><span class="tiny-inner" style="transform:scale(${tk});">${escapeHtml(previewText(last))}</span></span>`; }
                                                                                                             return `
@@ -5161,7 +5171,7 @@ function renderConversations() {
           <div class="conv-top">
             <div class="conv-name">
               ${c.pinned ? '<svg class="pin-icon"><use href="#i-pin"/></svg>' : ''}
-              ${escapeHtml(finalDisplayName)}${badgeHtml}
+              <span class="conv-name-text">${escapeHtml(finalDisplayName)}</span>${badgeHtml}${userBadgeHtml}
             </div>
             <div class="conv-time" dir="ltr">${escapeHtml(time)}</div>
           </div>
@@ -5226,7 +5236,8 @@ function renderChat() {
   const chatNameEl = $('#chatName');
   if (chatNameEl) {
     const goldBadge = (chatPeerFx && chatPeerFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(chatPeerFx, true) : '';
-    chatNameEl.innerHTML = `<span class="chat-header-name-text">${escapeHtml(displayTitle)}</span>${goldBadge}`;
+    const userBlueBadge = (!conv.isGroup && !conv.isRoom && conv.id !== 'nearby' && window._renderUserVerifiedBadgeHtml) ? window._renderUserVerifiedBadgeHtml(contact.id) : '';
+    chatNameEl.innerHTML = `<span class="chat-header-name-text">${escapeHtml(displayTitle)}</span>${goldBadge}${userBlueBadge}`;
   }
   const chatAv = $('#chatAvatar');
   if (chatAv && chatAv.parentElement) {
@@ -5587,8 +5598,9 @@ function messageHtml(m, conv, searchQ) {
     const senderPeer = getContact(m.senderId);
     const sFx = m.senderCosmetics || (window._getPeerCosmetics ? window._getPeerCosmetics(senderPeer) : null);
     const sBadge = (sFx && sFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(sFx, false) : '';
+    const uBadge = (window._renderUserVerifiedBadgeHtml ? window._renderUserVerifiedBadgeHtml(m.senderId) : '');
     const mBadge = (window._renderModBadgeHtml ? window._renderModBadgeHtml(m.senderId) : '');
-    senderHeaderHtml = `<div class="msg-sender-header" data-sender-profile="${escapeHtml(m.senderId)}"><span>${escapeHtml(m.senderName)}</span>${sBadge}${mBadge}</div>`;
+    senderHeaderHtml = `<div class="msg-sender-header" data-sender-profile="${escapeHtml(m.senderId)}"><span>${escapeHtml(m.senderName)}</span>${sBadge}${uBadge}${mBadge}</div>`;
   }
 
   // Reply preview — compact, inline
@@ -6542,6 +6554,11 @@ function openMediaEditor(rawItems) {
 function closeMediaEditor() {
   const modal = $('#mediaEditorModal');
   if (modal) modal.classList.remove('active');
+  const txtInp = $('#meTextInput');
+  if (txtInp) txtInp.value = '';
+  if (typeof setMediaEditorMode === 'function') {
+    try { setMediaEditorMode('view'); } catch (_) {}
+  }
   if (mediaEditorSession && window.KnitNative && window.KnitNative.releaseStagedTokens) {
     const tokens = mediaEditorSession.items.map(i => i.token).filter(Boolean);
     if (tokens.length > 0) {
@@ -7221,6 +7238,7 @@ function renderNearbyPeersBar() {
     const pFx = window._getPeerCosmetics ? window._getPeerCosmetics(p) : null;
     const pFrame = (pFx && pFx.frame && pFx.frame !== 'none') ? ('frame-' + pFx.frame) : 'frame-none';
     const pBadge = (pFx && pFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(pFx, false) : '';
+    const pUserBadge = window._renderUserVerifiedBadgeHtml ? window._renderUserVerifiedBadgeHtml(p.id) : '';
     const pHold = (pFx && pFx.holdGradient) ? pFx.holdGradient : 'gold_blue';
     return `
       <button type="button" class="nearby-peer-chip" data-peer-id="${escapeHtml(p.id)}" data-hold-grad="${escapeHtml(pHold)}" style="display:flex; align-items:center; gap:6px; padding:4px 10px 4px 6px; border-radius:999px; background:var(--surface-2); border:1px solid ${p.online ? 'rgba(48,209,88,0.45)' : 'var(--border)'}; flex-shrink:0; cursor:pointer;">
@@ -7229,7 +7247,7 @@ function renderNearbyPeersBar() {
             ${avatarHtml}
           </span>
         </span>
-        <span style="font-size:12px; font-weight:600; color:var(--text); max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-flex; align-items:center;">${escapeHtml(p.name)}${pBadge}</span>
+        <span class="nearby-peer-name-text" style="font-size:12px; font-weight:600; color:var(--text); max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block;">${escapeHtml(p.name)}</span>${pBadge}${pUserBadge}
         ${p.online ? '<span style="width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;"></span>' : ''}
       </button>`;
   }).join('');
@@ -7322,7 +7340,31 @@ function cleanupTransientUI(opts) {
     }
     window.cleanupTransientUI = cleanupTransientUI;
     function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (state.activeConversationId && activeEl) { activeEl.hidden = false; if (emptyEl) emptyEl.hidden = true; } if (typeof syncLiquidGlassComposerLifecycle === 'function') syncLiquidGlassComposerLifecycle(); if (state.activeConversationId && window.KnitNative && window.KnitNative.setActiveConversationVisible) window.KnitNative.setActiveConversationVisible(state.activeConversationId); }
+    function cancelActiveVoiceRecordingIfNeeded() {
+      try {
+        if (typeof voiceMachine !== 'undefined' && voiceMachine && voiceMachine.state && voiceMachine.state !== 'idle') {
+          if (voiceMachine.state === 'preview') {
+            voiceMachine.finishPreview();
+            stopVoicePreviewPlayback();
+          } else {
+            voiceMachine.cancel();
+            if (typeof cancelRecording === 'function') cancelRecording();
+          }
+        } else if (uiState.recording || uiState.nativeRecording) {
+          if (typeof cancelRecording === 'function') cancelRecording();
+        }
+        if (uiState.voicePreviewData) {
+          uiState.voicePreviewData = null;
+          const pvBar = document.getElementById('voicePreviewBar');
+          if (pvBar) pvBar.hidden = true;
+        }
+      } catch (_) {}
+    }
+    window.cancelActiveVoiceRecordingIfNeeded = cancelActiveVoiceRecordingIfNeeded;
     document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        cancelActiveVoiceRecordingIfNeeded();
+      }
       if (!window.KnitNative || !window.KnitNative.setActiveConversationVisible) return;
       if (document.hidden) {
         window.KnitNative.setActiveConversationVisible('');
@@ -7330,7 +7372,7 @@ function cleanupTransientUI(opts) {
         window.KnitNative.setActiveConversationVisible(state.activeConversationId);
       }
     });
-function closeChatOnMobile() { const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (activeEl) activeEl.hidden = true; if (emptyEl) emptyEl.hidden = false; const msgsEl = $('#messages'); if (msgsEl) msgsEl.dataset.renderedConvId = ''; if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer(); $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
+function closeChatOnMobile() { const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); cancelActiveVoiceRecordingIfNeeded(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (activeEl) activeEl.hidden = true; if (emptyEl) emptyEl.hidden = false; const msgsEl = $('#messages'); if (msgsEl) msgsEl.dataset.renderedConvId = ''; if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer(); $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
    VIEWPORT
@@ -8306,7 +8348,8 @@ function updateUserUI() {
   const myNameEl = $('#myName');
   if (myNameEl) {
     const myBadgeHtml = (myFx && myFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(myFx, false) : '';
-    myNameEl.innerHTML = escapeHtml(user.name) + myBadgeHtml;
+    const myUserBadgeHtml = (window._renderUserVerifiedBadgeHtml && user && user.id) ? window._renderUserVerifiedBadgeHtml(user.id) : '';
+    myNameEl.innerHTML = escapeHtml(user.name) + myBadgeHtml + myUserBadgeHtml;
   }
   const myAvEl = $('#myAvatar');
   if (myAvEl) {
@@ -10204,6 +10247,17 @@ document.addEventListener('DOMContentLoaded', () => {
     return `<span class="verified-badge dev-glow${inChatGold ? ' in-chat-gold' : ''}" style="--badge-c1:${escapeHtml(c1)};--badge-c2:${escapeHtml(c2)};--badge-dur:${dur};" title="${escapeHtml(fx.title || 'Developer')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="badge-bg" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path class="badge-check" d="M10.54 16.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg></span>`;
   };
 
+  window._isUserVerified = function(nodeId) {
+    if (!nodeId || !state || !state.moderation || !Array.isArray(state.moderation.verifiedUsers)) return false;
+    return state.moderation.verifiedUsers.includes(String(nodeId));
+  };
+
+  window._renderUserVerifiedBadgeHtml = function(nodeId) {
+    if (!window._isUserVerified || !window._isUserVerified(nodeId)) return '';
+    const label = window._t ? window._t('حساب موثّق', 'Verified Account') : 'Verified Account';
+    return `<span class="verified-badge user-verified" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="badge-bg" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path class="badge-check" d="M10.54 16.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg></span>`;
+  };
+
   // --- Item 3: Profile Open Animation Modal (#peerProfileModal) ---
   let activePeerProfileId = null;
   function playProfileEntranceEffect(effectId, fx) {
@@ -10271,9 +10325,11 @@ document.addEventListener('DOMContentLoaded', () => {
         joinedSlot.hidden = true;
       }
     }
+    window._activePeerProfileId = peer.id;
     const nameRow = document.getElementById('peerProfileNameRow');
     if (nameRow) {
-      nameRow.innerHTML = escapeHtml(peer.name) + (fx && fx.badge ? window._renderDevBadgeHtml(fx, true) : '');
+      const uBadge = window._renderUserVerifiedBadgeHtml ? window._renderUserVerifiedBadgeHtml(peer.id) : '';
+      nameRow.innerHTML = escapeHtml(peer.name) + (fx && fx.badge ? window._renderDevBadgeHtml(fx, true) : '') + uBadge;
     }
     const titleSlot = document.getElementById('peerProfileDevTitleSlot');
     if (titleSlot) {
@@ -10869,9 +10925,11 @@ document.addEventListener('DOMContentLoaded', () => {
         nameRow.insertAdjacentHTML('beforeend', window._renderModBadgeHtml(peerId));
       }
 
-      // Tier 1 (Developer ONLY): Promote / Revoke Moderator
+      // Tier 1 (Developer ONLY): Grant/Revoke Blue Verification Badge & Promote/Revoke Moderator
       const devBar = document.getElementById('peerProfileDevModBar');
       const promoteBtn = document.getElementById('peerPromoteModBtn');
+      const verifyBtn = document.getElementById('peerVerifyUserBtn');
+      const peerIsVerified = !!(window._isUserVerified && window._isUserVerified(peerId));
       if (devBar && promoteBtn) {
         if (isDev && !isSelf) {
           devBar.hidden = false;
@@ -10880,6 +10938,13 @@ document.addEventListener('DOMContentLoaded', () => {
             : _t('🛡️ ترقية إلى مشرف', '🛡️ Promote to Moderator');
           promoteBtn.dataset.peerId = peerId;
           promoteBtn.dataset.isMod = peerIsMod ? '1' : '0';
+          if (verifyBtn) {
+            verifyBtn.textContent = peerIsVerified
+              ? _t('✕ سحب شارة التوثيق الزرقاء', '✕ Revoke Blue Verification Badge')
+              : _t('✓ منح شارة التوثيق الزرقاء', '✓ Grant Blue Verification Badge');
+            verifyBtn.dataset.peerId = peerId;
+            verifyBtn.dataset.isVerified = peerIsVerified ? '1' : '0';
+          }
         } else {
           devBar.hidden = true;
         }
@@ -10909,6 +10974,20 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
   }
+
+  document.getElementById('peerVerifyUserBtn')?.addEventListener('click', () => {
+    const btn = document.getElementById('peerVerifyUserBtn');
+    const pid = btn?.dataset.peerId || _v3PeerId;
+    if (!pid || !window._isDevUnlocked || !window._isDevUnlocked()) return;
+    const isCurrentlyVerified = btn.dataset.isVerified === '1';
+    if (window.KnitNative) {
+      if (isCurrentlyVerified && window.KnitNative.revokeVerificationBadge) window.KnitNative.revokeVerificationBadge(pid);
+      else if (!isCurrentlyVerified && window.KnitNative.grantVerificationBadge) window.KnitNative.grantVerificationBadge(pid);
+    }
+    if (typeof showToast === 'function') {
+      showToast(isCurrentlyVerified ? _t('تم سحب شارة التوثيق الزرقاء', 'Blue verification badge revoked') : _t('تم منح شارة التوثيق الزرقاء', 'Blue verification badge granted'), 'success', 2200);
+    }
+  });
 
   document.getElementById('peerPromoteModBtn')?.addEventListener('click', () => {
     const btn = document.getElementById('peerPromoteModBtn');
@@ -11009,9 +11088,20 @@ document.addEventListener('DOMContentLoaded', () => {
         state.moderation = modData;
       }
       if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
+      if (typeof renderConversations === 'function') renderConversations();
+      if (typeof renderNearbyPeersBar === 'function') renderNearbyPeersBar();
+      if (typeof updateUserUI === 'function') updateUserUI();
       const conv = (typeof getActiveConv === 'function') ? getActiveConv() : null;
-      if (conv && conv.id === 'nearby' && typeof renderMessages === 'function') {
-        renderMessages();
+      if (conv) {
+        if (typeof renderChat === 'function') {
+          renderChat();
+        } else if (conv.id === 'nearby' && typeof renderMessages === 'function') {
+          renderMessages();
+        }
+      }
+      const peerModal = document.getElementById('peerProfileModal');
+      if (peerModal && peerModal.classList.contains('active') && window._activePeerProfileId && typeof window.openPeerProfileModal === 'function') {
+        window.openPeerProfileModal(window._activePeerProfileId);
       }
     };
   }

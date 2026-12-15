@@ -334,10 +334,15 @@ fun KnitApp(startRoute: String? = null) {
     LaunchedEffect(identity) {
         ownNodeId = runCatching { identity.nodeId() }.getOrNull()
     }
+    val moderationEngine = remember(context) { app.getknit.knit.data.CommunityModerationEngine.shared(context) }
     val devBadgesFlow =
-        remember(peerRepository, settings, ownNodeId) {
-            combine(peerRepository.observePeers(), settings.status) { peers, ownStatus ->
-                resolveDevVerifiedNodeIds(peers, ownNodeId, ownStatus)
+        remember(peerRepository, settings, ownNodeId, moderationEngine) {
+            combine(
+                peerRepository.observePeers(),
+                settings.status,
+                moderationEngine.stateFlow,
+            ) { peers, ownStatus, modSnap ->
+                resolveDevVerifiedNodeIds(peers, ownNodeId, ownStatus, modSnap.verifiedUsers)
             }
         }
     val devBadges by devBadgesFlow.collectAsStateWithLifecycle(initialValue = emptySet())
