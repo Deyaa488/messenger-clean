@@ -12,8 +12,9 @@ import java.net.Inet6Address
 import java.net.NetworkInterface
 
 /**
- * libwebrtc's network list plus the call's Wi-Fi Direct group (docs/VOICE_CALLS.md §3.10, ADR 2026-10.kxnw).
- * Installed as the network monitor's detector factory, so the group is one more network the call gathers on.
+ * libwebrtc's network list plus the call's Wi-Fi Direct group (docs/VOICE_CALLS.md §3.10, ADR 2026-10.kxnw)
+ * and any active local-only Wi-Fi Hotspot (SoftAP) / LAN IPv4 interfaces missed by ConnectivityManager.
+ * Installed as the network monitor's detector factory, so the group and SoftAP LAN are networks the call gathers on.
  *
  * **Not `NetworkMonitorAutoDetect.setIncludeWifiDirect`.** Its delegate opens a `WifiP2pManager` channel every time
  * the monitor starts — every call, direct or not — and never closes it; an open channel keeps the P2P interface up
@@ -49,8 +50,42 @@ internal class DirectNetworkDetector(
     override fun supportNetworkCallback(): Boolean = base.supportNetworkCallback()
 
     override fun getActiveNetworkList(): List<NetworkChangeDetector.NetworkInformation>? {
-        val group = synchronized(lock) { reported } ?: return base.activeNetworkList
-        return base.activeNetworkList.orEmpty() + group
+        val baseRaw = base.activeNetworkList
+        val baseList = baseRaw.orEmpty()
+        val group = synchronized(lock) { reported }
+        val known = if (group != null) baseList + group else baseList
+
+        val existingNames = known.map { it.name.lowercase() }.toSet()
+        val existingIpv4s =
+            known
+                .flatMap { it.ipAddresses.toList() }
+                .map { LanInterfaceDiscovery.ipv4Key(it.address) }
+                .filter { it.isNotEmpty() }
+                .toSet()
+
+        val extraLan =
+            LanInterfaceDiscovery
+                .discoverExtraLanInterfaces(
+                    snapshots = LanInterfaceDiscovery.readSystemSnapshots(),
+                    existingInterfaceNames = existingNames,
+                    existingIpv4Keys = existingIpv4s,
+                ).mapIndexed { idx, cand ->
+                    log(
+                        "webrtc: injecting local SoftAP/LAN interface ${cand.name} " +
+                            "(${cand.ipv4Addresses.joinToString(",") { LanInterfaceDiscovery.ipv4Key(it) }})",
+                    )
+                    NetworkChangeDetector.NetworkInformation(
+                        cand.name,
+                        NetworkChangeDetector.ConnectionType.CONNECTION_WIFI,
+                        NetworkChangeDetector.ConnectionType.CONNECTION_NONE,
+                        LAN_HANDLE_BASE - idx.toLong(),
+                        cand.ipv4Addresses.map { NetworkChangeDetector.IPAddress(it) }.toTypedArray(),
+                        NetworkChangeDetector.NetworkSlice.NO_SLICE,
+                    )
+                }
+
+        if (group == null && extraLan.isEmpty()) return baseRaw
+        return known + extraLan
     }
 
     override fun destroy() {
@@ -96,6 +131,9 @@ internal class DirectNetworkDetector(
     companion object {
         /** Upstream's Wi-Fi Direct handle: no `android.net.Network` stands behind the group. */
         private const val GROUP_HANDLE = 0L
+
+        /** Synthetic negative handles for injected SoftAP/LAN interfaces so they never collide with Android handles or GROUP_HANDLE. */
+        private const val LAN_HANDLE_BASE = -100L
 
         /** The detector of the monitor running now (one per monitor start), or null while none runs. */
         @Volatile

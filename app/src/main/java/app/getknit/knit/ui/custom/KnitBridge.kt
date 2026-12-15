@@ -2538,9 +2538,20 @@ class KnitBridge(
                                 CallPhase.Reconnecting -> "reconnecting"
                                 CallPhase.Ended -> "ended"
                             }
+                        val endReasonMsg =
+                            if (callState.phase == CallPhase.Ended && callState.reason == CallPayload.REASON_NO_ROUTE) {
+                                val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
+                                if (isEn) {
+                                    "Call failed: no audio path found. Ensure both devices share Wi-Fi/Hotspot and 'Relay all calls' is off when offline."
+                                } else {
+                                    "تعذر فتح مسار صوتي للمكالمة: تأكد من اتصال الجهازين بنفس الشبكة/الهوتسبوت وإيقاف خيار التمرير الإجباري بدون إنترنت."
+                                }
+                            } else {
+                                ""
+                            }
                         evaluateJs(
                             "if (window.KnitBridge && window.KnitBridge.onCallEvent) " +
-                                "window.KnitBridge.onCallEvent('$eventName', '${escapeJs(callState.peerId)}');",
+                                "window.KnitBridge.onCallEvent('$eventName', '${escapeJs(callState.peerId)}', '${escapeJs(endReasonMsg)}');",
                         )
                         if (callState.phase == CallPhase.Ended) {
                             activeCallId = null

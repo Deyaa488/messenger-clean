@@ -3369,7 +3369,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
   },
 
-  onCallEvent: function(event, peerId) {
+  onCallEvent: function(event, peerId, reasonMsg) {
     // Native CallActivity is the single call UI owner on Android; never open duplicate WebView #callOverlay.
     if (window.KnitNative) {
       const overlay = document.getElementById('callOverlay');
@@ -3377,6 +3377,9 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       const inc = document.getElementById('callIncomingActions');
       if (inc) inc.hidden = true;
       uiState.call = null;
+      if (event === 'ended' && reasonMsg && typeof showToast === 'function') {
+        showToast(reasonMsg, 'error', 4200);
+      }
       return;
     }
     const statusEl = document.getElementById('callStatus');
