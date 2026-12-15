@@ -148,13 +148,28 @@ android {
         val storePass = releaseSigningCred("storePassword", "STORE_PASSWORD")
         val alias = releaseSigningCred("keyAlias", "KEY_ALIAS")
         val keyPass = releaseSigningCred("keyPassword", "KEY_PASSWORD")
-        if (store != null && storePass != null && alias != null && keyPass != null) {
+        val hasAllCreds = store != null && storePass != null && alias != null && keyPass != null
+        val storeExists = store != null && file(store).isFile
+        if (hasAllCreds && storeExists) {
             create("release") {
                 storeFile = file(store)
                 storePassword = storePass
                 keyAlias = alias
                 keyPassword = keyPass
             }
+        }
+        val distributableRequested =
+            gradle.startParameter.taskNames.any { task ->
+                val t = task.lowercase()
+                (t.contains("assemble") || t.contains("bundle") || t.contains("package") || t.contains("sign")) &&
+                    (t.contains("release") || t.contains("staging"))
+            }
+        if (distributableRequested && (!hasAllCreds || !storeExists)) {
+            throw GradleException(
+                "Permanent release signing credentials or keystore file missing. " +
+                    "Configure gitignored keystore.properties or KNIT_SIGNING_* environment variables " +
+                    "(see docs/APK_SIGNING_POLICY.md). Refusing to produce an unsigned or debug-signed distributable build.",
+            )
         }
     }
 
@@ -203,7 +218,7 @@ android {
         }
         create("staging") {
             initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
             matchingFallbacks += "release"
             if (stagingAbis.isNotEmpty()) {
                 ndk {

@@ -14,6 +14,9 @@ concurrency:
   group: build-apk-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  EXPECTED_SIGNING_SHA256: "30:F9:DC:56:36:99:D7:D3:3C:BD:E7:38:DB:1C:72:4A:46:1E:74:F9:F8:B5:8B:4E:F8:CB:22:BD:AB:42:BC:D7"
+
 jobs:
   build-apk:
     name: Build Android APK
@@ -56,20 +59,83 @@ jobs:
           python3 scripts/fetch_optimize_apple_emoji.py app/src/main/assets/web/fonts/AppleColorEmoji.ttf
           ls -lh app/src/main/assets/web/fonts/AppleColorEmoji.ttf
 
-      - name: Build Optimized Staging APK (arm64-v8a + R8)
+      - name: Prepare Permanent Release Keystore
+        env:
+          KNIT_KEYSTORE_BASE64: ${{ secrets.KNIT_KEYSTORE_BASE64 }}
+          KNIT_SIGNING_STORE_PASSWORD: ${{ secrets.KNIT_SIGNING_STORE_PASSWORD }}
+          KNIT_SIGNING_KEY_ALIAS: ${{ secrets.KNIT_SIGNING_KEY_ALIAS }}
+          KNIT_SIGNING_KEY_PASSWORD: ${{ secrets.KNIT_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KNIT_KEYSTORE_BASE64:-}" ] || [ -z "${KNIT_SIGNING_STORE_PASSWORD:-}" ] || [ -z "${KNIT_SIGNING_KEY_ALIAS:-}" ] || [ -z "${KNIT_SIGNING_KEY_PASSWORD:-}" ]; then
+            echo "::error::Missing one or more required signing secrets (KNIT_KEYSTORE_BASE64, KNIT_SIGNING_STORE_PASSWORD, KNIT_SIGNING_KEY_ALIAS, KNIT_SIGNING_KEY_PASSWORD). Refusing to build with an ephemeral key."
+            exit 1
+          fi
+          printf '%s' "$KNIT_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "${RUNNER_TEMP}/knit-release.jks"
+          chmod 600 "${RUNNER_TEMP}/knit-release.jks"
+          test -s "${RUNNER_TEMP}/knit-release.jks"
+
+      - name: Build Permanently Signed Staging APK (arm64-v8a + R8)
+        env:
+          KNIT_SIGNING_STORE_FILE: ${{ runner.temp }}/knit-release.jks
+          KNIT_SIGNING_STORE_PASSWORD: ${{ secrets.KNIT_SIGNING_STORE_PASSWORD }}
+          KNIT_SIGNING_KEY_ALIAS: ${{ secrets.KNIT_SIGNING_KEY_ALIAS }}
+          KNIT_SIGNING_KEY_PASSWORD: ${{ secrets.KNIT_SIGNING_KEY_PASSWORD }}
         run: |
           bash ./gradlew :app:assembleStaging \
             -Pknit.stagingAbis=arm64-v8a \
             --no-daemon --stacktrace --console=plain \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
-      - name: Verify Produced Staging APK
+      - name: Clean Up Temporary Keystore
+        if: always()
         run: |
-          ls -lh app/build/outputs/apk/staging/*.apk
-          APK_PATH=$(ls app/build/outputs/apk/staging/app-staging.apk 2>/dev/null || ls app/build/outputs/apk/staging/*.apk | head -n 1) && unzip -l "$APK_PATH" assets/web/fonts/AppleColorEmoji.ttf && unzip -p "$APK_PATH" assets/web/index.html > /tmp/apk-index.html
-          node -e 'const fs=require("fs");for(const p of ["app/src/main/assets/web/index.html","/tmp/apk-index.html"]){const h=fs.readFileSync(p,"utf8");for(const t of ["style","script","body"]){const o=(h.match(new RegExp("<"+t+"(?:\\s|>)","gi"))||[]).length,c=(h.match(new RegExp("</"+t+">","gi"))||[]).length;console.log(p,t,"open="+o,"close="+c);if(o!==c||o===0)throw new Error(p+" unbalanced "+t);}const m=[...h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];m.forEach((x,i)=>{if(x[1].trim()){new (require("vm")).Script(x[1]);console.log(p,"script#"+i,"OK","len="+x[1].length);}});}'
+          rm -f "${RUNNER_TEMP}/knit-release.jks"
 
-      - name: Upload Optimized Staging APK
+      - name: Verify Produced Staging APK & Permanent Signing Certificate
+        run: |
+          set -euo pipefail
+          ls -lh app/build/outputs/apk/staging/*.apk
+          APK_PATH=$(ls app/build/outputs/apk/staging/app-staging.apk 2>/dev/null || ls app/build/outputs/apk/staging/*.apk | head -n 1)
+          unzip -l "$APK_PATH" assets/web/fonts/AppleColorEmoji.ttf
+          unzip -p "$APK_PATH" assets/web/index.html > /tmp/apk-index.html
+          node -e 'const fs=require("fs");for(const p of ["app/src/main/assets/web/index.html","/tmp/apk-index.html"]){const h=fs.readFileSync(p,"utf8");for(const t of ["style","script","body"]){const o=(h.match(new RegExp("<"+t+"(?:\s|>)","gi"))||[]).length,c=(h.match(new RegExp("</"+t+">","gi"))||[]).length;console.log(p,t,"open="+o,"close="+c);if(o!==c||o===0)throw new Error(p+" unbalanced "+t);}const m=[...h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];m.forEach((x,i)=>{if(x[1].trim()){new (require("vm")).Script(x[1]);console.log(p,"script#"+i,"OK","len="+x[1].length);}});}'
+          python3 - "$APK_PATH" "$EXPECTED_SIGNING_SHA256" << 'PY'
+          import sys, struct, hashlib, pathlib
+          apk_path, expected = sys.argv[1], sys.argv[2].strip().upper()
+          data = pathlib.Path(apk_path).read_bytes()
+          eocd_off = data.rfind(b"PK\x05\x06")
+          cd_offset = struct.unpack_from("<I", data, eocd_off + 16)[0]
+          if data[cd_offset - 16 : cd_offset] != b"APK Sig Block 42":
+              raise SystemExit("ERROR: APK is not signed with APK Signature Scheme v2/v3")
+          block_size = struct.unpack_from("<Q", data, cd_offset - 24)[0]
+          pos = cd_offset - block_size
+          end = cd_offset - 24
+          found = []
+          while pos < end:
+              pair_len = struct.unpack_from("<Q", data, pos)[0]
+              pos += 8
+              pair_id = struct.unpack_from("<I", data, pos)[0]
+              val = data[pos + 4 : pos + pair_len]
+              pos += pair_len
+              if pair_id == 0x7109871a:
+                  sd_len = struct.unpack_from("<I", val, 8)[0]
+                  sd = val[12 : 12 + sd_len]
+                  digests_len = struct.unpack_from("<I", sd, 0)[0]
+                  certs_off = 4 + digests_len
+                  certs_len = struct.unpack_from("<I", sd, certs_off)[0]
+                  cpos, cend = certs_off + 4, certs_off + 4 + certs_len
+                  while cpos < cend:
+                      clen = struct.unpack_from("<I", sd, cpos)[0]
+                      der = sd[cpos + 4 : cpos + 4 + clen]
+                      found.append(":".join(f"{b:02X}" for b in hashlib.sha256(der).digest()))
+                      cpos += 4 + clen
+          print("Verified APK v2 signing SHA-256:", found)
+          if expected not in found:
+              raise SystemExit(f"ERROR: Signing certificate mismatch! Expected {expected}, got {found}")
+          PY
+
+      - name: Upload Permanently Signed Staging APK
         uses: actions/upload-artifact@v4
         with:
           name: knit-messenger-staging-apk
