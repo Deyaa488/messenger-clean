@@ -25,8 +25,11 @@ import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhonelinkErase
+import android.widget.Toast
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,12 +79,17 @@ import app.getknit.knit.ui.preview.KnitPreview
 import app.getknit.knit.ui.rememberOnResume
 import app.getknit.knit.ui.rememberWifiAwareSupported
 import app.getknit.knit.ui.requestIgnoreBatteryOptimizations
+import app.getknit.knit.ui.invite.ShareKnitDialog
+import app.getknit.knit.ui.invite.ShareStorageException
+import app.getknit.knit.ui.invite.launchApkShareChooser
+import app.getknit.knit.ui.invite.prepareKnitApk
 import app.getknit.knit.ui.signout.SignOut
 import app.getknit.knit.ui.signout.SignOutDialog
 import app.getknit.knit.ui.theme.DYNAMIC_COLOR_SUPPORTED
 import app.getknit.knit.ui.theme.THEME_MODE_SUPPORTED
 import app.getknit.knit.ui.theme.ThemeMode
 import app.getknit.knit.ui.unusedAppPause
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 /** UI-local projection of [SettingsViewModel]'s per-setting flows for the stateless content. */
@@ -90,6 +99,7 @@ internal data class SettingsFormState(
     /** The Calls row's subtitle (docs/VOICE_CALLS.md §3.14), shown only where calls are wired. */
     val calls: CallsSummary = CallsSummary(),
     val dynamicColor: Boolean = false,
+    val liquidGlass: Boolean = false,
     val relay: RelaySummary = RelaySummary(),
     val lora: LoraSummary = LoraSummary(),
     /** The "also active on another phone" row (ADR 2026-09.ypcc), shown while the chat list's banner is. */
@@ -123,6 +133,7 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val calls by viewModel.callsSummary.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
+    val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
     val relay by viewModel.relaySummary.collectAsStateWithLifecycle()
     val lora by viewModel.loraSummary.collectAsStateWithLifecycle()
     val cloneVisible by viewModel.cloneVisible.collectAsStateWithLifecycle()
@@ -130,8 +141,11 @@ fun SettingsScreen(
     val wifiAwareOn by viewModel.wifiAwareOn.collectAsStateWithLifecycle()
     // The clone row's "Sign out here": one confirmation, then the wipe (ui/signout/SignOut).
     var showSignOut by remember { mutableStateOf(false) }
+    var showShareApp by remember { mutableStateOf(false) }
+    var preparingShare by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     if (showSignOut) {
         SignOutDialog(
             onConfirm = {
@@ -141,6 +155,36 @@ fun SettingsScreen(
             onDismiss = { showSignOut = false },
         )
     }
+    if (showShareApp) {
+        ShareKnitDialog(
+            onConfirm = {
+                showShareApp = false
+                if (preparingShare) return@ShareKnitDialog
+                preparingShare = true
+                if (!context.applicationInfo.splitSourceDirs.isNullOrEmpty()) {
+                    Toast.makeText(context, R.string.share_app_preparing, Toast.LENGTH_SHORT).show()
+                }
+                scope.launch {
+                    try {
+                        runCatching {
+                            launchApkShareChooser(context, prepareKnitApk(context))
+                        }.onFailure { e ->
+                            val msg =
+                                if (e is ShareStorageException) {
+                                    R.string.share_app_error_storage
+                                } else {
+                                    R.string.share_app_error
+                                }
+                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                        }
+                    } finally {
+                        preparingShare = false
+                    }
+                }
+            },
+            onDismiss = { showShareApp = false },
+        )
+    }
     SettingsScreenContent(
         form =
             SettingsFormState(
@@ -148,6 +192,7 @@ fun SettingsScreen(
                 themeMode = themeMode,
                 calls = calls,
                 dynamicColor = dynamicColor,
+                liquidGlass = liquidGlass,
                 relay = relay,
                 lora = lora,
                 cloneVisible = cloneVisible,
@@ -162,6 +207,9 @@ fun SettingsScreen(
         onOpenChats = onOpenChats,
         onSelectThemeMode = viewModel::setThemeMode,
         onToggleDynamicColor = viewModel::setDynamicColor,
+        onToggleLiquidGlass = viewModel::setLiquidGlass,
+        preparingShare = preparingShare,
+        onShareApp = { if (!preparingShare) showShareApp = true },
         onToggleLowPower = viewModel::setLowPowerMode,
         onToggleWifiAware = viewModel::setWifiAwareOn,
         onOpenRelays = onOpenRelays,
@@ -189,6 +237,9 @@ internal fun SettingsScreenContent(
     onOpenChats: () -> Unit = {},
     onSelectThemeMode: (ThemeMode) -> Unit = {},
     onToggleDynamicColor: (Boolean) -> Unit = {},
+    onToggleLiquidGlass: (Boolean) -> Unit = {},
+    preparingShare: Boolean = false,
+    onShareApp: () -> Unit = {},
     onToggleLowPower: (Boolean) -> Unit = {},
     onToggleWifiAware: (Boolean) -> Unit = {},
     onOpenRelays: () -> Unit,
@@ -340,6 +391,14 @@ internal fun SettingsScreenContent(
                 )
             }
 
+            ToggleRow(
+                title = stringResource(R.string.settings_liquid_glass_title),
+                subtitle = stringResource(R.string.settings_liquid_glass_subtitle),
+                enabled = form.liquidGlass,
+                onToggle = onToggleLiquidGlass,
+                modifier = Modifier.testTag("settings_liquid_glass"),
+            )
+
             // Not under the Internet plane's flag: the person's own TURN server relays a call without any relay.
             if (showCalls) CallsRow(summary = form.calls, onClick = onOpenCalls)
 
@@ -352,6 +411,12 @@ internal fun SettingsScreenContent(
                 subtitle = stringResource(R.string.settings_backup_subtitle),
                 onClick = onOpenBackup,
                 modifier = Modifier.testTag("settings_backup"),
+            )
+
+            ShareKnitRow(
+                preparing = preparingShare,
+                onClick = onShareApp,
+                modifier = Modifier.testTag("settings_share_app"),
             )
 
             // The Wi-Fi Aware switch sits with the battery rows, where low-power mode was: what Knit asks of this phone's
@@ -382,6 +447,52 @@ internal fun SettingsScreenContent(
             BatteryOptimizationRow(battery = battery, onAllow = onAllowBattery, onOpenSettings = onOpenBatterySettings)
             UnusedAppPauseRow(unusedPause = unusedPause, onOpenSettings = onOpenUnusedPauseSettings)
             SupervisionRow(supervision = supervision)
+        }
+    }
+}
+
+@Composable
+private fun ShareKnitRow(
+    preparing: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(enabled = !preparing, onClick = onClick, role = Role.Button),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Share,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_share_app_title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text =
+                    stringResource(
+                        if (preparing) R.string.share_app_preparing else R.string.settings_share_app_subtitle,
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (preparing) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -107,6 +107,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -329,14 +330,17 @@ class KnitBridge(
         val name: String,
         val size: Long,
         val mime: String,
+        val tempFile: File? = null,
     )
 
     private val stagedAttachments = ConcurrentHashMap<String, StagedAttachment>()
 
     // Callbacks wired by CustomMessengerScreen to KnitApp's NavHost
     var onOpenPicker: ((String) -> Unit)? = null
+    var onOpenCamera: (() -> Unit)? = null
     var onNavigateRoute: ((String, String?) -> Unit)? = null
     var onRequestAudioPermission: (() -> Unit)? = null
+    @Volatile private var liquidGlassEnabled: Boolean = false
 
     private data class MessageDeliverySnapshot(
         val pending: Boolean,
@@ -364,6 +368,7 @@ class KnitBridge(
         val target = if (shouldOpenMobileChat) activeConversationIdState else null
         debugLog("onPageReady -> shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
         getInitialDataInternal(forceOpenId = target)
+        pushLiquidGlassState(liquidGlassEnabled)
     }
 
     fun onResumeFromKotlin() {
@@ -372,6 +377,7 @@ class KnitBridge(
             debugLog("onResumeFromKotlin skipped because jsReady=false")
             return
         }
+        pushLiquidGlassState(liquidGlassEnabled)
         val target = if (shouldOpenMobileChat) activeConversationIdState else null
         debugLog("onResumeFromKotlin -> shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
         getInitialDataInternal(forceOpenId = target)
@@ -1437,10 +1443,87 @@ class KnitBridge(
     }
 
     @JavascriptInterface
+    fun openInAppCamera() {
+        debugLog("[JS->KT] openInAppCamera()")
+        mainHandler.post { onOpenCamera?.invoke() }
+    }
+
+    @JavascriptInterface
+    fun getLiquidGlassEnabled(): Boolean = liquidGlassEnabled
+
+    fun pushLiquidGlassState(enabled: Boolean) {
+        liquidGlassEnabled = enabled
+        if (pageLoaded) {
+            evaluateJs(
+                "if (window.KnitBridge && window.KnitBridge.onLiquidGlassChanged) " +
+                    "window.KnitBridge.onLiquidGlassChanged($enabled);",
+            )
+        }
+    }
+
+    /**
+     * Stages raw JPEG bytes from the in-app CameraX capture into a private app-cache file
+     * (never written to the public gallery) and hands it to the existing Media Editor.
+     */
+    fun handleCapturedPhotoBytes(jpegBytes: ByteArray) {
+        if (jpegBytes.isEmpty()) {
+            handlePickerCancelled()
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            var tempFile: File? = null
+            try {
+                val fileName = "cam_capture_${UUID.randomUUID()}.jpg"
+                tempFile = File(context.cacheDir, fileName)
+                tempFile.writeBytes(jpegBytes)
+                val uri = Uri.fromFile(tempFile)
+                val token = "staged_" + UUID.randomUUID().toString()
+                val displayName = "photo_${System.currentTimeMillis()}.jpg"
+                stagedAttachments[token] =
+                    StagedAttachment(
+                        uri = uri,
+                        name = displayName,
+                        size = jpegBytes.size.toLong(),
+                        mime = "image/jpeg",
+                        tempFile = tempFile,
+                    )
+                var thumbBase64 = ""
+                runCatching {
+                    val bmp = decodeOrientedBounded(context, uri, 240)
+                    if (bmp != null) {
+                        val out = ByteArrayOutputStream()
+                        bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
+                        bmp.recycle()
+                        thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                    }
+                }
+                val items =
+                    listOf(
+                        mapOf(
+                            "token" to token,
+                            "name" to displayName,
+                            "size" to jpegBytes.size.toString(),
+                            "mime" to "image/jpeg",
+                            "thumb" to thumbBase64,
+                        ),
+                    )
+                val payloadJson = json.encodeToString(items)
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
+                        "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
+                )
+            } catch (e: Exception) {
+                tempFile?.let { runCatching { it.delete() } }
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر معالجة الصورة الملتقطة: ${escapeJs(e.message ?: "")}') ;")
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun releaseStagedTokens(tokensJson: String) {
         val tokens = runCatching { json.decodeFromString<List<String>>(tokensJson) }.getOrDefault(emptyList())
         for (t in tokens) {
-            stagedAttachments.remove(t)
+            stagedAttachments.remove(t)?.tempFile?.let { runCatching { it.delete() } }
         }
     }
 
@@ -1546,6 +1629,8 @@ class KnitBridge(
                 }
             } catch (e: Exception) {
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('خطأ أثناء إرسال المرفق: ${escapeJs(e.message ?: "")}');")
+            } finally {
+                staged.tempFile?.let { runCatching { it.delete() } }
             }
         }
     }
@@ -3096,6 +3181,7 @@ class KnitBridge(
         conversationMessageJobs.values.forEach { it.cancel() }
         conversationMessageJobs.clear()
         knownMessageStates.clear()
+        stagedAttachments.values.forEach { it.tempFile?.let { f -> runCatching { f.delete() } } }
         stagedAttachments.clear()
         scope.cancel()
     }

@@ -2198,9 +2198,9 @@ body {
     }
     .composer-tools-sheet {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      padding: 10px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px 6px;
       margin-bottom: 8px;
       border-radius: 18px;
       background: var(--surface-2);
@@ -2252,9 +2252,157 @@ body {
       background: rgba(245, 158, 11, 0.15);
       color: #d97706;
     }
+    .composer-tool-tile[data-tool="camera"] .tool-icon-wrap {
+      background: rgba(236, 72, 153, 0.14);
+      color: #ec4899;
+    }
     .composer-tool-tile[data-tool="privacy"] .tool-icon-wrap {
       background: rgba(16, 185, 129, 0.14);
       color: #10b981;
+    }
+
+    /* ============================================================
+       PHASE 4: OPTIONAL APPLE-INSPIRED LIQUID GLASS APPEARANCE
+       Scoped strictly under body.liquid-glass (zero overhead when OFF).
+       ============================================================ */
+    body.liquid-glass {
+      --lg-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.44) 52%, rgba(246, 250, 255, 0.56) 100%);
+      --lg-surface-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.58) 100%);
+      --lg-border: rgba(255, 255, 255, 0.62);
+      --lg-border-outer: rgba(15, 23, 42, 0.08);
+      --lg-specular-top: rgba(255, 255, 255, 0.82);
+      --lg-specular-bottom: rgba(255, 255, 255, 0.24);
+      --lg-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+      --lg-blur: blur(22px) saturate(195%) brightness(1.05);
+    }
+    [data-theme="dark"] body.liquid-glass {
+      --lg-surface: linear-gradient(145deg, rgba(32, 42, 62, 0.66) 0%, rgba(18, 25, 39, 0.50) 55%, rgba(26, 36, 56, 0.60) 100%);
+      --lg-surface-strong: linear-gradient(145deg, rgba(36, 48, 70, 0.78) 0%, rgba(18, 25, 39, 0.64) 100%);
+      --lg-border: rgba(255, 255, 255, 0.18);
+      --lg-border-outer: rgba(0, 0, 0, 0.36);
+      --lg-specular-top: rgba(255, 255, 255, 0.26);
+      --lg-specular-bottom: rgba(255, 255, 255, 0.06);
+      --lg-shadow: 0 14px 36px rgba(0, 0, 0, 0.54), 0 2px 10px rgba(0, 0, 0, 0.32);
+      --lg-blur: blur(24px) saturate(190%) brightness(1.08);
+    }
+    body.liquid-glass .chat-active {
+      position: relative;
+    }
+    /* Messages extend cleanly behind the floating glass composer, with dynamic safe bottom padding */
+    body.liquid-glass .messages {
+      padding-bottom: calc(var(--lg-composer-h, 78px) + 18px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    body.liquid-glass .composer {
+      position: absolute !important;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      background: transparent !important;
+      border-top: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      pointer-events: none;
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    body.liquid-glass .composer > * {
+      pointer-events: auto;
+    }
+    body.liquid-glass .composer-row {
+      pointer-events: none;
+    }
+    body.liquid-glass .composer-pill,
+    body.liquid-glass .composer-action-btn {
+      pointer-events: auto;
+    }
+    body.liquid-glass .composer-pill {
+      position: relative;
+      background: var(--lg-surface) !important;
+      backdrop-filter: var(--lg-blur);
+      -webkit-backdrop-filter: var(--lg-blur);
+      border: 1px solid var(--lg-border) !important;
+      box-shadow:
+        inset 0 1px 0.5px var(--lg-specular-top),
+        inset 0 -1px 0.5px var(--lg-specular-bottom),
+        0 0 0 0.5px var(--lg-border-outer),
+        var(--lg-shadow);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      will-change: transform;
+    }
+    body.liquid-glass .composer-pill:focus-within {
+      background: var(--lg-surface-strong) !important;
+      border-color: rgba(10, 132, 255, 0.52) !important;
+      box-shadow:
+        inset 0 1px 0.5px var(--lg-specular-top),
+        inset 0 -1px 0.5px var(--lg-specular-bottom),
+        0 0 0 3px rgba(10, 132, 255, 0.14),
+        var(--lg-shadow);
+    }
+    body.liquid-glass #voiceBtn.composer-action-btn {
+      background: var(--lg-surface) !important;
+      backdrop-filter: var(--lg-blur);
+      -webkit-backdrop-filter: var(--lg-blur);
+      border: 1px solid var(--lg-border) !important;
+      box-shadow:
+        inset 0 1px 0.5px var(--lg-specular-top),
+        inset 0 -1px 0.5px var(--lg-specular-bottom),
+        var(--lg-shadow);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    body.liquid-glass #voiceBtn.composer-action-btn:active,
+    body.liquid-glass #sendBtn.composer-action-btn:active {
+      transform: scale(0.92);
+    }
+    body.liquid-glass #sendBtn.composer-action-btn {
+      backdrop-filter: blur(12px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(160%);
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+        0 8px 22px rgba(10, 132, 255, 0.38);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    body.liquid-glass .composer-tools-sheet,
+    body.liquid-glass .reply-preview,
+    body.liquid-glass .attachment-preview,
+    body.liquid-glass .voice-rec-bar,
+    body.liquid-glass .voice-preview-bar,
+    body.liquid-glass .voice-lock-pill,
+    body.liquid-glass .context-menu {
+      background: var(--lg-surface-strong) !important;
+      backdrop-filter: var(--lg-blur);
+      -webkit-backdrop-filter: var(--lg-blur);
+      border: 1px solid var(--lg-border) !important;
+      box-shadow:
+        inset 0 1px 0.5px var(--lg-specular-top),
+        inset 0 -1px 0.5px var(--lg-specular-bottom),
+        0 0 0 0.5px var(--lg-border-outer),
+        var(--lg-shadow) !important;
+    }
+    body.liquid-glass .composer-tool-tile {
+      background: rgba(255, 255, 255, 0.34);
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+    [data-theme="dark"] body.liquid-glass .composer-tool-tile {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.10);
+    }
+    body.liquid-glass .scroll-bottom-btn {
+      bottom: calc(var(--lg-composer-h, 78px) + 16px) !important;
+      background: var(--lg-surface-strong) !important;
+      backdrop-filter: var(--lg-blur);
+      -webkit-backdrop-filter: var(--lg-blur);
+      border: 1px solid var(--lg-border) !important;
+      box-shadow:
+        inset 0 1px 0.5px var(--lg-specular-top),
+        inset 0 -1px 0.5px var(--lg-specular-bottom),
+        var(--lg-shadow) !important;
+    }
+    body.liquid-glass .chat-header {
+      background: var(--lg-surface) !important;
+      backdrop-filter: var(--lg-blur);
+      -webkit-backdrop-filter: var(--lg-blur);
+      border-bottom: 1px solid var(--lg-border) !important;
+      box-shadow: inset 0 -1px 0.5px var(--lg-specular-bottom);
     }
     .composer-tool-tile.active {
       border-color: var(--accent);
@@ -2893,6 +3041,7 @@ body {
 <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10 19a2 2 0 0 0 4 0M8 4.3A6 6 0 0 1 18 9v3l2 3h-3M6 9v3l-2 3h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
 <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><path d="m21 15-5-5L5 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l2-4.9a8.4 8.4 0 0 1-.9-3.8 8.4 8.4 0 0 1 8.4-8.4 8.4 8.4 0 0 1 8.5 8.6Z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></symbol>
@@ -3038,6 +3187,10 @@ body {
           <span id="communityMuteText"></span>
         </div>
         <div class="composer-tools-sheet" id="composerToolsSheet" hidden role="menu" aria-label="أدوات الإرسال">
+          <button type="button" class="composer-tool-tile" id="cameraBtn" data-tool="camera" title="التقاط صورة بالكاميرا" aria-label="كاميرا">
+            <span class="tool-icon-wrap"><svg><use href="#i-camera"/></svg></span>
+            <span class="composer-tool-label" data-i18n-ar="كاميرا" data-i18n-en="Camera">كاميرا</span>
+          </button>
           <button type="button" class="composer-tool-tile" id="photoBtn" data-tool="photo" title="إرسال صورة من المعرض">
             <span class="tool-icon-wrap"><svg><use href="#i-image"/></svg></span>
             <span class="composer-tool-label">صورة</span>
@@ -3133,6 +3286,7 @@ body {
 </div>
 
 <input type="file" id="imageInput" accept="image/*" multiple hidden />
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
 <input type="file" id="fileInput" hidden />
 <input type="file" id="avatarInput" accept="image/*" hidden />
 <input type="file" id="wallpaperInput" accept="image/*" hidden />
@@ -3931,6 +4085,12 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   onEditorImageLoaded: function(token, dataUrl) {
     if (typeof onMediaEditorFullImageLoaded === 'function') {
       onMediaEditorFullImageLoaded(token, dataUrl);
+    }
+  },
+
+  onLiquidGlassChanged: function(enabled) {
+    if (typeof applyLiquidGlassAppearance === 'function') {
+      applyLiquidGlassAppearance(!!enabled);
     }
   },
 
@@ -7870,6 +8030,67 @@ function bindEvents() {
       if (uiState.pendingViewOnce) showToast('الصورة ستُرسل للعرض مرة واحدة فقط', 'info', 1800);
     });
   }
+
+  $('#cameraBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const sheet = document.getElementById('composerToolsSheet');
+    const moreBtn = document.getElementById('composerMoreBtn');
+    if (sheet) sheet.hidden = true;
+    if (moreBtn) {
+      moreBtn.classList.remove('open');
+      moreBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (window.KnitNative && window.KnitNative.openInAppCamera) {
+      window.KnitNative.openInAppCamera();
+    } else {
+      $('#cameraInput')?.click();
+    }
+  });
+
+  $('#cameraInput')?.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    const imgInput = $('#imageInput');
+    if (imgInput && typeof DataTransfer !== 'undefined') {
+      try {
+        const dt = new DataTransfer();
+        files.forEach((f) => dt.items.add(f));
+        imgInput.files = dt.files;
+        imgInput.dispatchEvent(new Event('change'));
+      } catch (_) {}
+    }
+  });
+
+  window.applyLiquidGlassAppearance = function(enabled) {
+    const on = !!enabled;
+    document.body.classList.toggle('liquid-glass', on);
+    if (on) {
+      syncLiquidGlassComposerMetrics();
+    }
+  };
+
+  function syncLiquidGlassComposerMetrics() {
+    const composer = document.getElementById('composer');
+    if (!composer) return;
+    const h = Math.max(64, Math.round(composer.getBoundingClientRect().height || 78));
+    document.documentElement.style.setProperty('--lg-composer-h', h + 'px');
+  }
+
+  try {
+    const composerEl = document.getElementById('composer');
+    if (composerEl && typeof ResizeObserver !== 'undefined') {
+      const lgRo = new ResizeObserver(() => {
+        if (document.body.classList.contains('liquid-glass')) {
+          syncLiquidGlassComposerMetrics();
+        }
+      });
+      lgRo.observe(composerEl);
+    }
+    if (window.KnitNative && typeof window.KnitNative.getLiquidGlassEnabled === 'function') {
+      window.applyLiquidGlassAppearance(!!window.KnitNative.getLiquidGlassEnabled());
+    }
+  } catch (_) {}
 
   $('#photoBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();

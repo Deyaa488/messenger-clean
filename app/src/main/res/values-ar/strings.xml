@@ -1887,4 +1887,10 @@
         <item quantity="many">%1$d نموذجاً · %2$s</item>
         <item quantity="other">%1$d نموذج · %2$s</item>
     </plurals>
+    <string name="onboarding_how_share_title">وسّع شبكتك القريبة</string>
+    <string name="onboarding_how_share_body">شارك Knit مع الأصدقاء والجيران في منطقتك؛ فكلما زاد عدد المستخدمين القريبين، زادت قوة الشبكة المحلية واتصالها.</string>
+    <string name="settings_liquid_glass_title">الزجاج السائل (Liquid Glass)</string>
+    <string name="settings_liquid_glass_subtitle">شريط كتابة زجاجي شفاف وقوائم عائمة تمر الرسائل خلفها بنعومة.</string>
+    <string name="settings_share_app_title">مشاركة تطبيق Knit</string>
+    <string name="settings_share_app_subtitle">أرسل تطبيق Knit مباشرة إلى هاتف آخر عبر المشاركة السريعة أو البلوتوث.</string>
 </resources>

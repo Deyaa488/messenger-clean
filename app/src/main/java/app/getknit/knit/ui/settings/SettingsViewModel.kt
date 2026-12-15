@@ -154,6 +154,11 @@ class SettingsViewModel(
         settings.dynamicColor
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /** Optional Liquid Glass appearance for the chat interface. Off by default. */
+    val liquidGlass: StateFlow<Boolean> =
+        settings.liquidGlass
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     /**
      * Light, dark, or the system's answer. Follows the system by default; hidden entirely below API 31,
      * where there is no per-app night mode to set.
@@ -218,6 +223,10 @@ class SettingsViewModel(
 
     fun setDynamicColor(value: Boolean) {
         viewModelScope.launch { settings.setDynamicColor(value) }
+    }
+
+    fun setLiquidGlass(value: Boolean) {
+        viewModelScope.launch { settings.setLiquidGlass(value) }
     }
 
     /**

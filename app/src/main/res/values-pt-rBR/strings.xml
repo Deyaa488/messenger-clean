@@ -1803,4 +1803,10 @@
     <string name="settings_translate_into_auto">Automático (%1$s)</string>
     <string name="settings_translate_into_auto_none">Automático</string>
     <string name="settings_translate_into_body">No modo automático, usa o idioma do seu celular. Se ele estiver em inglês, ou em um idioma para o qual o Knit não traduz, usa o idioma em que você escreve.</string>
+    <string name="onboarding_how_share_title">Expanda sua rede local</string>
+    <string name="onboarding_how_share_body">Convide amigos e vizinhos para o Knit. Quanto mais pessoas por perto usarem o Knit, mais forte tende a ficar a rede na sua região.</string>
+    <string name="settings_liquid_glass_title">Liquid Glass</string>
+    <string name="settings_liquid_glass_subtitle">Barra de mensagens translúcida com efeito de vidro, deixando as mensagens rolarem suavemente por trás.</string>
+    <string name="settings_share_app_title">Compartilhar o Knit</string>
+    <string name="settings_share_app_subtitle">Envie o app Knit diretamente para outro celular por Quick Share ou Bluetooth.</string>
 </resources>

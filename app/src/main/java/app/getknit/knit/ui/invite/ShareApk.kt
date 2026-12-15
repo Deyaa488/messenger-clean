@@ -1,5 +1,6 @@
 package app.getknit.knit.ui.invite
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -64,6 +65,12 @@ private fun copyBaseApk(
 ): File {
     val dir = File(context.cacheDir, "apk").apply { mkdirs() }
     val dest = File(dir, "Knit-${BuildConfig.VERSION_NAME}.apk")
+    // Remove stale APKs from earlier versions so cache does not grow across updates.
+    dir.listFiles()?.forEach { file ->
+        if (file.name.startsWith("Knit-") && file.name.endsWith(".apk") && file != dest) {
+            runCatching { file.delete() }
+        }
+    }
     // Refresh when missing or stale (an app update changes the base APK's length).
     if (!dest.exists() || dest.length() != source.length()) {
         source.copyTo(dest, overwrite = true)
@@ -80,6 +87,7 @@ fun launchApkShareChooser(
         Intent(Intent.ACTION_SEND).apply {
             type = APK_MIME
             putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri(null, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     val chooser =

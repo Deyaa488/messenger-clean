@@ -1735,4 +1735,10 @@
     <string name="settings_translate_into_auto">自动（%1$s）</string>
     <string name="settings_translate_into_auto_none">自动</string>
     <string name="settings_translate_into_body">“自动”会使用你手机的语言。如果你的手机语言是英语，或是 Knit 无法翻译成的语言，则会使用你写消息所用的语言。</string>
+    <string name="onboarding_how_share_title">扩展你的附近网络</string>
+    <string name="onboarding_how_share_body">邀请身边的朋友和邻居使用 Knit。附近使用 Knit 的人越多，当地网络的参与度和覆盖潜力就越强。</string>
+    <string name="settings_liquid_glass_title">液态玻璃（Liquid Glass）</string>
+    <string name="settings_liquid_glass_subtitle">半透明玻璃质感的底部输入栏与悬浮菜单，消息可在其后方柔和滚动。</string>
+    <string name="settings_share_app_title">分享 Knit 应用</string>
+    <string name="settings_share_app_subtitle">通过快速分享或蓝牙将 Knit 安装包直接发送到另一部手机。</string>
 </resources>

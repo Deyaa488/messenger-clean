@@ -1837,4 +1837,10 @@
     <string name="settings_translate_into_auto">Автоматично (%1$s)</string>
     <string name="settings_translate_into_auto_none">Автоматично</string>
     <string name="settings_translate_into_body">Автоматично — мова вашого телефона. Якщо це англійська або мова, на яку Knit не перекладає, — мова, якою ви пишете.</string>
+    <string name="onboarding_how_share_title">Розширюйте локальну мережу</string>
+    <string name="onboarding_how_share_body">Запрошуйте друзів і сусідів у Knit. Чим більше людей поруч користуються Knit, тим ширшою може бути локальна мережа.</string>
+    <string name="settings_liquid_glass_title">Liquid Glass</string>
+    <string name="settings_liquid_glass_subtitle">Напівпрозора скляна панель введення та плаваючі меню, за якими м’яко прокручуються повідомлення.</string>
+    <string name="settings_share_app_title">Поділитися Knit</string>
+    <string name="settings_share_app_subtitle">Надішліть застосунок Knit напряму на інший телефон через Quick Share або Bluetooth.</string>
 </resources>

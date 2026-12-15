@@ -19,6 +19,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -56,6 +57,7 @@ import app.getknit.knit.identity.Identity
 import app.getknit.knit.mesh.MeshController
 import app.getknit.knit.mesh.MeshService
 import app.getknit.knit.mesh.MeshStartGate
+import app.getknit.knit.ui.camera.PhotoCapture
 import app.getknit.knit.ui.hasRadioPermissions
 import app.getknit.knit.ui.requiredRadioPermissions
 import app.getknit.knit.ui.share.ShareInbox
@@ -307,7 +309,10 @@ fun CustomMessengerScreen(
             }
         }
 
+    var showInAppCamera by remember { mutableStateOf(false) }
+
     LaunchedEffect(bridge, onNavigateRoute) {
+        bridge.onOpenCamera = { showInAppCamera = true }
         bridge.onOpenPicker = { category ->
             pendingPickerCategory = category
             when (category) {
@@ -478,6 +483,10 @@ fun CustomMessengerScreen(
         }
     }
     val themeMode = settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.System).value
+    val liquidGlass = settingsStore.liquidGlass.collectAsStateWithLifecycle(initialValue = false).value
+    LaunchedEffect(bridge, liquidGlass) {
+        bridge.pushLiquidGlassState(liquidGlass)
+    }
     val isDark = themeMode == ThemeMode.Dark
     LaunchedEffect(isDark) {
         (context as? android.app.Activity)?.window?.let { win ->
@@ -490,10 +499,29 @@ fun CustomMessengerScreen(
             }
         }
     }
-    AndroidView(
-        factory = { webView },
-        modifier = Modifier.fillMaxSize().background(if (isDark) androidx.compose.ui.graphics.Color(0xFF0F172A) else androidx.compose.ui.graphics.Color.White).systemBarsPadding().imePadding(),
-    )
+    BackHandler(enabled = showInAppCamera) {
+        showInAppCamera = false
+        bridge.handlePickerCancelled()
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { webView },
+            modifier = Modifier.fillMaxSize().background(if (isDark) androidx.compose.ui.graphics.Color(0xFF0F172A) else androidx.compose.ui.graphics.Color.White).systemBarsPadding().imePadding(),
+        )
+        if (showInAppCamera) {
+            PhotoCapture(
+                onCaptured = { jpegBytes ->
+                    showInAppCamera = false
+                    bridge.handleCapturedPhotoBytes(jpegBytes)
+                },
+                onCancel = {
+                    showInAppCamera = false
+                    bridge.handlePickerCancelled()
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
 }
 
 /** Bounds Android WebView textZoom so oversized system font settings never break chat bubbles or composer. */

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOn
@@ -134,6 +135,11 @@ internal fun WelcomePage(
                         icon = Icons.Outlined.Hub,
                         title = stringResource(R.string.onboarding_how_carry_title),
                         body = stringResource(R.string.onboarding_how_carry_body),
+                    )
+                    HowItWorksRow(
+                        icon = Icons.Outlined.Groups,
+                        title = stringResource(R.string.onboarding_how_share_title),
+                        body = stringResource(R.string.onboarding_how_share_body),
                     )
                 }
             }
