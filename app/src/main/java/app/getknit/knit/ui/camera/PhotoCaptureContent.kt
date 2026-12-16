@@ -27,8 +27,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -44,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +64,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -210,40 +213,47 @@ private fun CaptureFeed(
                 .background(Color.Black),
     ) {
         // Centered standard 4:3 (portrait 3:4) viewfinder matching ImageCapture framing cleanly.
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .aspectRatio(3f / 4f)
-                    .pointerInput(boundCamera) {
-                        detectTapGestures { offset ->
-                            val camera = boundCamera ?: return@detectTapGestures
-                            focusTapOffset = offset
-                            focusTapToken += 1
-                            runCatching {
-                                val point = previewView.meteringPointFactory.createPoint(offset.x, offset.y)
-                                val action =
-                                    FocusMeteringAction.Builder(
-                                        point,
-                                        FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
-                                    )
-                                        .setAutoCancelDuration(3, TimeUnit.SECONDS)
-                                        .build()
-                                camera.cameraControl.startFocusAndMetering(action)
+        // Force physical LTR coordinates so tap-to-focus metering and the focus reticle never mirror in RTL locales (e.g. Arabic).
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.Center)
+                        .fillMaxWidth()
+                        .aspectRatio(3f / 4f)
+                        .pointerInput(boundCamera) {
+                            detectTapGestures { offset ->
+                                val camera = boundCamera ?: return@detectTapGestures
+                                focusTapOffset = offset
+                                focusTapToken += 1
+                                runCatching {
+                                    val point = previewView.meteringPointFactory.createPoint(offset.x, offset.y)
+                                    val action =
+                                        FocusMeteringAction.Builder(
+                                            point,
+                                            FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
+                                        )
+                                            .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                                            .build()
+                                    camera.cameraControl.startFocusAndMetering(action)
+                                }
                             }
+                        },
+            ) {
+                AndroidView(
+                    factory = {
+                        previewView.apply {
+                            layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
                         }
                     },
-        ) {
-            AndroidView(
-                factory = { previewView },
-                modifier = Modifier.fillMaxSize(),
-            )
-            focusTapOffset?.let { tap ->
-                FocusIndicatorRing(
-                    offset = tap,
-                    ringSizePx = with(density) { 64.dp.toPx() },
+                    modifier = Modifier.fillMaxSize(),
                 )
+                focusTapOffset?.let { tap ->
+                    FocusIndicatorRing(
+                        offset = tap,
+                        ringSizePx = with(density) { 64.dp.toPx() },
+                    )
+                }
             }
         }
 
@@ -315,7 +325,7 @@ private fun FocusIndicatorRing(
     Canvas(
         modifier =
             Modifier
-                .offset {
+                .absoluteOffset {
                     IntOffset(
                         x = (offset.x - ringSizePx / 2f).roundToInt(),
                         y = (offset.y - ringSizePx / 2f).roundToInt(),

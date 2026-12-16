@@ -455,10 +455,10 @@ body {
   line-height: 1;
   cursor: pointer;
   transition: transform 0.15s var(--ease);
-  animation: reactionPop 0.3s var(--ease);
   min-width: 22px;
   min-height: 20px;
 }
+.reaction-chip.reaction-new { animation: reactionPop 0.3s var(--ease); }
 .reaction-chip:hover { transform: scale(1.1); }
 .reaction-chip img.emoji { width: 1.05em; height: 1.05em; vertical-align: middle; margin: 0; }
 
@@ -3228,7 +3228,7 @@ body {
         <div class="avatar" id="myAvatar">أ</div>
         <div class="me-info">
           <div class="me-name" id="myName">أحمد</div>
-          <div class="me-status" id="myStatus">متصل الآن</div>
+          <div class="me-status" id="myStatus"></div>
         </div>
       </button>
       <button class="icon-btn" id="systemNotifBtn" title="إشعارات النظام" aria-label="إشعارات النظام">
@@ -4182,7 +4182,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
     if (state.activeConversationId === conv.id) {
       if (typeof updateMessageReactionsInDom === 'function') {
-        updateMessageReactionsInDom(msg.id, msg);
+        updateMessageReactionsInDom(msg.id, msg, added === true ? emoji : null);
       }
     }
   },
@@ -4221,7 +4221,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
     if (success) {
       const name = $('#profileNameInput').value.trim();
-      const bio = $('#profileBioInput').value.trim() || 'متصل الآن';
+      const bio = $('#profileBioInput').value.trim();
       if (name) state.currentUser.name = name;
       state.currentUser.bio = bio;
       save();
@@ -4472,7 +4472,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       state.contacts.push({
         id: convId,
         name: isNearby ? 'غرفة الأجهزة المجاورة (Nearby)' : convId.slice(0, 10),
-        status: isNearby ? 'متصل' : 'غير متصل',
+        status: '',
         online: isNearby,
         isGroup: convId.startsWith('g-'),
         isRoom: isNearby
@@ -4642,7 +4642,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     renderConversations();
   },
 
-  onTypingChanged: function(activeConvs) { try { const list = typeof activeConvs === 'string' ? JSON.parse(activeConvs) : (Array.isArray(activeConvs) ? activeConvs : []); uiState.typingConvs = new Set(list); clearTimeout(uiState._typingSafetyTimer); if (uiState.typingConvs.size > 0) { uiState._typingSafetyTimer = setTimeout(() => { uiState.typingConvs.clear(); if (state.activeConversationId) showTypingIndicator(false); }, 4500); } const activeId = state.activeConversationId; if (activeId) { const isTyping = uiState.typingConvs.has(activeId); showTypingIndicator(isTyping); const statusEl = $('#chatStatus'); if (statusEl) { if (isTyping) { statusEl.textContent = 'يكتب الآن...'; statusEl.className = 'chat-header-status online'; } else { const conv = getActiveConv(); const contact = conv ? getContact(conv.contactId) : null; if (conv && (conv.id === 'nearby' || conv.isRoom)) { statusEl.textContent = (contact && contact.status) || 'الأجهزة المتصلة قريباً منك'; statusEl.className = 'chat-header-status online'; } else if (conv && contact) { statusEl.textContent = contact.online ? (contact.status || 'متصل الآن') : (contact.status || 'غير متصل'); statusEl.className = 'chat-header-status' + (contact.online ? ' online' : ''); } } } } } catch (e) {} }, onAttachmentSaved: function(msgId, ok, msg) { showToast(msg || (ok ? 'تم حفظ الصورة في المعرض' : 'تعذر حفظ الصورة')); }, onTransferProgress: function(msgId, percent, bytesTransferred, totalBytes) {
+  onTypingChanged: function(activeConvs) { try { const list = typeof activeConvs === 'string' ? JSON.parse(activeConvs) : (Array.isArray(activeConvs) ? activeConvs : []); uiState.typingConvs = new Set(list); clearTimeout(uiState._typingSafetyTimer); if (uiState.typingConvs.size > 0) { uiState._typingSafetyTimer = setTimeout(() => { uiState.typingConvs.clear(); if (state.activeConversationId) showTypingIndicator(false); }, 4500); } const activeId = state.activeConversationId; if (activeId) { const isTyping = uiState.typingConvs.has(activeId); showTypingIndicator(isTyping); const statusEl = $('#chatStatus'); if (statusEl) { if (isTyping) { statusEl.textContent = 'يكتب الآن...'; statusEl.className = 'chat-header-status online'; } else { const conv = getActiveConv(); const contact = conv ? getContact(conv.contactId) : null; if (conv && (conv.id === 'nearby' || conv.isRoom)) { statusEl.textContent = (contact && contact.status) || 'الأجهزة المتصلة قريباً منك'; statusEl.className = 'chat-header-status online'; } else if (conv && contact) { statusEl.textContent = contact.status || ''; statusEl.className = 'chat-header-status' + (contact.online ? ' online' : ''); } } } } } catch (e) {} }, onAttachmentSaved: function(msgId, ok, msg) { showToast(msg || (ok ? 'تم حفظ الصورة في المعرض' : 'تعذر حفظ الصورة')); }, onTransferProgress: function(msgId, percent, bytesTransferred, totalBytes) {
     const conv = getActiveConv();
     if (!conv) return;
     const msg = conv.messages.find(m => m.id === msgId || m.attachmentHash === msgId);
@@ -5256,7 +5256,7 @@ function renderChat() {
     statusEl.textContent = contact.status || 'مجموعة مشفرة';
     statusEl.className = 'chat-header-status' + (contact.online ? ' online' : '');
   } else {
-    statusEl.textContent = contact.online ? (contact.status || (window._t ? window._t('متصل في المدى الآن', 'Online in range') : 'متصل في المدى الآن')) : (contact.status || (window._t ? window._t('خارج المدى المباشر', 'Out of direct range') : 'خارج المدى المباشر'));
+    statusEl.textContent = contact.status || '';
     statusEl.className = 'chat-header-status' + (contact.online ? ' online' : '');
   }
   renderMessages();
@@ -5374,7 +5374,7 @@ function applyUserReactionUpdate(entries, emoji, userId, added) {
   return list.filter(e => !(e.userId === uid && e.emoji === em));
 }
 
-function buildReactionsHtml(m) {
+function buildReactionsHtml(m, animateEmoji = null) {
   const aggregatedReactions = aggregateReactions(normalizeReactionEntries(m));
   if (!aggregatedReactions.length) return '';
   return `<div class="msg-reactions">${aggregatedReactions.map(r => {
@@ -5382,18 +5382,19 @@ function buildReactionsHtml(m) {
     const tip = r.reactedByMe
       ? (window._t ? window._t('إزالة تفاعلك', 'Remove your reaction') : 'إزالة تفاعلك')
       : (window._t ? window._t('إضافة نفس التفاعل', 'Add reaction') : 'إضافة نفس التفاعل');
-    return `<button class="reaction-chip${r.reactedByMe ? ' mine' : ''}" type="button" data-remove-reaction="${escapeHtml(r.emoji)}" title="${escapeHtml(tip)}">${escapeHtml(r.emoji)}${countBadge}</button>`;
+    const isNewCls = (animateEmoji && r.emoji === animateEmoji) ? ' reaction-new' : '';
+    return `<button class="reaction-chip${r.reactedByMe ? ' mine' : ''}${isNewCls}" type="button" data-remove-reaction="${escapeHtml(r.emoji)}" title="${escapeHtml(tip)}">${escapeHtml(r.emoji)}${countBadge}</button>`;
   }).join('')}</div>`;
 }
 
-function updateMessageReactionsInDom(msgId, msg) {
+function updateMessageReactionsInDom(msgId, msg, animateEmoji = null) {
   const container = $('#messages');
   if (!container || !msgId) return false;
   const row = container.querySelector(`.msg[data-msg-id="${CSS.escape ? CSS.escape(String(msgId)) : String(msgId)}"]`);
   if (!row) return false;
   const prevScrollTop = container.scrollTop;
   const existing = row.querySelector('.msg-reactions');
-  const html = buildReactionsHtml(msg);
+  const html = buildReactionsHtml(msg, animateEmoji);
   if (!html) {
     if (existing) existing.remove();
     container.scrollTop = prevScrollTop;
@@ -5511,7 +5512,8 @@ function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!
   });
   uiState.loadingOlder = false;
   if (pendingOpen && visibleMessages.length > 0) {
-    const canConsume = (pendingOpen.unreadCount <= 0) || hasUnreadTarget || !!pendingOpen.dbLoaded;
+    const waitingForNativeDb = !!(window.KnitNative && window.KnitNative.startOrOpenConversation) && !pendingOpen.dbLoaded;
+    const canConsume = !waitingForNativeDb && ((pendingOpen.unreadCount <= 0) || hasUnreadTarget || !!pendingOpen.dbLoaded);
     if (canConsume) {
       uiState.pendingOpenTarget = null;
     }
@@ -5554,7 +5556,10 @@ function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!
     } else {
       container.scrollTop = Math.max(0, prevScrollTop);
     }
-    recordConvScroll(conv.id, container);
+    const stillWaitingDb = !!(uiState.pendingOpenTarget && String(uiState.pendingOpenTarget.convId) === String(conv.id) && !uiState.pendingOpenTarget.dbLoaded);
+    if (container.offsetParent !== null && !stillWaitingDb) {
+      recordConvScroll(conv.id, container);
+    }
     if (typeof syncScrollToBottomFromContainer === 'function') syncScrollToBottomFromContainer(container);
     checkVisibleMessagesAndMarkRead();
     if (typeof window._renderPinnedAndMuteBanners === 'function') window._renderPinnedAndMuteBanners();
@@ -7212,7 +7217,7 @@ function renderNewChatList(query = '') {
         </div>
         <div style="flex:1;min-width:0;">
           <div class="contact-row-name">${escapeHtml(c.name)}</div>
-          <div class="contact-row-status">${existing ? 'محادثة موجودة' : (c.online ? 'متصل' : escapeHtml(c.status))}</div>
+          <div class="contact-row-status">${existing ? 'محادثة موجودة' : escapeHtml(c.status || '')}</div>
         </div>
       </div>`;
   }).join('');
@@ -7276,7 +7281,7 @@ function renderCreateGroupList() {
         </div>
         <div style="flex:1;min-width:0;">
           <div class="contact-row-name">${escapeHtml(c.name)}</div>
-          <div class="contact-row-status">${c.online ? '🟢 متصل في الجوار الآن' : escapeHtml(c.status || 'جهة اتصال')}</div>
+          <div class="contact-row-status">${escapeHtml(c.status || '')}</div>
         </div>
       </div>`;
   }).join('');
@@ -8360,7 +8365,7 @@ function updateUserUI() {
   }
   const stripFxText = (txt) => String(txt || '').replace(/\u2063FX:[^\u2063]{1,220}\u2063/g, '').replace(/\u2063?FX:(?:(?:b|c1|c2|sp|t|pt|fr|pe|hg)=[^|\u2063\s]{1,32}\|?)+\u2063?/g, '').trim();
   const cleanMyBio = stripFxText(user.bio);
-  if (cleanMyBio) $('#myStatus').textContent = cleanMyBio;
+  $('#myStatus').textContent = cleanMyBio;
   const pa = $('#profileAvatar');
   const myFrameCls = (myFx && myFx.frame && myFx.frame !== 'none') ? (' avatar-frame-wrap frame-' + myFx.frame) : '';
   if (user.avatar) {
@@ -8463,7 +8468,7 @@ function bindEvents() {
     // Priority 4D: Opening My Profile navigates directly to the full native Profile screen
     // instead of a redundant compact preview modal.
     if (window.KnitNative && typeof window.KnitNative.navigateToNativeScreen === 'function') {
-      window.KnitNative.navigateToNativeScreen('profile', null);
+      window.KnitNative.navigateToNativeScreen('profile', '');
       return;
     }
     updateUserUI();
@@ -8522,13 +8527,13 @@ function bindEvents() {
     uiState.pendingViewOnce = false;
     uiState.tinyMode = false;
     save();
+    openChatOnMobile();
     try { renderAll(); } catch (e) { console.error('renderAll error in convList click', e); }
     try {
       updateReplyPreview();
       updateAttachmentPreview();
       updateTinyModeUI();
     } catch (_) {}
-    openChatOnMobile();
   });
   convList.addEventListener('contextmenu', (e) => {
     const item = e.target.closest('.conv-item');
@@ -9525,7 +9530,7 @@ function bindEvents() {
   $('#saveProfileBtn').addEventListener('click', () => {
     const name = $('#profileNameInput').value.trim();
     if (!name) { showToast('أدخل اسمك', 'error'); return; }
-    const bio = $('#profileBioInput').value.trim() || 'متصل الآن';
+    const bio = $('#profileBioInput').value.trim();
     const btn = $('#saveProfileBtn');
     if (btn) {
       btn.disabled = true;
@@ -10346,7 +10351,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const bioEl = document.getElementById('peerProfileBio');
     if (bioEl) {
       const cleanBio = String(peer.status || '').replace(/\u2063FX:[^\u2063]{1,220}\u2063/g, '').replace(/\u2063?FX:(?:(?:b|c1|c2|sp|t|pt|fr|pe|hg)=[^|\u2063\s]{1,32}\|?)+\u2063?/g, '').trim();
-      bioEl.textContent = cleanBio || window._t('جهة اتصال على شبكة Knit', 'Knit mesh contact');
+      bioEl.textContent = cleanBio;
+      bioEl.hidden = !cleanBio;
     }
     document.getElementById('peerProfileModal')?.classList.add('active');
     playProfileEntranceEffect(fx && fx.profileEffect ? fx.profileEffect : 'none', fx);

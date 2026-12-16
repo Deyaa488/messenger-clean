@@ -203,7 +203,7 @@ test('P4: Profile surfaces are opaque, square-avatar-left header, direct My Prof
   assert.ok(indexHtml.includes('--modal-bg: #ffffff;'), 'Missing opaque light modal surface');
   assert.ok(indexHtml.includes('--modal-bg: #1c1c1e;'), 'Missing opaque dark modal surface');
   assert.ok(indexHtml.includes('.profile-header-card') && indexHtml.includes('.profile-square-avatar'), 'Missing redesigned profile header');
-  assert.ok(indexHtml.includes("window.KnitNative.navigateToNativeScreen('profile', null)"), 'My Profile must open full native Profile directly');
+  assert.ok(indexHtml.includes("window.KnitNative.navigateToNativeScreen('profile', '')"), 'My Profile must open full native Profile directly');
   assert.ok(settingsStoreKt.includes('KEY_ACCOUNT_CREATED_AT'), 'Missing persisted KEY_ACCOUNT_CREATED_AT');
   assert.ok(settingsStoreKt.includes('val wasUnseen = prefs[KEY_ONBOARDING_SEEN] != true'), 'Must not fabricate join date for legacy accounts');
   assert.ok(knitBridgeKt.includes('val accountCreatedAt: Long? = null'), 'Missing accountCreatedAt in UiUserProfile');

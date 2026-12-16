@@ -77,8 +77,8 @@ test('P3.1: KnitBridge.toggleReaction delegates atomic toggle to MeshManager und
 });
 
 test('P3.2: index.html patches reactions in-place (updateMessageReactionsInDom) with in-flight lock and zero scroll jump', () => {
-  assert.match(html, /function buildReactionsHtml\(m\)/);
-  assert.match(html, /function updateMessageReactionsInDom\(msgId, msg\)/);
+  assert.match(html, /function buildReactionsHtml\(m/);
+  assert.match(html, /function updateMessageReactionsInDom\(msgId, msg/);
   assert.match(html, /const _reactionInFlight = new Map\(\);/);
   assert.match(html, /const isReactionOnlyUpdate = \(/);
   // onReactionConfirmed must NOT call renderMessages()

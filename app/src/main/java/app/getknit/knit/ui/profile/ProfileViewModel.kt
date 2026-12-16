@@ -12,6 +12,8 @@ import app.getknit.knit.badge.PinnedBadgeKey
 import app.getknit.knit.clampToUtf16
 import app.getknit.knit.data.AvatarStore
 import app.getknit.knit.data.BlobRepository
+import app.getknit.knit.data.DevCosmetics
+import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.identity.Alias
 import app.getknit.knit.identity.Identity
@@ -73,6 +75,7 @@ class ProfileViewModel(
     private val _displayName = MutableStateFlow("")
     val displayName: StateFlow<String> = _displayName.asStateFlow()
 
+    private var savedCosmetics: DevCosmetics? = null
     private val _status = MutableStateFlow("")
     val status: StateFlow<String> = _status.asStateFlow()
 
@@ -142,7 +145,9 @@ class ProfileViewModel(
             alias.value = Alias.aliasFor(id)
             aliasMore.value = Alias.tokens(id, OWNER_TOKENS).last()
             val name = normalizeSingleLine(settings.displayName.first()).clampToUtf16(TextLimits.DISPLAY_NAME)
-            val status = normalizeSingleLine(settings.status.first()).clampToUtf16(TextLimits.STATUS)
+            val decodedStatus = DevCosmeticsCodec.decode(settings.status.first())
+            savedCosmetics = decodedStatus.cosmetics
+            val status = normalizeSingleLine(decodedStatus.cleanText).clampToUtf16(TextLimits.STATUS)
             _displayName.value = name
             _status.value = status
             lastSavedName.value = name
@@ -172,8 +177,9 @@ class ProfileViewModel(
         _status.value = status
         lastSavedName.value = name
         lastSavedStatus.value = status
+        val persistedStatus = DevCosmeticsCodec.attachToProfileStatus(status, savedCosmetics, TextLimits.STATUS)
         viewModelScope.launch {
-            settings.setProfile(name, status)
+            settings.setProfile(name, persistedStatus)
             _saved.emit(Unit)
         }
     }

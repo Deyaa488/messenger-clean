@@ -945,19 +945,11 @@ class KnitBridge(
                 val avatarB64 = cachedAvatarB64(p.avatarHash)
                 val isOnlineNow = p.nodeId in onlineNeighbors
                 val decodedPeerStatus = DevCosmeticsCodec.decode(p.status)
-                val isEnLang = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
                 uiContacts.add(
                     UiPeer(
                         id = p.nodeId,
                         name = label,
-                        status =
-                            decodedPeerStatus.cleanText.ifBlank {
-                                when {
-                                    isOnlineNow -> if (isEnLang) "Online nearby" else "متصل في الجوار الآن"
-                                    p.verified -> if (isEnLang) "Verified contact" else "جهة اتصال موثقة"
-                                    else -> ""
-                                }
-                            },
+                        status = decodedPeerStatus.cleanText,
                         online = isOnlineNow,
                         avatar = avatarB64,
                         verified = p.verified,
@@ -976,7 +968,7 @@ class KnitBridge(
                     UiPeer(
                         id = neighborId,
                         name = aliasLabel,
-                        status = "جهاز قريب مكتشف الآن (متصل)",
+                        status = "",
                         online = true,
                         verified = false,
                     ),
@@ -990,11 +982,11 @@ class KnitBridge(
     @JavascriptInterface
     fun navigateToNativeScreen(
         screen: String,
-        param: String,
+        param: String?,
     ) {
         debugLog("[JS->KT] navigateToNativeScreen(screen=$screen, param=$param)")
         mainHandler.post {
-            onNavigateRoute?.invoke(screen, param.takeIf { it.isNotBlank() })
+            onNavigateRoute?.invoke(screen, param?.takeIf { it.isNotBlank() })
         }
     }
 
