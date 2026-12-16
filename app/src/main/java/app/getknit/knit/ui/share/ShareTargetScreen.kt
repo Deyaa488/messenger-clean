@@ -66,7 +66,7 @@ fun ShareTargetScreen(
     var communityMuted by remember { mutableStateOf(false) }
     LaunchedEffect(identity) {
         val myId = runCatching { identity.nodeId() }.getOrNull()
-        communityMuted = !myId.isNullOrBlank() && runCatching { CommunityModerationEngine.shared(context).isMuted(myId) }.getOrDefault(false)
+        communityMuted = !myId.isNullOrBlank() && runCatching { CommunityModerationEngine.shared(context).shouldBlockOutgoingCommunitySend(myId, "") }.getOrDefault(false)
     }
     val isEn = remember(context) { runCatching { AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN }.getOrDefault(false) }
     val sanitizedRows =
