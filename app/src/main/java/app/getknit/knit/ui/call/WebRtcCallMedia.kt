@@ -490,7 +490,7 @@ private class WebRtcSession(
                             val rxOk = rxPackets > 0L
                             log(
                                 "call_diag: transport_connected=true route=${selected ?: "unknown"} " +
-                                    "mic_profile=${cap.profile} mic_health=${cap.health.name.lowercase()} mic_switched=${cap.switched} " +
+                                    "mic_profile=${cap?.profile ?: "unknown"} mic_health=${cap?.health?.name?.lowercase() ?: "unknown"} mic_switched=${cap?.switched ?: false} " +
                                     "packets_sent=$txPackets packets_received=$rxPackets " +
                                     "remote_audio_received=$rxOk " +
                                     "bidirectional_audio_confirmed=${txOk && rxOk}",
