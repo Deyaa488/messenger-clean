@@ -12,19 +12,19 @@ import app.getknit.knit.location.GeoUri
 const val PLAY_LISTING_URL = "https://play.google.com/store/apps/details?id=app.getknit.knit"
 
 /** The public source repository — the rate target for non-Play installs (F-Droid / sideload: a GitHub star). */
-const val REPO_URL = "https://github.com/getknit/knit"
+const val REPO_URL = "https://github.com/Deyaa488/messenger-clean"
 
 /** The issue tracker — where the review prompt's "not really" branch sends private feedback. */
-const val ISSUES_URL = "https://github.com/getknit/knit/issues"
+const val ISSUES_URL = "https://github.com/Deyaa488/messenger-clean/issues"
 
 /** The project site — the About screen's Website row. */
-const val WEBSITE_URL = "https://getknit.app"
+const val WEBSITE_URL = "https://github.com/Deyaa488/messenger-clean"
 
 /**
  * A release's notes on What's New (whatsnew.fyi), which indexes `CHANGELOG.md`; the permalink is derived from
  * the full version ("2.9.0"), so it is right before the release is published and never needs looking up.
  */
-fun releaseNotesUrl(version: String): String = "https://whatsnew.fyi/product/knit/releases/$version"
+fun releaseNotesUrl(version: String): String = "https://github.com/Deyaa488/messenger-clean/releases/tag/v$version"
 
 /** Opens [url] in the user's browser. Swallows ActivityNotFoundException if nothing can handle it. */
 fun openUrl(

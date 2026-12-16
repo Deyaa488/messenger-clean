@@ -39,6 +39,9 @@ object RestoreApplier {
     /** The schema version of the staged database, as decimal text. */
     const val MANIFEST = "MANIFEST"
 
+    /** Staged JSON snapshot of custom SharedPreferences stores restored alongside DataStore. */
+    const val CUSTOM_PREFS_FILE = "custom_prefs.json"
+
     /** Where a restore is staged on this phone. */
     fun stagingDir(context: Context): File = File(context.noBackupFilesDir, STAGING_DIR)
 
@@ -59,12 +62,17 @@ object RestoreApplier {
         )
 
     /** Applies a staged restore if there is one; true when the app's files were replaced. */
-    fun applyPending(context: Context): Boolean = apply(stagingDir(context), targets(context), KnitDatabase.SCHEMA_VERSION)
+    fun applyPending(context: Context): Boolean =
+        apply(stagingDir(context), targets(context), KnitDatabase.SCHEMA_VERSION) { json ->
+            runCatching { SettingsSnapshot.restoreCustomPrefs(context, json) }
+                .onFailure { Log.w(TAG, "failed to restore custom SharedPreferences snapshot", it) }
+        }
 
     internal fun apply(
         staging: File,
         targets: Targets,
         schemaVersion: Int,
+        onCustomPrefs: ((String) -> Unit)? = null,
     ): Boolean {
         if (!File(staging, READY).exists()) return false
         val staged =
@@ -86,6 +94,11 @@ object RestoreApplier {
         move(File(staging, DatabaseKey.KEY_FILE), targets.databaseKey)
         File(targets.settings.path + ".tmp").delete()
         move(File(staging, targets.settings.name), targets.settings)
+        val customPrefsFile = File(staging, CUSTOM_PREFS_FILE)
+        if (customPrefsFile.exists()) {
+            onCustomPrefs?.invoke(customPrefsFile.readText())
+            customPrefsFile.delete()
+        }
         File(staging, READY).delete()
         staging.deleteRecursively()
         return true

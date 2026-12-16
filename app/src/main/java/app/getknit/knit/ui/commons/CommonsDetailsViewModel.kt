@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.getknit.knit.R
+import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.data.PeerRepository
 import app.getknit.knit.data.commons.CommonsRepository
 import app.getknit.knit.data.relay.RelayFacts
@@ -78,7 +79,7 @@ class CommonsDetailsViewModel(
                     val label = directory.label(id)
                     GroupMemberRow(
                         nodeId = id,
-                        displayName = label.text,
+                        displayName = DevCosmeticsCodec.strip(label.text).replace("\u2063", "").trim().ifBlank { label.text },
                         avatarHash = directory.byNode[id]?.avatarHash,
                         online = id in onlineIds,
                         isSelf = id == myId,

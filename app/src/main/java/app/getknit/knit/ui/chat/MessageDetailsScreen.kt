@@ -48,7 +48,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.remember
 import app.getknit.knit.R
+import app.getknit.knit.data.CommunityModerationEngine
+import app.getknit.knit.data.DeletedMessagesStore
+import app.getknit.knit.notifications.NotificationTextFormatter
+import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.data.message.DeliveryPlane
 import app.getknit.knit.location.GeoUri
 import app.getknit.knit.ui.components.AdaptiveRow
@@ -186,18 +191,29 @@ internal fun MessageDetailsScreenContent(
 private fun MessageSummary(state: MessageDetailsUiState) {
     val context = LocalContext.current
     val sender = if (state.mine) stringResource(R.string.chat_self_name) else state.senderName
+    val isEn = remember(context) { runCatching { AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN }.getOrDefault(false) }
+    val isControlOrHidden =
+        remember(state.messageId, state.body, state.senderNodeId, state.sentAt) {
+            NotificationTextFormatter.isControlMessage(state.body) ||
+                runCatching { DeletedMessagesStore(context).isDeleted(state.messageId) }.getOrDefault(false) ||
+                runCatching { CommunityModerationEngine.shared(context).shouldHideCommunityMessage(state.senderNodeId, state.sentAt) }.getOrDefault(false)
+        }
+    val sanitizedBody =
+        remember(state.body, isEn) {
+            if (state.body.isBlank()) "" else NotificationTextFormatter.formatForNotification(state.body, isEnglish = isEn)
+        }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text =
                 when {
-                    // Match the bubble: a message the content filter collapsed there isn't re-revealed here.
-                    state.moderationFlagged -> {
+                    // Match the bubble: moderated, deleted-for-everyone, control-frame, or muted messages stay hidden.
+                    state.moderationFlagged || isControlOrHidden -> {
                         stringResource(R.string.message_details_hidden_body)
                     }
 
-                    state.body.isNotBlank() -> {
+                    sanitizedBody.isNotBlank() -> {
                         // A shared position is named, as the chat list names it, rather than printed as a `geo:` line.
-                        GeoUri.describe(state.body, stringResource(R.string.chat_list_preview_location))
+                        GeoUri.describe(sanitizedBody, stringResource(R.string.chat_list_preview_location))
                     }
 
                     state.hasAttachment -> {

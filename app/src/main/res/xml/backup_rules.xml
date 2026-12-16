@@ -15,4 +15,6 @@
     <exclude domain="database" path="knit.db" />
     <exclude domain="database" path="knit.db-wal" />
     <exclude domain="database" path="knit.db-shm" />
+    <!-- Exclude all custom SharedPreferences (dev flags, moderation/verified badges, pins, deleted tombstones, view-once, locale). -->
+    <exclude domain="sharedpref" path="." />
 </full-backup-content>

@@ -76,7 +76,7 @@ class BackupWriter(
                     buildSchema = { DatabaseExport.createSchema(KnitDatabase.build(context, passphrase, it.absolutePath)) },
                     openRaw = { SqlCipherKey.open(it, passphrase) },
                 ).export(live, passphrase, dbCopy)
-                val settingsBytes = ByteArrayOutputStream().also { SettingsSnapshot.export(dataStore.data.first(), it) }.toByteArray()
+                val settingsBytes = ByteArrayOutputStream().also { SettingsSnapshot.exportWithCustomPrefs(context, dataStore.data.first(), it) }.toByteArray()
                 val createdAt = now()
                 val manifest =
                     BackupManifest(

@@ -4,7 +4,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.getknit.knit.data.CommunityModerationEngine
+import app.getknit.knit.data.DeletedMessagesStore
 import app.getknit.knit.data.GroupRepository
+import app.getknit.knit.notifications.NotificationTextFormatter
+import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.data.MessageRepository
 import app.getknit.knit.data.PeerDirectory
 import app.getknit.knit.data.PeerRepository
@@ -265,9 +269,17 @@ class SearchViewModel(
     ): List<MessageHit> {
         if (!SearchQuery.isSearchable(s.query)) return emptyList()
         val byId = visible.associateBy { it.id }
+        val deletedStore = runCatching { DeletedMessagesStore(context) }.getOrNull()
+        val moderationEngine = runCatching { CommunityModerationEngine.shared(context) }.getOrNull()
+        val isEn = runCatching { AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN }.getOrDefault(false)
         return messages
             .search(s.query, byId.keys, s.table.blocked, s.inputs.hideFlagged, MESSAGE_LIMIT)
-            .mapNotNull { row -> byId[row.conversationId]?.let { thread -> messageHit(row, thread, tokens, s) } }
+            .filterNot { row ->
+                NotificationTextFormatter.isControlMessage(row.body) ||
+                    (deletedStore?.isDeleted(row.id) == true) ||
+                    (row.conversationId == Conversations.NEARBY && moderationEngine?.shouldHideCommunityMessage(row.senderId, row.sentAt) == true)
+            }
+            .mapNotNull { row -> byId[row.conversationId]?.let { thread -> messageHit(row, thread, tokens, s, isEn) } }
     }
 
     private fun messageHit(
@@ -275,8 +287,11 @@ class SearchViewModel(
         thread: ConversationTitle,
         tokens: List<String>,
         s: Snapshot,
-    ): MessageHit {
-        val snippet = Snippets.around(row.body, tokens)
+        isEn: Boolean,
+    ): MessageHit? {
+        val cleanBody = NotificationTextFormatter.formatForNotification(row.body, isEnglish = isEn)
+        if (cleanBody.isBlank()) return null
+        val snippet = Snippets.around(cleanBody, tokens)
         return MessageHit(
             id = row.id,
             conversationId = row.conversationId,

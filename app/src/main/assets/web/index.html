@@ -4290,6 +4290,9 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         state.conversations = incomingConvs; window._suppressToastUntil = Date.now() + 2500; markAllLoadedMsgsNotified();
       }
       if (typeof data.requestCount === 'number') state.requestCount = data.requestCount;
+      if (data.settings && typeof data.settings.devUnlocked === 'string') {
+        try { localStorage.setItem('knit_dev_unlocked', data.settings.devUnlocked === 'true' ? '1' : '0'); } catch (_) {}
+      }
       if (typeof data.meshEnabled === 'boolean') state.meshEnabled = data.meshEnabled;
       if (data.settings) state.settings = { ...state.settings, ...data.settings };
       if (data.moderation) { state.moderation = data.moderation; }
@@ -4890,13 +4893,8 @@ function compressImage(dataUrl, maxSize = 800, quality = 0.75) {
 /* ============================================================
    TWEMOJI
    ============================================================ */
-const TWEMOJI_BASE = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/';
-function renderTwemoji(root) {
-  if (!root || !window.twemoji) return;
-  try {
-    window.twemoji.parse(root, { folder: 'svg', ext: '.svg', base: TWEMOJI_BASE, className: 'emoji' });
-  } catch (e) {}
-}
+// Offline-first: local AppleColorEmoji.ttf / native OS emoji rendering only (external Twemoji CDN removed).
+function renderTwemoji() {}
 document.addEventListener('error', (e) => {
   const t = e.target;
   if (!t || t.tagName !== 'IMG' || !t.classList || !t.classList.contains('emoji')) return;

@@ -129,9 +129,13 @@ class RestoreStager(
         wrap(staging, IdentityKeyStore.KEYSTORE_ALIAS, IdentityKeyStore.FILE_NAME, identityBytes)
         wrap(staging, DatabaseKey.KEY_ALIAS, DatabaseKey.KEY_FILE, passphraseBytes)
         checkDatabase(File(staging, BackupFormat.ENTRY_DATABASE), passphraseBytes, manifest.schemaVersion)
-        val prefs =
+        val rawPrefs =
             runCatching { SettingsSnapshot.forRestore(ByteArrayInputStream(settingsBytes)) }
                 .getOrElse { BackupArchive.fail(BackupProblem.MISMATCH, "settings do not parse", it) }
+        val (prefs, customPrefsJson) = SettingsSnapshot.extractCustomPrefs(rawPrefs)
+        if (!customPrefsJson.isNullOrBlank()) {
+            File(staging, RestoreApplier.CUSTOM_PREFS_FILE).writeText(customPrefsJson)
+        }
         val prefsBytes = ByteArrayOutputStream().also { SettingsSnapshot.write(prefs, it) }.toByteArray()
         File(staging, "${SettingsKeys.DATASTORE_NAME}.preferences_pb").writeBytes(prefsBytes)
     }

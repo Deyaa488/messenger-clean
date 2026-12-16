@@ -838,6 +838,7 @@ class KnitBridge(
                         "typingIndicators" to typingEnabled.toString(),
                         "contentFiltering" to contentFiltering.toString(),
                         "openToChat" to openToChat.toString(),
+                        "devUnlocked" to devLocalPrefs.getBoolean("unlocked", false).toString(),
                     )
 
                 val targetActiveId = explicitOpenId ?: activeConversationIdState.ifBlank { Conversations.NEARBY }
@@ -1044,21 +1045,6 @@ class KnitBridge(
         if (conversationId.isBlank()) return
         scope.launch(Dispatchers.IO) {
             runCatching { meshController.sendTyping(conversationId) }
-        }
-    }
-
-    @JavascriptInterface
-    fun acceptMessageRequest(conversationId: String) {
-        if (conversationId.isBlank()) return
-        debugLog("[JS->KT] acceptMessageRequest($conversationId)")
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                settingsStore.accept(conversationId)
-                if (Conversations.kindFor(conversationId) == ConversationKind.DM) {
-                    meshController.importContact(conversationId)
-                }
-                getInitialDataInternal(forceOpenId = conversationId)
-            }
         }
     }
 
@@ -1812,9 +1798,6 @@ class KnitBridge(
             voicePlayer.play(hash, msg.attachmentKey)
         }
     }
-
-    @JavascriptInterface
-    fun playVoice(msgId: String) = playVoiceMessage(msgId)
 
     @JavascriptInterface
     fun pauseVoice() {
@@ -2779,8 +2762,18 @@ class KnitBridge(
                 )
             }
             runCatching { voicePlayer.stop() }
-            val refusal = calls.start(peerId, CallKind.AUTO)
-            debugLog("[KT->CALL] calls.start($peerId, CallKind.AUTO) -> refusal=$refusal")
+            val preferMesh =
+                runCatching {
+                    org.koin.core.context.GlobalContext
+                        .getOrNull()
+                        ?.getOrNull<app.getknit.knit.data.settings.CallPreferenceStore>()
+                        ?.preferMesh
+                        ?.first()
+                        ?: false
+                }.getOrDefault(false)
+            val kind = if (preferMesh && calls.walkieEnabled) CallKind.WALKIE else CallKind.AUTO
+            val refusal = calls.start(peerId, kind)
+            debugLog("[KT->CALL] calls.start($peerId, $kind) -> refusal=$refusal")
             if (refusal != null) {
                 val msg =
                     when (refusal) {
@@ -2801,28 +2794,6 @@ class KnitBridge(
         val calls = callManager ?: return
         scope.launch {
             runCatching { calls.hangUp() }
-        }
-    }
-
-    @JavascriptInterface
-    fun setCallMuted(muted: Boolean) {
-        callManager?.let { calls ->
-            scope.launch {
-                runCatching { calls.setMuted(muted) }
-            }
-        }
-        runCatching {
-            (context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager)?.isMicrophoneMute = muted
-        }
-    }
-
-    @JavascriptInterface
-    fun setCallSpeaker(speakerOn: Boolean) {
-        runCatching {
-            val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
-            am.mode = android.media.AudioManager.MODE_IN_COMMUNICATION
-            @Suppress("DEPRECATION")
-            am.isSpeakerphoneOn = speakerOn
         }
     }
 

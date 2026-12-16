@@ -22,7 +22,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import app.getknit.knit.R
+import app.getknit.knit.data.CommunityModerationEngine
+import app.getknit.knit.data.message.Conversations
+import app.getknit.knit.identity.Identity
+import app.getknit.knit.notifications.NotificationTextFormatter
+import app.getknit.knit.ui.theme.AppLocaleManager
+import org.koin.compose.koinInject
 import app.getknit.knit.ui.chatlist.ChatListViewModel
 import app.getknit.knit.ui.chatlist.ConversationListItem
 import app.getknit.knit.ui.chatlist.ConversationRow
@@ -50,12 +61,35 @@ fun ShareTargetScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A ticking clock so each row's relative timestamp recomposes as time passes (see ChatListScreen).
     val now by rememberCurrentTimeMillis()
+    val context = LocalContext.current
+    val identity = koinInject<Identity>()
+    var communityMuted by remember { mutableStateOf(false) }
+    LaunchedEffect(identity) {
+        val myId = runCatching { identity.nodeId() }.getOrNull()
+        communityMuted = !myId.isNullOrBlank() && runCatching { CommunityModerationEngine.shared(context).isMuted(myId) }.getOrDefault(false)
+    }
+    val isEn = remember(context) { runCatching { AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN }.getOrDefault(false) }
+    val sanitizedRows =
+        remember(state.conversations, communityMuted, isEn) {
+            state.conversations
+                .filterNot { communityMuted && it.id == Conversations.NEARBY }
+                .map { row ->
+                    val raw = row.lastPreview
+                    if (raw.isNullOrBlank()) {
+                        row
+                    } else if (NotificationTextFormatter.isControlMessage(raw)) {
+                        row.copy(lastPreview = null)
+                    } else {
+                        row.copy(lastPreview = NotificationTextFormatter.formatForNotification(raw, isEnglish = isEn).ifBlank { null })
+                    }
+                }
+        }
 
     // Hardware Back must also clear the inbox, else a lingering payload would prefill the next chat.
     BackHandler(onBack = onBack)
 
     ShareTargetScreenContent(
-        conversations = state.conversations,
+        conversations = sanitizedRows,
         fileOnly = fileOnly,
         now = now,
         onBack = onBack,

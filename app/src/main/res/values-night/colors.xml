@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark-mode launch-window background = KnitTheme's BackgroundDark (ui/theme/Color.kt). -->
-    <color name="splash_background">#FF1A110E</color>
+    <!-- Dark-mode launch-window background = Knit dark/Liquid Glass surface (#FF0B0F19). -->
+    <color name="splash_background">#FF0B0F19</color>
 </resources>
