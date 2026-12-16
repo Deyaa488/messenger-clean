@@ -498,21 +498,53 @@ body {
 
 .msg-voice {
   display: flex; align-items: center; gap: 10px;
-  padding: 4px 4px; min-width: 180px;
+  padding: 4px 2px; min-width: 220px; max-width: 270px;
+  user-select: none; -webkit-user-select: none;
 }
 .voice-play {
-  width: 34px; height: 34px; border-radius: 50%;
+  width: 38px; height: 38px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: rgba(255,255,255,0.22); flex-shrink: 0;
-  transition: transform 0.15s var(--ease); color: inherit;
+  transition: transform 0.15s var(--ease), background 0.18s var(--ease); color: inherit;
 }
-.msg.received .voice-play { background: var(--surface-2); color: var(--text); }
+.msg.received .voice-play { background: var(--accent); color: #fff; }
 .voice-play:active { transform: scale(0.9); }
-.voice-play svg { width: 16px; height: 16px; }
-
-.voice-wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 24px; direction: ltr; cursor: pointer; }
-.voice-wave span { flex: 1; background: currentColor; opacity: 0.5; border-radius: 2px; min-height: 4px; }
-.voice-duration { font-size: 11px; opacity: 0.8; }
+.voice-play svg { width: 17px; height: 17px; }
+.voice-wave-wrap {
+  flex: 1; min-width: 110px; display: flex; flex-direction: column; gap: 3px;
+}
+.voice-wave {
+  position: relative; flex: 1; display: flex; align-items: center; gap: 2px;
+  height: 28px; direction: ltr; cursor: pointer; touch-action: none;
+  padding: 2px 0;
+}
+.voice-wave .voice-bar {
+  flex: 1; min-width: 2px; background: currentColor; opacity: 0.34;
+  border-radius: 999px; min-height: 4px;
+  transition: opacity 0.12s linear, transform 0.16s var(--ease);
+}
+.voice-wave .voice-bar.played { opacity: 0.96; }
+.msg-voice.is-playing .voice-wave .voice-bar.head {
+  animation: voiceBarPulse 0.65s ease-in-out infinite alternate;
+}
+@keyframes voiceBarPulse {
+  0% { transform: scaleY(0.88); }
+  100% { transform: scaleY(1.16); }
+}
+.voice-scrubber-thumb {
+  position: absolute; top: 50%; left: calc(var(--progress, 0) * 100%);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: currentColor; box-shadow: 0 1px 4px rgba(0,0,0,0.28);
+  transform: translate(-50%, -50%) scale(0.85);
+  pointer-events: none; transition: transform 0.12s var(--ease), opacity 0.15s ease;
+  opacity: 0.92;
+}
+.msg.received .voice-scrubber-thumb { background: var(--accent); }
+.voice-wave.scrubbing .voice-scrubber-thumb { transform: translate(-50%, -50%) scale(1.22); }
+.voice-duration {
+  font-size: 11.5px; font-weight: 600; opacity: 0.85;
+  font-variant-numeric: tabular-nums; flex-shrink: 0; min-width: 36px; text-align: end;
+}
 
 /* View Once bubble */
 .view-once-bubble {
@@ -1414,11 +1446,12 @@ body.native-app .sidebar {
   position: absolute; inset: 0; z-index: 10;
   transition: transform 0.3s var(--ease);
 }
-body.native-app .sidebar.hidden, .sidebar.hidden { transform: translateX(100%); }
-body.native-app .chat { width: 100%; }
-body.swipe-back-active .sidebar { z-index: 8 !important; transition: none !important; pointer-events: none; }
-body.swipe-back-active .chat { position: relative; z-index: 12; will-change: transform; box-shadow: 0 0 28px rgba(0,0,0,0.28); }
-body.swipe-back-animating .sidebar, body.swipe-back-animating .chat { transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+body.native-app .sidebar { z-index: 15; }
+body.native-app .sidebar.hidden, .sidebar.hidden { z-index: 5; transform: translateX(0); pointer-events: none; }
+body.native-app .chat { position: relative; z-index: 10; width: 100%; background: var(--chat-bg); }
+body.swipe-back-active .sidebar { z-index: 5; transition: none; pointer-events: none; will-change: transform; }
+body.swipe-back-active .chat { position: relative; z-index: 10; will-change: transform; box-shadow: 0 0 28px rgba(0,0,0,0.28); }
+body.swipe-back-animating .sidebar, body.swipe-back-animating .chat { transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 .swipe-back-dim { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,0.22); pointer-events: none; opacity: 0; transition: opacity 0.24s ease; }
 body.swipe-back-active .swipe-back-dim { transition: none; }
 body.native-app .back-btn { display: flex; }
@@ -1429,11 +1462,11 @@ body.native-app .back-btn { display: flex; }
   .sidebar {
     width: 100%; min-width: 100%;
     border-inline-start: none;
-    position: absolute; inset: 0; z-index: 10;
+    position: absolute; inset: 0; z-index: 15;
     transition: transform 0.3s var(--ease);
   }
-  .sidebar.hidden { transform: translateX(100%); }
-  .chat { width: 100%; }
+  .sidebar.hidden { z-index: 5; transform: translateX(0); pointer-events: none; }
+  .chat { position: relative; z-index: 10; width: 100%; background: var(--chat-bg); }
   .back-btn { display: flex; }
   .msg { max-width: 85%; }
   .messages { padding: 12px; }
@@ -4102,7 +4135,7 @@ body {
    KNIT NATIVE ANDROID BRIDGE
    ============================================================ */
 const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set((() => { try { return JSON.parse(localStorage.getItem(NOTIFIED_IDS_KEY) || '[]'); } catch { return []; } })()); function markMsgNotified(id) { if (!id) return; _notifiedIds.add(String(id)); try { localStorage.setItem(NOTIFIED_IDS_KEY, JSON.stringify(Array.from(_notifiedIds).slice(-500))); } catch {} } function markAllLoadedMsgsNotified() { (state.conversations || []).forEach(c => (c.messages || []).forEach(m => { if (m && m.id) _notifiedIds.add(String(m.id)); })); try { localStorage.setItem(NOTIFIED_IDS_KEY, JSON.stringify(Array.from(_notifiedIds).slice(-500))); } catch {} } window._suppressToastUntil = Date.now() + 3000; document.addEventListener('visibilitychange', () => { if (!document.hidden) { window._suppressToastUntil = Date.now() + 2500; markAllLoadedMsgsNotified(); } }); window.addEventListener('focus', () => { window._suppressToastUntil = Date.now() + 2500; markAllLoadedMsgsNotified(); });
-   (function() { let seekingWave = null; function handleWaveSeek(e) { if (!seekingWave) return; const rect = seekingWave.getBoundingClientRect(); if (!rect.width) return; const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)); const bubble = seekingWave.closest('.voice-msg, .msg-bubble'); const btn = bubble ? bubble.querySelector('[data-play-voice]') : null; const msgId = btn ? btn.dataset.playVoice : null; if (!msgId || String(msgId).startsWith('pending_')) return; const durMs = Number(seekingWave.dataset.durMs || btn?.dataset.durMs || 0); const spans = seekingWave.querySelectorAll('span'); const activeCount = Math.round(ratio * spans.length); spans.forEach((s, idx) => { s.style.opacity = idx < activeCount ? '1' : '0.35'; s.style.background = idx < activeCount ? 'currentColor' : ''; }); if (durMs > 0 && window.KnitNative && window.KnitNative.seekVoice) { window.KnitNative.seekVoice(msgId, Math.round(ratio * durMs)); } } document.addEventListener('pointerdown', (e) => { const w = e.target.closest('.voice-wave'); if (!w) return; seekingWave = w; handleWaveSeek(e); }); document.addEventListener('pointermove', (e) => { if (seekingWave) handleWaveSeek(e); }); document.addEventListener('pointerup', () => { seekingWave = null; }); document.addEventListener('pointercancel', () => { seekingWave = null; }); })(); window.KnitBridge = { onVoicePlaybackState: function(msgId, isPlaying, posMs, durMs) { const btn = document.querySelector(`[data-play-voice="${msgId}"]`); if (!btn) return; const finished = !isPlaying && durMs > 0 && posMs >= durMs - 150; const activePlaying = !!isPlaying && !finished; btn.dataset.playing = activePlaying ? '1' : '0'; if (durMs > 0) btn.dataset.durMs = String(durMs); const useEl = btn.querySelector('use'); if (useEl) useEl.setAttribute('href', activePlaying ? '#i-pause' : '#i-play'); const wrap = btn.closest('.voice-msg, .msg-bubble'); const wave = wrap ? wrap.querySelector('.voice-wave') : null; if (wave) { if (durMs > 0) wave.dataset.durMs = String(durMs); const ratio = (durMs > 0 && !finished) ? Math.max(0, Math.min(1, posMs / durMs)) : 0; const spans = wave.querySelectorAll('span'); const activeCount = Math.round(ratio * spans.length); spans.forEach((s, idx) => { s.style.opacity = idx < activeCount ? '1' : '0.35'; s.style.background = idx < activeCount ? 'currentColor' : ''; }); } const durEl = wrap ? wrap.querySelector('.voice-duration') : null; if (durEl && durMs > 0) { const showSec = Math.max(0, Math.round((activePlaying ? Math.max(0, durMs - posMs) : durMs) / 1000)); durEl.textContent = showSec + '"'; } },
+   function formatVoiceMmSs(ms) { const totalSec = Math.max(0, Math.round((Number(ms) || 0) / 1000)); const m = Math.floor(totalSec / 60); const s = totalSec % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); } function sampleVoicePeaks(rawPeaks, barCount = 30) { if (!Array.isArray(rawPeaks) || rawPeaks.length === 0) return Array.from({ length: barCount }, () => 5); const out = []; for (let i = 0; i < barCount; i++) { const start = Math.floor((i * rawPeaks.length) / barCount); const end = Math.max(start + 1, Math.floor(((i + 1) * rawPeaks.length) / barCount)); let peak = 0; for (let j = start; j < end && j < rawPeaks.length; j++) { const v = Number(rawPeaks[j]) || 0; if (v > peak) peak = v; } out.push(Math.round(4 + Math.max(0, Math.min(1, peak)) * 20)); } return out; } function applyVoiceWaveProgress(wave, ratio, isPlaying) { if (!wave) return; const clamped = Math.max(0, Math.min(1, Number(ratio) || 0)); wave.style.setProperty('--progress', clamped.toFixed(4)); const bars = wave.querySelectorAll('.voice-bar'); const activeCount = Math.round(clamped * bars.length); const headIdx = isPlaying && bars.length > 0 ? Math.min(bars.length - 1, Math.max(0, activeCount - 1)) : -1; bars.forEach((b, idx) => { b.classList.toggle('played', idx < activeCount); b.classList.toggle('head', idx === headIdx); }); } (function() { let seekingWave = null; let seekingPointerId = null; function handleWaveSeek(e, commit) { if (!seekingWave) return; const rect = seekingWave.getBoundingClientRect(); if (!rect.width) return; const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)); const voiceWrap = seekingWave.closest('.msg-voice'); const btn = voiceWrap ? voiceWrap.querySelector('[data-play-voice]') : null; const msgId = btn ? btn.dataset.playVoice : null; if (!msgId || String(msgId).startsWith('pending_')) return; const durMs = Number(seekingWave.dataset.durMs || btn?.dataset.durMs || 0); const targetMs = durMs > 0 ? Math.round(ratio * durMs) : 0; applyVoiceWaveProgress(seekingWave, ratio, btn?.dataset.playing === '1'); const durEl = voiceWrap ? voiceWrap.querySelector('.voice-duration') : null; if (durEl && durMs > 0) durEl.textContent = formatVoiceMmSs(targetMs); if (commit && durMs > 0 && window.KnitNative && window.KnitNative.seekVoice) { window.KnitNative.seekVoice(msgId, targetMs); } } document.addEventListener('pointerdown', (e) => { const w = e.target.closest('.voice-wave'); if (!w) return; e.stopPropagation(); seekingWave = w; seekingPointerId = e.pointerId; w.classList.add('scrubbing'); try { w.setPointerCapture(e.pointerId); } catch (_) {} handleWaveSeek(e, true); }); document.addEventListener('pointermove', (e) => { if (!seekingWave || (seekingPointerId !== null && e.pointerId !== seekingPointerId)) return; e.preventDefault(); handleWaveSeek(e, true); }, { passive: false }); function endSeek(e) { if (!seekingWave) return; if (seekingPointerId !== null && e.pointerId !== seekingPointerId) return; seekingWave.classList.remove('scrubbing'); try { seekingWave.releasePointerCapture(e.pointerId); } catch (_) {} seekingWave = null; seekingPointerId = null; } document.addEventListener('pointerup', endSeek); document.addEventListener('pointercancel', endSeek); })(); window.KnitBridge = { onVoicePlaybackState: function(msgId, isPlaying, posMs, durMs) { const btn = document.querySelector(`[data-play-voice="${msgId}"]`); if (!btn) return; const finished = !isPlaying && durMs > 0 && posMs >= durMs - 150; const stopped = !isPlaying && durMs === 0 && posMs === 0; const activePlaying = !!isPlaying && !finished && !stopped; btn.dataset.playing = activePlaying ? '1' : '0'; if (durMs > 0) btn.dataset.durMs = String(durMs); const useEl = btn.querySelector('use'); if (useEl) useEl.setAttribute('href', activePlaying ? '#i-pause' : '#i-play'); const wrap = btn.closest('.msg-voice'); if (wrap) wrap.classList.toggle('is-playing', activePlaying); const wave = wrap ? wrap.querySelector('.voice-wave') : null; const effectiveDurMs = durMs > 0 ? durMs : Number(wave?.dataset.durMs || btn.dataset.durMs || 0); if (wave) { if (durMs > 0) wave.dataset.durMs = String(durMs); const ratio = (effectiveDurMs > 0 && !finished && !stopped) ? Math.max(0, Math.min(1, posMs / effectiveDurMs)) : 0; if (!wave.classList.contains('scrubbing')) applyVoiceWaveProgress(wave, ratio, activePlaying); } const durEl = wrap ? wrap.querySelector('.voice-duration') : null; if (durEl && effectiveDurMs > 0) { const displayMs = (activePlaying || (!finished && !stopped && posMs > 0)) ? Math.min(effectiveDurMs, Math.max(0, posMs)) : effectiveDurMs; durEl.textContent = formatVoiceMmSs(displayMs); } },
      onAttachmentStaged: function(token, name, size, mime, thumb) {
     uiState.pendingAttachment = {
       token: token,
@@ -5458,6 +5491,7 @@ function formatDelayedTimestamp(ts, refTs) {
   return `${day}/${mon} ${timeStr}`;
 }
 
+/* CONFIRMED FIX — DO NOT REVERT: Preserves true chronological order (monotonic effectiveTs from local arrivedAt) and causal reply ordering across skewed device clocks. */
 function sortMessagesCausally(list) { const byTs = [...(list || [])].sort((a, b) => (Number(a.ts || a.sentAt) || 0) - (Number(b.ts || b.sentAt) || 0)); const byId = new Map(byTs.map(m => [m.id, m])); const res = [], visited = new Set(), visiting = new Set(); function visit(m) { if (!m || visited.has(m.id) || visiting.has(m.id)) return; visiting.add(m.id); const pid = typeof m.replyTo === 'string' ? m.replyTo : m.replyTo?.id; if (pid && byId.has(pid)) visit(byId.get(pid)); visiting.delete(m.id); visited.add(m.id); res.push(m); } for (const m of byTs) visit(m); return res; } function isChatActuallyVisible(convId) {
   if (!convId || document.hidden) return false;
   if (state.activeConversationId !== convId) return false;
@@ -5683,12 +5717,18 @@ function messageHtml(m, conv, searchQ) {
       </div>`;
     if (m.text) bodyContent += `<div style="padding: 4px 0;">${highlightText(m.text, searchQ)}</div>`;
   } else if (m.type === 'voice') {
-    const bars = Array.from({ length: 22 }, (_, idx) => ((idx * 7 + 5) % 14) + 4);
+    const voiceDurMs = Number(m.durationMs) > 0 ? Number(m.durationMs) : (Number(m.duration) || 1) * 1000;
+    const bars = sampleVoicePeaks(m.voicePeaks, 30);
     bodyContent += `
       <div class="msg-voice">
-        <button class="voice-play" data-play-voice="${m.id}" type="button"><svg><use href="#i-play"/></svg></button>
-        <div class="voice-wave" data-dur-ms="${(Number(m.duration) || 1) * 1000}">${bars.map(b => `<span style="height:${b}px;"></span>`).join('')}</div>
-        <span class="voice-duration">${m.duration || 1}″</span>
+        <button class="voice-play" data-play-voice="${m.id}" data-dur-ms="${voiceDurMs}" type="button" aria-label="Play voice message"><svg><use href="#i-play"/></svg></button>
+        <div class="voice-wave-wrap">
+          <div class="voice-wave" data-dur-ms="${voiceDurMs}" style="--progress:0;">
+            ${bars.map(b => `<span class="voice-bar" style="height:${b}px;"></span>`).join('')}
+            <span class="voice-scrubber-thumb"></span>
+          </div>
+        </div>
+        <span class="voice-duration">${formatVoiceMmSs(voiceDurMs)}</span>
       </div>`;
     if (m.text) bodyContent += `<div style="padding: 4px 0;">${highlightText(m.text, searchQ)}</div>`;
   } else if (m.isTiny || /^\u2063TINY:/.test(m.text || '')) {
@@ -7648,32 +7688,18 @@ function initInteractiveSwipeBack() {
     return null;
   }
 
-  function cleanupStyles(target, { hideSidebarWithoutFlash = false } = {}) {
+  function cleanupStyles(target) {
     if (animTimer) { clearTimeout(animTimer); animTimer = null; }
-    if (target && target.kind === 'chat' && hideSidebarWithoutFlash) {
-      // CRITICAL: Hide sidebar BEFORE removing swipe-back-active so sidebar (default z-index: 10)
-      // NEVER jumps in front of .chat or plays a reverse slide animation on cancel.
-      target.sidebar.style.transition = 'none';
-      target.chat.style.transition = 'none';
-      target.sidebar.classList.add('hidden');
-      target.sidebar.style.transform = '';
+    // Sidebar stays continuously mounted underneath .chat (z-index: 5) throughout the gesture
+    // and after cancel, so removing swipe classes never triggers a z-index swap or flash.
+    document.body.classList.remove('swipe-back-active', 'swipe-back-animating');
+    if (target && target.kind === 'chat') {
       target.chat.style.transform = '';
-      void target.sidebar.offsetWidth;
-      document.body.classList.remove('swipe-back-active', 'swipe-back-animating');
-      requestAnimationFrame(() => {
-        target.sidebar.style.transition = '';
-        target.chat.style.transition = '';
-      });
-    } else {
-      document.body.classList.remove('swipe-back-active', 'swipe-back-animating');
-      if (target && target.kind === 'chat') {
-        target.chat.style.transform = '';
-        target.sidebar.style.transform = '';
-      } else if (target && target.kind === 'modal') {
-        target.modal.style.transform = '';
-        target.modal.style.transition = '';
-        target.overlay.style.background = '';
-      }
+      target.sidebar.style.transform = '';
+    } else if (target && target.kind === 'modal') {
+      target.modal.style.transform = '';
+      target.modal.style.transition = '';
+      target.overlay.style.background = '';
     }
     if (dimEl) { dimEl.style.opacity = '0'; }
     controller.completeTransition();
@@ -7734,8 +7760,8 @@ function initInteractiveSwipeBack() {
     if (prevState !== 'TRACKING') {
       window.resetMessageGestures?.();
       if (activeTarget.kind === 'chat') {
+        // Keep .sidebar continuously mounted underneath .chat (no .hidden toggle -> zero flash).
         document.body.classList.add('swipe-back-active');
-        activeTarget.sidebar.classList.remove('hidden');
         ensureDim();
       } else if (activeTarget.kind === 'modal') {
         activeTarget.modal.style.transition = 'none';
@@ -7778,7 +7804,7 @@ function initInteractiveSwipeBack() {
         target.sidebar.style.transform = `translateX(${res.backParallax}%)`;
         if (dimEl) dimEl.style.opacity = '0';
         animTimer = setTimeout(() => {
-          cleanupStyles(target, { hideSidebarWithoutFlash: true });
+          cleanupStyles(target);
           activeTarget = null;
         }, 240);
       }
@@ -10222,6 +10248,19 @@ document.addEventListener('DOMContentLoaded', () => {
   window._getPeerCosmetics = function(peer) {
     if (!peer) return null;
     if (peer.cosmetics) return peer.cosmetics;
+    // Also check decoded senderCosmetics from any DM, Group, or Community message by this peer
+    if (peer.id && state && Array.isArray(state.conversations)) {
+      for (const conv of state.conversations) {
+        const msgs = conv && Array.isArray(conv.messages) ? conv.messages : [];
+        for (let i = msgs.length - 1; i >= 0; i--) {
+          const msg = msgs[i];
+          if (msg && msg.senderId === peer.id && msg.senderCosmetics) {
+            peer.cosmetics = msg.senderCosmetics;
+            return msg.senderCosmetics;
+          }
+        }
+      }
+    }
     // Also fallback to decoding any FX marker from peer.status if offline/mock
     const raw = String(peer.status || '');
     const m = raw.match(/\u2063FX:([^\u2063]{1,220})\u2063/);

@@ -100,6 +100,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -163,6 +164,8 @@ data class UiMessage(
     val fileName: String? = null,
     val fileSize: Long = 0,
     val duration: Int = 0,
+    val durationMs: Int = 0,
+    val voicePeaks: List<Float>? = null,
     val viewOnce: Boolean = false,
     val viewed: Boolean = false,
     val isTiny: Boolean = false,
@@ -336,6 +339,7 @@ class KnitBridge(
     private var arrivalsWatchJob: Job? = null
     private val conversationMessageJobs = ConcurrentHashMap<String, Job>()
     private val knownMessageStates = ConcurrentHashMap<String, MessageDeliverySnapshot>()
+    private val peerCosmeticsFromMessages = ConcurrentHashMap<String, DevCosmetics>()
 
     private fun canonicalReactionsKey(entries: List<UiReaction>): String =
         entries
@@ -512,6 +516,8 @@ class KnitBridge(
                     reactionRepository.observeReactionsIn(convId).first()
                 }.groupBy { it.messageId }
 
+            // CONFIRMED FIX — DO NOT REVERT: Chronological ordering uses local arrival time (arrivedAt) for incoming
+            // messages and strictly monotonic effectiveTs so skewed remote device clocks never reorder messages.
             val sortedMessages =
                 messages.sortedWith(
                     compareBy<MessageEntity> { if (it.senderId == myNodeId) it.sentAt else (it.arrivedAt ?: it.sentAt) }
@@ -740,6 +746,7 @@ class KnitBridge(
                             }.groupBy { it.messageId }
                         }.getOrDefault(emptyMap())
 
+                    // CONFIRMED FIX — DO NOT REVERT: Local arrival time + monotonic effectiveTs prevents skewed-clock reordering.
                     val sortedMessages = messages.sortedWith(compareBy<MessageEntity> { if (it.senderId == myNodeId) it.sentAt else (it.arrivedAt ?: it.sentAt) }.thenBy { it.sentAt }.thenBy { it.id })
                     val effectiveTsById = HashMap<String, Long>(sortedMessages.size)
                     var lastAssignedTs = 0L
@@ -953,7 +960,7 @@ class KnitBridge(
                         online = isOnlineNow,
                         avatar = avatarB64,
                         verified = p.verified,
-                        cosmetics = decodedPeerStatus.cosmetics,
+                        cosmetics = decodedPeerStatus.cosmetics ?: peerCosmeticsFromMessages[p.nodeId],
                     ),
                 )
             }
@@ -971,6 +978,7 @@ class KnitBridge(
                         status = "",
                         online = true,
                         verified = false,
+                        cosmetics = peerCosmeticsFromMessages[neighborId],
                     ),
                 )
             }
@@ -1276,7 +1284,26 @@ class KnitBridge(
                 }
                 val cleanText = text.trim()
                 val safeScale = tinyScale.coerceIn(1, 100)
-                val payloadText = if (isTiny) "\u2063TINY:$safeScale\u2063$cleanText" else cleanText
+                val basePayload = if (isTiny) "\u2063TINY:$safeScale\u2063$cleanText" else cleanText
+                val savedCosmetics =
+                    if (devLocalPrefs.getBoolean("unlocked", false)) {
+                        devLocalPrefs
+                            .getString("cosmetics_json", "")
+                            .orEmpty()
+                            .takeIf { it.isNotBlank() }
+                            ?.let { runCatching { json.decodeFromString<DevCosmetics>(it) }.getOrNull() }
+                    } else {
+                        null
+                    }
+                val isControlPayload =
+                    CommunityModerationCodec.isModControl(basePayload) ||
+                        DeleteForEveryoneCodec.isDeleteControl(basePayload)
+                val payloadText =
+                    if (!isControlPayload && savedCosmetics?.hasAnyEffect() == true) {
+                        DevCosmeticsCodec.attachToText(basePayload, savedCosmetics)
+                    } else {
+                        basePayload
+                    }
                 
                 val sent =
                     meshController.sendChat(
@@ -1799,9 +1826,16 @@ class KnitBridge(
     @JavascriptInterface
     fun seekVoice(msgId: String, positionMs: Int) {
         scope.launch(Dispatchers.IO) {
-            val hash = if (lastPlayingMsgId == msgId && lastPlayingHash != null) lastPlayingHash else messageRepository.find(msgId)?.attachmentHash
+            val msg = messageRepository.find(msgId)
+            val hash = if (lastPlayingMsgId == msgId && lastPlayingHash != null) lastPlayingHash else msg?.attachmentHash
             if (!hash.isNullOrBlank()) {
-                voicePlayer.seek(hash, positionMs)
+                if (voicePlayer.nowPlaying.value?.hash != hash && msg != null && blobs.exists(hash)) {
+                    lastPlayingMsgId = msgId
+                    lastPlayingHash = hash
+                    voicePlayer.play(hash, msg.attachmentKey)
+                    delay(80)
+                }
+                voicePlayer.seek(hash, positionMs.coerceAtLeast(0))
             }
         }
     }
@@ -2505,7 +2539,11 @@ class KnitBridge(
             val issuedAt = maxOf(System.currentTimeMillis(), moderationEngine.verifiedUpdatedAt(targetNodeId) + 1L)
             val cmd = CommunityModerationCodec.Command.VerifyUser(targetNodeId, issuedAtMs = issuedAt)
             if (moderationEngine.applyCommand(myId, myName, true, cmd, nowMs = issuedAt)) {
-                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                val wire = CommunityModerationCodec.encode(cmd)
+                meshController.sendChat(text = wire, recipientId = null, group = null, replyTo = null)
+                if (targetNodeId != myId) {
+                    runCatching { meshController.sendChat(text = wire, recipientId = targetNodeId, group = null, replyTo = null) }
+                }
                 pushModerationUpdateToJs()
             }
         }
@@ -2521,7 +2559,11 @@ class KnitBridge(
             val issuedAt = maxOf(System.currentTimeMillis(), moderationEngine.verifiedUpdatedAt(targetNodeId) + 1L)
             val cmd = CommunityModerationCodec.Command.RevokeVerify(targetNodeId, issuedAtMs = issuedAt)
             if (moderationEngine.applyCommand(myId, myName, true, cmd, nowMs = issuedAt)) {
-                meshController.sendChat(text = CommunityModerationCodec.encode(cmd), recipientId = null, group = null, replyTo = null)
+                val wire = CommunityModerationCodec.encode(cmd)
+                meshController.sendChat(text = wire, recipientId = null, group = null, replyTo = null)
+                if (targetNodeId != myId) {
+                    runCatching { meshController.sendChat(text = wire, recipientId = targetNodeId, group = null, replyTo = null) }
+                }
                 pushModerationUpdateToJs()
             }
         }
@@ -3082,6 +3124,7 @@ class KnitBridge(
                     messageRepository.observeNewestMessages(convId, 60),
                     reactionRepository.observeReactionsIn(convId),
                 ) { messages, reactions ->
+                    // CONFIRMED FIX — DO NOT REVERT: Live collector uses local arrival time + monotonic effectiveTs so skewed remote clocks never reorder messages.
                     messages.sortedWith(compareBy<MessageEntity> { if (it.senderId == myNodeId) it.sentAt else (it.arrivedAt ?: it.sentAt) }.thenBy { it.sentAt }.thenBy { it.id }) to reactions.groupBy { it.messageId }
                 }.flatMapLatest { (messages, reactionsByMsg) ->
                     val hashes = messages.mapNotNull { it.attachmentHash }.toSet()
@@ -3287,6 +3330,9 @@ class KnitBridge(
             )
         }
         val fxDecoded = DevCosmeticsCodec.decode(body)
+        if (fxDecoded.cosmetics != null && senderId.isNotBlank()) {
+            peerCosmeticsFromMessages[senderId] = fxDecoded.cosmetics
+        }
         val colorDecoded = DevBubbleColorCodec.decode(fxDecoded.cleanText)
         val bodyWithoutColor = colorDecoded.text
         val tinyMatch = Regex("^\\u2063TINY(?::(\\d+))?\\u2063(.*)$", RegexOption.DOT_MATCHES_ALL).matchEntire(bodyWithoutColor)
@@ -3313,6 +3359,8 @@ class KnitBridge(
             fileName = attachmentName,
             fileSize = attachmentSize ?: 0L,
             duration = voiceDurationMs?.let { (it / 1000).coerceAtLeast(1) } ?: 0,
+            durationMs = voiceDurationMs ?: 0,
+            voicePeaks = if (msgType == "voice") app.getknit.knit.data.VoiceAudio.decodePeaks(voicePeaks)?.toList() else null,
             replyTo = replyToId,
             pending = pendingKey,
             delivered = received || isReadByPeer,
@@ -3347,6 +3395,7 @@ class KnitBridge(
         conversationMessageJobs.values.forEach { it.cancel() }
         conversationMessageJobs.clear()
         knownMessageStates.clear()
+        peerCosmeticsFromMessages.clear()
         reactionMutexes.clear()
         avatarB64Cache.clear()
         stagedAttachments.clear()

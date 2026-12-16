@@ -109,9 +109,9 @@ test('P1.3: Cancelled swipe-back (insufficient distance & low velocity) never co
   assert.equal(fin.state, 'CANCELLED');
   assert.equal(fin.outcome, 'cancel');
   assert.equal(fin.shouldNavigate, false);
-  // Verify zero-flash sidebar-hide-before-class-removal pattern in index.html
+  // Verify zero-flash continuously-mounted underlay pattern in index.html (Phase 14 upgrade)
   assert.ok(indexHtml.includes('hideSidebarWithoutFlash'), 'Zero-flash cancel cleanup missing');
-  assert.ok(indexHtml.includes("target.sidebar.style.transition = 'none';"), 'Sidebar transition guard missing');
+  assert.ok(indexHtml.includes('.sidebar.hidden {') && indexHtml.includes('z-index: 5;'), 'Sidebar underlay stacking guard missing');
 });
 
 test('P1.4: Fast flick with sufficient velocity & progress commits; tiny flick below minVelocityProgress cancels', () => {
