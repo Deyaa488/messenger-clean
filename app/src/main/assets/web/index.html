@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-<title>رسائل — تطبيق مراسلة</title>
+<title>Wavon</title>
 <script>
 (function preInitAppLanguage() {
   try {
@@ -3658,7 +3658,7 @@ body {
     </div>
     <div class="modal-body" style="text-align:center;">
       <p style="color:var(--text-2); font-size:14px; margin-bottom:16px; line-height:1.6;">
-        في شبكة Knit المشفرة، يمكنك إضافة أصدقائك وجهاً لوجه عبر مسح رمز QR، أو عن بُعد عبر مشاركة رابط الاتصال المشفر.
+        في شبكة Wavon المشفرة، يمكنك إضافة أصدقائك وجهاً لوجه عبر مسح رمز QR، أو عن بُعد عبر مشاركة رابط الاتصال المشفر.
       </p>
       <button class="btn btn-primary btn-block" id="openNativeAddContactBtn">
         فتح شاشة رمز QR وروابط الاتصال
@@ -3725,7 +3725,7 @@ body {
       <div class="setting-row" id="shareAppRow" style="cursor:pointer;">
         <div class="setting-info">
           <div class="setting-label" data-i18n-ar="مشاركة التطبيق" data-i18n-en="Share App">مشاركة التطبيق</div>
-          <div class="setting-desc" data-i18n-ar="أرسل تطبيق Knit مباشرة إلى هاتف آخر" data-i18n-en="Send the Knit app directly to another phone">أرسل تطبيق Knit مباشرة إلى هاتف آخر</div>
+          <div class="setting-desc" data-i18n-ar="أرسل تطبيق Wavon مباشرة إلى هاتف آخر" data-i18n-en="Send the Wavon app directly to another phone">أرسل تطبيق Wavon مباشرة إلى هاتف آخر</div>
         </div>
         <span style="color:var(--text-2); font-size:18px; line-height:1;">›</span>
       </div>
@@ -3745,7 +3745,7 @@ body {
           <div id="p2pUpdateProgressBarFill" style="height:100%; width:0%; background:var(--accent); transition:width 0.2s ease;"></div>
         </div>
       </div>
-      <div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">شبكة Knit والاتصال</div>
+      <div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">شبكة Wavon والاتصال</div>
       <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
         <div>
           <div class="setting-label">مرحّلات الإنترنت</div>
@@ -9665,7 +9665,7 @@ function bindEvents() {
       if (window.KnitNative && window.KnitNative.createGroupChat) {
         window.KnitNative.createGroupChat(JSON.stringify(members), groupName);
       } else {
-        showToast('إنشاء المجموعة المشفرة يتطلب محرك Knit', 'error');
+        showToast('إنشاء المجموعة المشفرة يتطلب محرك Wavon', 'error');
       }
     });
   }
@@ -10331,7 +10331,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const EN_MAP = {
     'الإعدادات': 'Settings',
     'لغة التطبيق': 'App Language',
-    'شبكة Knit والاتصال': 'Knit Mesh & Connectivity',
+    'شبكة Wavon والاتصال': 'Wavon Mesh & Connectivity',
     'مرحّلات الإنترنت': 'Internet Relays',
     'التواصل مع أصدقائك عن بُعد عبر الإنترنت': 'Reach friends remotely over the Internet',
     'راديو LoRa / Meshtastic': 'LoRa / Meshtastic Radio',

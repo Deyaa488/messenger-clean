@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Knit</string>
+    <string name="app_name">Wavon</string>
     <!-- Joins a short line to its detail, wherever one is built from two parts: "Connected · 3 chats",
          "Contact · in Climbing", "Relayed · Wi-Fi". Change the separator, or the order, if your language reads
          them another way. -->
@@ -16,11 +16,11 @@
     <!-- Mesh foreground service (App group) -->
     <string name="mesh_channel_name">Mesh networking</string>
     <string name="channel_status_desc">Keeps the mesh running while the app is in the background</string>
-    <string name="mesh_notification_title">Knit mesh is active</string>
+    <string name="mesh_notification_title">Wavon mesh is active</string>
     <string name="mesh_notification_searching">Mesh is active and searching</string>
     <!-- TransportHealth.ForegroundOnly (ADR 2026-09.535d): on Android 10-12 the Wi-Fi search is refused off
          screen until Knit has been opened once. Tapping the notification opens Knit, which is the cure. -->
-    <string name="mesh_notification_foreground_only">Open Knit to keep searching for phones over Wi-Fi</string>
+    <string name="mesh_notification_foreground_only">Open Wavon to keep searching for phones over Wi-Fi</string>
     <plurals name="mesh_notification_connected">
         <item quantity="one">Connected to %d nearby device</item>
         <item quantity="other">Connected to %d nearby devices</item>
@@ -31,7 +31,7 @@
     <string name="mesh_notification_pause_short">Pause 15 min</string>
     <string name="mesh_notification_pause_long">Pause 1 hour</string>
     <string name="mesh_notification_resume">Resume</string>
-    <string name="mesh_notification_paused_title">Knit mesh is paused</string>
+    <string name="mesh_notification_paused_title">Wavon mesh is paused</string>
     <!-- %1$s is a clock time ("3:15 PM"), or "Tue 3:15 PM" once the pause ends on another day -->
     <string name="mesh_notification_paused_until">Until %1$s</string>
 
@@ -39,14 +39,14 @@
     <string name="channel_alerts_name">Connection &amp; alerts</string>
     <string name="channel_alerts_desc">Mesh connection changes and errors</string>
     <!-- The Keystore refused to unwrap the storage key on a start; nothing was wiped (ADR 2026-10.47rw). -->
-    <string name="storage_alert_title">Knit couldn\'t start the mesh</string>
-    <string name="storage_alert_text">This phone\'s secure storage didn\'t respond, so Knit couldn\'t open your messages. Nothing was deleted. Tap to try again.</string>
+    <string name="storage_alert_title">Wavon couldn\'t start the mesh</string>
+    <string name="storage_alert_text">This phone\'s secure storage didn\'t respond, so Wavon couldn\'t open your messages. Nothing was deleted. Tap to try again.</string>
     <string name="storage_unavailable_title">Waiting for secure storage</string>
-    <string name="storage_unavailable_body">This phone\'s secure storage didn\'t respond, so Knit can\'t open your messages yet. Nothing was deleted. Try again in a moment — restarting the phone can also help.</string>
+    <string name="storage_unavailable_body">This phone\'s secure storage didn\'t respond, so Wavon can\'t open your messages yet. Nothing was deleted. Try again in a moment — restarting the phone can also help.</string>
     <string name="storage_unavailable_retry">Try again</string>
     <string name="storage_unavailable_start_over">Start over</string>
     <string name="storage_start_over_title">Start over on this phone?</string>
-    <string name="storage_start_over_body">Knit clears everything it holds on this phone: your identity, contacts, groups, messages and photos. It then sets up as new, and your contacts will see someone they don\'t know. If you saved a backup, you can restore it when Knit opens again. If the storage only needs time, Try again keeps everything.</string>
+    <string name="storage_start_over_body">Wavon clears everything it holds on this phone: your identity, contacts, groups, messages and photos. It then sets up as new, and your contacts will see someone they don\'t know. If you saved a backup, you can restore it when Wavon opens again. If the storage only needs time, Try again keeps everything.</string>
     <string name="storage_start_over_action">Clear and start over</string>
 
     <!-- Open to chat (App group): the nudge when someone nearby declares the same flag as you -->
@@ -111,7 +111,7 @@
     </plurals>
 
     <!-- Onboarding: three pages — welcome, name, permissions -->
-    <string name="onboarding_title">Welcome to Knit</string>
+    <string name="onboarding_title">Welcome to Wavon</string>
     <string name="onboarding_tagline">Talk to people nearby — no account, no internet needed.</string>
     <string name="onboarding_how_hop_title">Phone to phone</string>
     <string name="onboarding_how_hop_body">Phones in range link up over Wi-Fi and Bluetooth. Messages hop from one to the next — no network in between.</string>
@@ -125,33 +125,33 @@
     <string name="onboarding_name_title">What should people call you?</string>
     <string name="onboarding_name_body">This is the name people nearby see. Leave it blank to go by your alias for now — you can change it any time in your profile.</string>
     <string name="onboarding_name_skip">Skip for now</string>
-    <string name="onboarding_permissions_title">Let Knit find phones nearby</string>
+    <string name="onboarding_permissions_title">Let Wavon find phones nearby</string>
     <string name="onboarding_perm_nearby_title">Nearby devices</string>
     <string name="onboarding_perm_nearby_body">Finds phones in range over Wi-Fi Aware and Bluetooth.</string>
     <string name="onboarding_perm_location_bt_title">Location and Bluetooth</string>
     <string name="onboarding_perm_location_title">Location</string>
-    <string name="onboarding_perm_location_body">Android ties scanning for nearby phones to location. Knit uses it to find phones, and reads where you are only if you send your location.</string>
+    <string name="onboarding_perm_location_body">Android ties scanning for nearby phones to location. Wavon uses it to find phones, and reads where you are only if you send your location.</string>
     <string name="onboarding_perm_notifications_title">Notifications</string>
-    <string name="onboarding_perm_notifications_body">Tells you when a message arrives while Knit is in the background.</string>
+    <string name="onboarding_perm_notifications_body">Tells you when a message arrives while Wavon is in the background.</string>
     <string name="onboarding_perm_battery_title">Background battery use</string>
-    <string name="onboarding_perm_battery_body">Keeps the mesh running with the screen off. Without it, Android may pause Knit until you open it again.</string>
+    <string name="onboarding_perm_battery_body">Keeps the mesh running with the screen off. Without it, Android may pause Wavon until you open it again.</string>
     <string name="onboarding_perm_denied_hint">Android won\'t ask again — allow it in Settings.</string>
     <string name="onboarding_perm_denied_hint_family_link">Android won\'t ask again — allow it in Settings. If Settings greys it out as \"Disabled by admin\", a parent turned it off in Family Link; they can allow it under Controls › Signed-in devices › App permissions.</string>
     <string name="onboarding_perm_denied_hint_managed">Android won\'t ask again — allow it in Settings. If Settings greys it out as \"Disabled by admin\", whoever manages this phone turned it off, and only they can allow it.</string>
-    <string name="onboarding_perm_battery_restricted_hint">Knit is currently set to Restricted, so the mesh stops when you leave Knit. Pick Optimized or Unrestricted under App battery usage.</string>
+    <string name="onboarding_perm_battery_restricted_hint">Wavon is currently set to Restricted, so the mesh stops when you leave Wavon. Pick Optimized or Unrestricted under App battery usage.</string>
     <string name="onboarding_perm_unused_title">Keep permissions while unused</string>
-    <string name="onboarding_perm_unused_body">Android takes an app\'s permissions back after a few months without use. Meshing counts as use, so this only matters if you stop the mesh and leave Knit alone for a while.</string>
-    <string name="onboarding_perm_unused_hint">Turn off \"Pause app activity if unused\" on Knit\'s app info page.</string>
+    <string name="onboarding_perm_unused_body">Android takes an app\'s permissions back after a few months without use. Meshing counts as use, so this only matters if you stop the mesh and leave Wavon alone for a while.</string>
+    <string name="onboarding_perm_unused_hint">Turn off \"Pause app activity if unused\" on Wavon\'s app info page.</string>
     <string name="onboarding_perm_full_screen_title">Ring on the lock screen</string>
-    <string name="onboarding_perm_full_screen_body">Lets a Knit call fill the screen and ring while the phone is locked. Without it, a call arrives as a notification.</string>
-    <string name="onboarding_perm_full_screen_hint">Turn on \"Allow full screen notifications\" for Knit.</string>
+    <string name="onboarding_perm_full_screen_body">Lets a Wavon call fill the screen and ring while the phone is locked. Without it, a call arrives as a notification.</string>
+    <string name="onboarding_perm_full_screen_hint">Turn on \"Allow full screen notifications\" for Wavon.</string>
     <string name="onboarding_optional">Optional</string>
     <string name="onboarding_allow">Allow</string>
     <!-- Screen-reader labels for the per-row buttons; %1$s is the row title ("Allow, Nearby devices") -->
     <string name="onboarding_allow_desc">Allow, %1$s</string>
     <string name="onboarding_open_settings_desc">Open settings, %1$s</string>
     <string name="onboarding_allowed">Allowed</string>
-    <string name="onboarding_unsupported">This phone has neither Wi-Fi Aware nor Bluetooth LE, so Knit can\'t reach phones nearby. You can still open the app and read what you already have.</string>
+    <string name="onboarding_unsupported">This phone has neither Wi-Fi Aware nor Bluetooth LE, so Wavon can\'t reach phones nearby. You can still open the app and read what you already have.</string>
     <string name="onboarding_start">Start meshing</string>
 
     <!-- Chat -->
@@ -164,7 +164,7 @@
     <string name="chat_connection_radio_off">Turn on Wi-Fi or Bluetooth to connect</string>
     <string name="chat_connection_airplane">Airplane mode is on — turn on Wi-Fi or Bluetooth</string>
     <string name="chat_connection_degraded">Mesh radio unavailable — another app may be using it</string>
-    <string name="chat_connection_foreground_only">Wi-Fi searches for phones only while Knit is open</string>
+    <string name="chat_connection_foreground_only">Wi-Fi searches for phones only while Wavon is open</string>
     <!--
       Connection header, Internet plane. These two replace the mesh line only when the Internet plane is
       carrying the conversation and the radios are not — saying "No mesh nodes connected" then would be
@@ -183,7 +183,7 @@
     <!-- Chat-list radio-off banner -->
     <string name="chatlist_radio_banner_bluetooth_off">Bluetooth is off — tap to turn it on for better range and reliability</string>
     <string name="chatlist_radio_banner_wifi_off">Wi-Fi is off — tap to turn it on for faster, longer-range mesh</string>
-    <string name="chatlist_radio_banner_all_off">Knit can\'t connect — turn on Wi-Fi or Bluetooth to reach people nearby</string>
+    <string name="chatlist_radio_banner_all_off">Wavon can\'t connect — turn on Wi-Fi or Bluetooth to reach people nearby</string>
     <string name="chatlist_radio_banner_all_off_airplane">Airplane mode is on — turn it off or turn on Wi-Fi/Bluetooth to connect</string>
     <string name="chatlist_radio_banner_dismiss">Dismiss</string>
     <!-- Chat-list clone banner: this identity was seen running on another phone (one backup restored twice,
@@ -203,7 +203,7 @@
     <!-- Shown above the oldest loaded message while more of the conversation is being read in. -->
     <string name="chat_loading_older">Loading earlier messages…</string>
     <string name="chat_scroll_to_bottom">Scroll to newest message</string>
-    <string name="chat_message_hint">Knit Message</string>
+    <string name="chat_message_hint">Wavon Message</string>
     <!-- The composer's text-selection toolbar: each makes the selected words bold, italic, struck through or
          monospaced, and takes the style off again when the whole selection already has it. -->
     <string name="chat_format_bold">Bold</string>
@@ -248,7 +248,7 @@
     <string name="chat_link_staged_desc">Link preview: %1$s, %2$s. Tap the cross to send without it</string>
     <string name="chat_view_photo">View photo</string>
     <string name="chat_image_viewer_desc">Photo</string>
-    <string name="chat_image_saved">Saved to Pictures/Knit</string>
+    <string name="chat_image_saved">Saved to Pictures/Wavon</string>
     <string name="chat_image_save_failed">Couldn\'t save image</string>
     <string name="chat_image_capture_failed">Couldn\'t attach that photo</string>
     <string name="chat_attachment_preview_desc">Attachment preview</string>
@@ -263,13 +263,13 @@
     <string name="chat_file_saved">File saved</string>
     <string name="chat_file_save_failed">Couldn\'t save that file</string>
     <string name="chat_file_too_large">That file is over 8 MB, and files are sent as-is</string>
-    <string name="chat_file_package_refused">Knit doesn\'t send app packages</string>
+    <string name="chat_file_package_refused">Wavon doesn\'t send app packages</string>
     <string name="chat_file_flagged">May contain sensitive content</string>
     <string name="chat_file_risky_title">Save this file?</string>
-    <string name="chat_file_risky_body">Knit can\'t look inside %1$s. Open it only if you trust who sent it.</string>
+    <string name="chat_file_risky_body">Wavon can\'t look inside %1$s. Open it only if you trust who sent it.</string>
     <string name="chat_file_risky_confirm">Save anyway</string>
     <string name="chat_share_needs_chat">Open a direct message or group chat to send a file</string>
-    <string name="chat_file_peer_too_old">Their version of Knit can\'t receive files</string>
+    <string name="chat_file_peer_too_old">Their version of Wavon can\'t receive files</string>
 
     <!-- A received attachment over the user's "Ask before large Bluetooth downloads" limit that only Bluetooth could
          bring (ADR 2026-10.js2p): the bubble waits for a tap. Over Wi-Fi Aware it downloads with no tap, so the card
@@ -303,12 +303,12 @@
     <!-- Voice calls (call/; experimental, `BuildConfig.CALLS` builds only): the chat's call button and why it refused -->
     <string name="chat_call">Voice call</string>
     <string name="chat_call_needs_dm">Calls work in a one-to-one chat</string>
-    <string name="chat_call_peer_too_old">They need a build of Knit with calls to take one</string>
+    <string name="chat_call_peer_too_old">They need a build of Wavon with calls to take one</string>
     <string name="chat_call_busy">You\'re already in a call</string>
     <string name="chat_call_no_relay">Relay all calls is on, but no TURN server is available, so this call can\'t connect. Turn it off in Settings → Calls to call anyway.</string>
-    <string name="chat_call_mic_denied">Knit needs the microphone to call</string>
+    <string name="chat_call_mic_denied">Wavon needs the microphone to call</string>
     <string name="chat_mesh_call">Mesh call</string>
-    <string name="chat_mesh_call_peer_too_old">They need a build of Knit with mesh calls to take one</string>
+    <string name="chat_mesh_call_peer_too_old">They need a build of Wavon with mesh calls to take one</string>
     <!-- A call's line in its thread and its chat-list preview (call/CallLog, docs/VOICE_CALLS.md §3.12) -->
     <string name="chat_call_record_outgoing">Outgoing call</string>
     <string name="chat_call_record_incoming">Incoming call</string>
@@ -328,7 +328,7 @@
     <string name="chat_call_record_with_detail">%1$s · %2$s</string>
 
     <!-- The call screen (ui/call/CallActivity, docs/VOICE_CALLS.md). %1$s in these is always the other person's name. -->
-    <string name="call_mic_needed_to_answer">Knit needs the microphone to answer</string>
+    <string name="call_mic_needed_to_answer">Wavon needs the microphone to answer</string>
     <string name="call_status_calling">Calling…</string>
     <string name="call_status_ringing">Ringing…</string>
     <string name="call_status_incoming_walkie">Incoming walkie-talkie</string>
@@ -414,7 +414,7 @@
     <string name="call_network_vpn">VPN</string>
     <!-- %1$s is the route the call just moved to, "Relayed · Cellular". -->
     <string name="call_route_switched">Switched to %1$s</string>
-    <string name="call_capture_dead">%1$s can\'t hear you: this phone\'s microphone isn\'t giving Knit any sound</string>
+    <string name="call_capture_dead">%1$s can\'t hear you: this phone\'s microphone isn\'t giving Wavon any sound</string>
     <string name="call_capture_silenced">%1$s can\'t hear you: Android silenced the microphone</string>
     <string name="call_quality_not_hearing">Can\'t hear %1$s right now</string>
     <string name="call_quality_hearing_breaks">%1$s\'s audio is breaking up</string>
@@ -436,14 +436,14 @@
     <string name="call_notif_channel_ring">Calls</string>
     <string name="call_notif_channel_status">Call status</string>
     <string name="call_notif_channel_download">Speech model download</string>
-    <string name="call_notif_ring_walkie">Knit walkie-talkie</string>
-    <string name="call_notif_ring_voice">Knit voice call</string>
+    <string name="call_notif_ring_walkie">Wavon walkie-talkie</string>
+    <string name="call_notif_ring_voice">Wavon voice call</string>
     <string name="call_notif_full_screen_title">Allow full-screen calls</string>
     <string name="call_notif_full_screen_body">That call couldn\'t ring on the lock screen</string>
     <string name="call_notif_missed">Missed call</string>
     <!-- %1$s is the caller's name. -->
     <string name="call_notif_missed_no_relay">%1$s · couldn\'t ring: Relay all calls has no TURN server</string>
-    <string name="call_notif_unnamed">Knit call</string>
+    <string name="call_notif_unnamed">Wavon call</string>
     <string name="call_notif_unreachable">Can\'t reach them right now</string>
     <string name="call_notif_unproven">Waiting for their phone to respond</string>
     <string name="call_notif_walkie">Walkie-talkie</string>
@@ -529,18 +529,18 @@
     <!-- Direct file transfer (transfer/): a large file over a one-shot Wi-Fi Direct link, never through the mesh -->
     <string name="chat_send_large_file">Direct file send</string>
     <string name="chat_transfer_needs_dm">Direct transfers work in a one-to-one chat</string>
-    <string name="chat_transfer_peer_too_old">Their version of Knit can\'t take direct transfers</string>
+    <string name="chat_transfer_peer_too_old">Their version of Wavon can\'t take direct transfers</string>
     <string name="chat_transfer_peer_not_nearby">They have to be nearby, since the file goes straight from phone to phone</string>
     <string name="chat_transfer_wifi_off">Turn on Wi-Fi to send a file directly</string>
     <string name="chat_transfer_no_wifi_direct">This phone can\'t make a direct Wi-Fi connection</string>
-    <string name="chat_transfer_permission">Knit needs the nearby devices permission to transfer a file</string>
+    <string name="chat_transfer_permission">Wavon needs the nearby devices permission to transfer a file</string>
     <string name="chat_transfer_busy">Another transfer is still running</string>
-    <string name="chat_transfer_unreadable">Knit couldn\'t read that file</string>
+    <string name="chat_transfer_unreadable">Wavon couldn\'t read that file</string>
     <string name="chat_transfer_too_large">That file is too large to send</string>
-    <string name="chat_transfer_no_session">Knit couldn\'t reach them to offer the file</string>
+    <string name="chat_transfer_no_session">Wavon couldn\'t reach them to offer the file</string>
     <string name="chat_transfer_no_space">Not enough free space for that file</string>
     <string name="chat_transfer_hotspot">Turn off your hotspot or screen sharing first</string>
-    <string name="chat_transfer_background">Keep Knit on screen to send a file directly on this version of Android</string>
+    <string name="chat_transfer_background">Keep Wavon on screen to send a file directly on this version of Android</string>
     <string name="chat_transfer_gone">That offer is no longer open</string>
     <string name="chat_transfer_cannot_host">This phone can receive large files but not send them. Diagnostics says why.</string>
     <string name="chat_transfer_incoming">Wants to send you this file</string>
@@ -569,19 +569,19 @@
     <string name="chat_transfer_failed_join">Failed — the direct Wi-Fi link never came up</string>
     <string name="chat_transfer_failed_no_space">Failed — not enough free space</string>
     <string name="chat_transfer_failed_timeout">Failed — no connection was made in time</string>
-    <string name="chat_transfer_failed_background">Failed — Knit must be on screen to send a file directly on this phone</string>
+    <string name="chat_transfer_failed_background">Failed — Wavon must be on screen to send a file directly on this phone</string>
     <string name="chat_transfer_interrupted">Interrupted</string>
     <string name="chat_transfer_no_app">No app can open this file</string>
     <string name="picker_missing">No app on this phone can pick or save files</string>
     <string name="chat_transfer_consent_title_send">Send a file directly?</string>
     <string name="chat_transfer_consent_title_receive">Receive this file?</string>
     <string name="chat_transfer_consent_can_title">How it works</string>
-    <string name="chat_transfer_consent_can_body">Knit creates a private, encrypted Wi‑Fi connection between your phones. The file does not travel through the mesh, and other phones do not store or forward it.</string>
+    <string name="chat_transfer_consent_can_body">Wavon creates a private, encrypted Wi‑Fi connection between your phones. The file does not travel through the mesh, and other phones do not store or forward it.</string>
     <string name="chat_transfer_consent_cannot_title">While the file transfers</string>
-    <string name="chat_transfer_consent_cannot_body">Knit pauses its Wi‑Fi mesh connection, so other messages may be delayed. Keep both phones nearby until the transfer finishes.</string>
+    <string name="chat_transfer_consent_cannot_body">Wavon pauses its Wi‑Fi mesh connection, so other messages may be delayed. Keep both phones nearby until the transfer finishes.</string>
     <string name="chat_transfer_consent_scope_send">The file is encrypted while it travels. They will see its name and size before deciding whether to receive it, and either of you can stop the transfer at any time.</string>
-    <string name="chat_transfer_consent_scope_receive">The file is encrypted while it travels, then saved normally in your Downloads folder without Knit’s encryption. Knit does not scan files for harmful content, so only accept files you trust.</string>
-    <string name="chat_transfer_consent_scope_receive_models">The models are encrypted while they travel. Knit checks every file against its own checksums before installing it, and nothing is saved to your Downloads folder.</string>
+    <string name="chat_transfer_consent_scope_receive">The file is encrypted while it travels, then saved normally in your Downloads folder without Wavon’s encryption. Wavon does not scan files for harmful content, so only accept files you trust.</string>
+    <string name="chat_transfer_consent_scope_receive_models">The models are encrypted while they travel. Wavon checks every file against its own checksums before installing it, and nothing is saved to your Downloads folder.</string>
     <string name="chat_transfer_choose_title">Send directly</string>
     <string name="chat_transfer_choose_file">A file</string>
     <string name="chat_transfer_choose_models">Translation models</string>
@@ -594,8 +594,8 @@
         <item quantity="other">%d are already on this phone</item>
     </plurals>
     <plurals name="chat_transfer_models_unknown">
-        <item quantity="one">%d is for a different version of Knit</item>
-        <item quantity="other">%d are for a different version of Knit</item>
+        <item quantity="one">%d is for a different version of Wavon</item>
+        <item quantity="other">%d are for a different version of Wavon</item>
     </plurals>
     <string name="chat_transfer_consent_accept">Continue</string>
     <string name="chat_transfer_consent_decline">Not now</string>
@@ -612,7 +612,7 @@
     <string name="chat_voice_cancel">Cancel recording</string>
     <string name="chat_voice_record_failed">Couldn\'t record that voice message</string>
     <string name="chat_voice_too_short">Hold the button to record</string>
-    <string name="chat_voice_mic_denied">Knit needs microphone access to record a voice message.</string>
+    <string name="chat_voice_mic_denied">Wavon needs microphone access to record a voice message.</string>
     <string name="chat_voice_mic_denied_title">Microphone access is off</string>
     <!-- A voice message's text, on the person's tap (ADR 2026-10.am8d). -->
     <string name="chat_voice_transcribe">Transcribe</string>
@@ -625,7 +625,7 @@
     <string name="chat_voice_model_body">Transcribing needs a one-time %1$s download from getknit.app. The words are worked out on this phone and never sent.</string>
     <string name="chat_voice_model_not_now">Not now</string>
     <string name="chat_voice_model_downloading">Downloading the speech model · %1$s of %2$s</string>
-    <string name="chat_voice_mic_denied_settings">Turn on the microphone for Knit in Settings to record voice messages. Knit uses it only while you\'re recording.</string>
+    <string name="chat_voice_mic_denied_settings">Turn on the microphone for Wavon in Settings to record voice messages. Wavon uses it only while you\'re recording.</string>
     <string name="chat_voice_play">Play voice message</string>
     <string name="chat_voice_pause">Pause voice message</string>
     <string name="chat_voice_loading">Voice message appears once a device that has it is reachable</string>
@@ -637,7 +637,7 @@
     <string name="chat_location_accuracy">Accurate to %1$s</string>
     <string name="chat_location_approximate">Rough, to about %1$s</string>
     <!-- Shown on its own line under chat_location_approximate while Knit holds only the approximate-location grant. -->
-    <string name="chat_location_precise_hint">Allow precise location for Knit in Settings to tighten it.</string>
+    <string name="chat_location_precise_hint">Allow precise location for Wavon in Settings to tighten it.</string>
     <!-- %1$s is how sure the fix is (chat_location_accuracy, chat_location_approximate or chat_location_card_label), %2$s its clock time. -->
     <string name="chat_location_as_of">%1$s, as of %2$s</string>
     <string name="chat_location_failed">Couldn\'t get a fix. Try somewhere with a clear view of the sky.</string>
@@ -649,9 +649,9 @@
     <string name="chat_location_scope_room">Everyone nearby will see your exact location</string>
     <string name="chat_location_remove">Remove location</string>
     <string name="chat_location_staged_desc">Your location, %1$s. Tap the cross to send without it</string>
-    <string name="chat_location_denied">Knit needs location access to send where you are.</string>
+    <string name="chat_location_denied">Wavon needs location access to send where you are.</string>
     <string name="chat_location_denied_title">Location access is off</string>
-    <string name="chat_location_denied_settings">Turn on location for Knit in Settings to send where you are. Knit reads it only when you tap the pin.</string>
+    <string name="chat_location_denied_settings">Turn on location for Wavon in Settings to send where you are. Wavon reads it only when you tap the pin.</string>
     <!-- Appended to a permission's "Open settings" copy on a phone somebody else administers (ADR 2026-09.a8ud). -->
     <string name="perm_denied_hint_family_link">If Settings greys it out as \"Disabled by admin\", a parent turned it off in Family Link — they can allow it under Controls › Signed-in devices › App permissions.</string>
     <string name="perm_denied_hint_managed">If Settings greys it out as \"Disabled by admin\", whoever manages this phone turned it off, and only they can allow it.</string>
@@ -664,7 +664,7 @@
     <string name="chat_location_consent_title">Send your location?</string>
     <string name="chat_location_consent_can_title">What goes out</string>
     <string name="chat_location_consent_can_body">Your exact position and how accurate it is, as a line in one message. Whoever receives it can open it in a maps app.</string>
-    <string name="chat_location_consent_cannot_title">When Knit reads it</string>
+    <string name="chat_location_consent_cannot_title">When Wavon reads it</string>
     <string name="chat_location_consent_cannot_body">Only after you tap the pin, until you send or leave the chat. Never in the background.</string>
     <string name="chat_location_consent_scope_chat">This goes only to the people in this chat, sealed like every other message here. Android may ask for permission next.</string>
     <string name="chat_location_consent_scope_room">In the Nearby room everyone in radio range sees it, unencrypted, and phones that carry the room can pass it on to people who arrive over the next day. Android may ask for permission next.</string>
@@ -807,8 +807,8 @@
 
     <!-- Support Knit. People who give money are supporters: never "donate" or "donation". This screen names no
          badge, relay or file size, and the supporter perks never sit beside these links (ADR 2026-10.fm8z). -->
-    <string name="donate_title">Support Knit</string>
-    <string name="donate_blurb">Knit is free, with no ads and no tracking, and it\'s funded by its supporters. Knit is its developer\'s full-time job. Supporters help pay their bills and keep Knit\'s servers running.</string>
+    <string name="donate_title">Support Wavon</string>
+    <string name="donate_blurb">Wavon is free, with no ads and no tracking, and it\'s funded by its supporters. Wavon is its developer\'s full-time job. Supporters help pay their bills and keep Wavon\'s servers running.</string>
     <string name="donate_kofi">Ko-fi</string>
     <string name="donate_liberapay">Liberapay</string>
     <string name="donate_github_sponsors">GitHub Sponsors</string>
@@ -816,26 +816,26 @@
     <!-- Install offline (offline APK share) -->
     <string name="share_app_menu">Install offline</string>
     <string name="share_app_dialog_title">Install offline</string>
-    <string name="share_app_dialog_body">Send Knit to a nearby phone, even with no internet. Pick Quick Share or Bluetooth next. On the other phone, open the received file and allow installing it to finish. Knit is free software under the GPL-3.0-or-later; the source is at github.com/getknit/knit.</string>
+    <string name="share_app_dialog_body">Send Wavon to a nearby phone, even with no internet. Pick Quick Share or Bluetooth next. On the other phone, open the received file and allow installing it to finish. Wavon is free software under the GPL-3.0-or-later; the source is at github.com/getknit/knit.</string>
     <string name="share_app_dialog_confirm">Share</string>
     <string name="share_app_chooser_title">Install offline</string>
     <!-- Shown while a Play (App Bundle / split) install is merged into one shareable APK — several seconds. -->
-    <string name="share_app_preparing">Preparing Knit to share…</string>
+    <string name="share_app_preparing">Preparing Wavon to share…</string>
     <string name="share_app_error">Couldn\'t share the app</string>
-    <string name="share_app_error_storage">Not enough free space to prepare Knit to share.</string>
+    <string name="share_app_error_storage">Not enough free space to prepare Wavon to share.</string>
 
     <!-- Share Knit (Play Store link) -->
-    <string name="share_knit_menu">Share Knit</string>
-    <string name="share_knit_chooser_title">Share Knit</string>
+    <string name="share_knit_menu">Share Wavon</string>
+    <string name="share_knit_chooser_title">Share Wavon</string>
     <!-- %1$s = Play Store URL -->
-    <string name="share_knit_text">Knit is a free, offline mesh messenger — no servers, no accounts, no internet needed. Get it: %1$s</string>
+    <string name="share_knit_text">Wavon is a free, offline mesh messenger — no servers, no accounts, no internet needed. Get it: %1$s</string>
 
     <!-- Rate / review prompt -->
-    <string name="review_prompt_title">Enjoying Knit?</string>
+    <string name="review_prompt_title">Enjoying Wavon?</string>
     <string name="review_prompt_body">You\'ve been meshing for a while now — how\'s it going?</string>
     <string name="review_prompt_positive">Yes!</string>
     <string name="review_prompt_negative">Not really</string>
-    <string name="review_menu">Rate Knit</string>
+    <string name="review_menu">Rate Wavon</string>
 
     <!-- Share sheet target picker -->
     <string name="share_target_title">Share to…</string>
@@ -864,22 +864,22 @@
     <string name="chat_list_hint_add_contact">Add a contact</string>
     <!-- What's New (ui/whatsnew/WhatsNew.kt): the chat list's card, the screen, and one block per announcement. -->
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_card_eyebrow">New in Knit %1$s</string>
+    <string name="whats_new_card_eyebrow">New in Wavon %1$s</string>
     <string name="whats_new_card_open">See what\'s new</string>
     <string name="whats_new_card_dismiss">Dismiss what\'s new</string>
-    <string name="whats_new_version">Knit %1$s</string>
+    <string name="whats_new_version">Wavon %1$s</string>
     <string name="whats_new_full_changelog">Full %1$s changelog on whatsnew.fyi</string>
     <string name="whats_new_2_10_headline">Calls, and short videos</string>
     <string name="whats_new_2_10_summary">Call your contacts, nearby or far away, and send short videos in any chat.</string>
     <string name="whats_new_2_10_calls_title">Call your contacts</string>
     <string name="whats_new_2_10_calls_body">Near you, a call runs over a direct Wi-Fi link between the two phones, with no Internet needed. Farther away, it goes over the Internet while an internet relay is switched on. Only the two of you can hear it.</string>
     <string name="whats_new_2_10_mesh_call_title">Mesh calls, like a walkie-talkie</string>
-    <string name="whats_new_2_10_mesh_call_body">When there\'s no other way through, Knit places a mesh call instead. Hold the button to talk, and your voice reaches the other phone in short bursts, about a second behind you between neighbours. Nothing is saved to the chat, and you can start a mesh call yourself from a contact\'s profile.</string>
+    <string name="whats_new_2_10_mesh_call_body">When there\'s no other way through, Wavon places a mesh call instead. Hold the button to talk, and your voice reaches the other phone in short bursts, about a second behind you between neighbours. Nothing is saved to the chat, and you can start a mesh call yourself from a contact\'s profile.</string>
     <string name="whats_new_2_10_video_title">Short videos</string>
-    <string name="whats_new_2_10_video_body">Send a video in any chat, Nearby included. Knit shrinks it to about 3 MB and keeps up to 61 seconds. A video only Bluetooth can bring waits for your tap.</string>
-    <string name="whats_new_2_10_anywhere_title">Knit Anywhere</string>
+    <string name="whats_new_2_10_video_body">Send a video in any chat, Nearby included. Wavon shrinks it to about 3 MB and keeps up to 61 seconds. A video only Bluetooth can bring waits for your tap.</string>
+    <string name="whats_new_2_10_anywhere_title">Wavon Anywhere</string>
     <!-- Knit Anywhere is a thank-you to supporters, not a product, plan or account: no "get", "buy" or "subscribe". -->
-    <string name="whats_new_2_10_anywhere_body">With Knit Anywhere, Knit\'s own relay carries your calls and larger photos and files to people no phone nearby can reach. To add it, open the invite link you\'re sent.</string>
+    <string name="whats_new_2_10_anywhere_body">With Wavon Anywhere, Wavon\'s own relay carries your calls and larger photos and files to people no phone nearby can reach. To add it, open the invite link you\'re sent.</string>
     <string name="whats_new_2_10_wifi_aware_title">Wi-Fi Aware rests, and you can switch it off</string>
     <string name="whats_new_2_10_wifi_aware_body">Wi-Fi Aware now rests while no phone nearby can use it, so your Wi-Fi and Bluetooth audio run at full speed. Settings also has a switch to turn it off. Messages still arrive over Bluetooth, but photos and files take longer.</string>
     <string name="whats_new_2_9_headline">Farther Bluetooth, and progress on incoming photos</string>
@@ -890,7 +890,7 @@
     <string name="whats_new_2_9_progress_body">Photos, voice messages and files from a nearby phone show a ring that fills as they arrive, so you can tell slow from stuck.</string>
     <string name="whats_new_2_9_filter_title">You decide what\'s hidden</string>
     <string name="whats_new_2_9_filter_body">Direct messages and groups are no longer screened when they\'re sent. With Content filtering on, flagged text and pictures you receive stay hidden until you tap them. Posts to the Nearby and Meshtastic rooms are still screened before they go out.</string>
-    <string name="whats_new_2_9_field_log_title">Help tune Knit with a field log</string>
+    <string name="whats_new_2_9_field_log_title">Help tune Wavon with a field log</string>
     <string name="whats_new_2_9_field_log_body">Turn on the field log in Diagnostics to record three days of how your phone\'s radios behaved, with no names, messages or ids. It stays on your phone unless you share it.</string>
     <string name="chat_list_preview_photo">📷 Photo</string>
     <string name="chat_list_preview_video">🎬 Video</string>
@@ -965,12 +965,12 @@
     <string name="profile_alias">Alias: %1$s</string>
     <string name="battery_allowed">Background battery use: allowed</string>
     <string name="battery_optimized">Background battery use: optimized — Android may pause the mesh while the screen is off.</string>
-    <string name="battery_restricted">Background battery use: restricted — the mesh stops as soon as you leave Knit. Choose Optimized or Unrestricted to keep it running.</string>
+    <string name="battery_restricted">Background battery use: restricted — the mesh stops as soon as you leave Wavon. Choose Optimized or Unrestricted to keep it running.</string>
     <string name="battery_allow_button">Allow background battery use</string>
     <string name="unused_pause_off">Permissions while unused: kept.</string>
     <string name="unused_pause_on">Permissions while unused: Android takes them back after a few months without use. Meshing counts as use; turn off \"Pause app activity if unused\" to keep them regardless.</string>
-    <string name="settings_supervised_family_link">This phone is supervised with Family Link. Knit keeps meshing through app pauses and downtime; which permissions it can have is up to a parent.</string>
-    <string name="settings_supervised_managed">This phone is managed. Which permissions Knit can have is up to whoever manages it.</string>
+    <string name="settings_supervised_family_link">This phone is supervised with Family Link. Wavon keeps meshing through app pauses and downtime; which permissions it can have is up to a parent.</string>
+    <string name="settings_supervised_managed">This phone is managed. Which permissions Wavon can have is up to whoever manages it.</string>
     <string name="profile_avatar_crop_hint">Drag and pinch to adjust</string>
     <string name="profile_avatar_crop_desc">Adjust profile photo</string>
     <string name="profile_change_photo_desc">Change profile photo</string>
@@ -993,7 +993,7 @@
     <string name="settings_content_filtering_title">Content filtering</string>
     <string name="settings_content_filtering_subtitle">Hide explicit images and abusive messages you receive from others</string>
     <string name="settings_theme_title">Theme</string>
-    <string name="settings_theme_subtitle">Knit follows your phone unless you override it here.</string>
+    <string name="settings_theme_subtitle">Wavon follows your phone unless you override it here.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
@@ -1004,7 +1004,7 @@
     <string name="settings_bt_download_1mb">Over 1 MB</string>
     <string name="settings_bt_download_5mb">Over 5 MB</string>
     <string name="settings_dynamic_color_title">Dynamic colors</string>
-    <string name="settings_dynamic_color_subtitle">Color Knit from your wallpaper using Material You. Off keeps Knit\'s default.</string>
+    <string name="settings_dynamic_color_subtitle">Color Wavon from your wallpaper using Material You. Off keeps Wavon\'s default.</string>
     <string name="settings_link_previews_title">Link previews</string>
     <string name="settings_relay_calls_title">Relay all calls</string>
     <string name="settings_relay_calls_subtitle">Every call goes through a TURN server, so the person you call never sees your IP address. That server sees both addresses, and a call connects only where one is available: your own, or one a relay offers.</string>
@@ -1026,14 +1026,14 @@
     <string name="call_settings_stun_subtitle">Find your public address through your own server instead of through your relays.</string>
     <string name="call_settings_stun_label">STUN servers</string>
     <string name="call_settings_stun_hint">One per line, like stun:stun.example.org:3478. Up to 4.</string>
-    <string name="call_settings_stun_invalid">%1$s isn\'t a STUN address Knit can use</string>
+    <string name="call_settings_stun_invalid">%1$s isn\'t a STUN address Wavon can use</string>
     <string name="call_settings_stun_too_many">Up to 4 servers</string>
     <string name="call_settings_stun_repeated">A server is listed twice</string>
     <string name="call_settings_turn_title">Use your own TURN server</string>
     <string name="call_settings_turn_subtitle">Relay calls through your own server. Your relays aren\'t asked for one.</string>
     <string name="call_settings_turn_url_label">Server</string>
     <string name="call_settings_turn_url_hint">Like turn:turn.example.org:3478 or turns:turn.example.org:5349</string>
-    <string name="call_settings_turn_url_invalid">Not a TURN address Knit can use</string>
+    <string name="call_settings_turn_url_invalid">Not a TURN address Wavon can use</string>
     <string name="call_settings_turn_user_label">Username</string>
     <string name="call_settings_turn_pass_label">Password</string>
     <string name="call_settings_turn_incomplete">Fill in the server, username and password</string>
@@ -1058,7 +1058,7 @@
     <string name="call_settings_take_walkie_title">Take mesh calls</string>
     <string name="call_settings_take_walkie_subtitle">Walkie-talkie calls over the mesh radios. When this is off, they don\'t ring here and the caller sees \"No answer\".</string>
     <string name="call_settings_full_screen_on">Calls ring full screen, on the lock screen too.</string>
-    <string name="call_settings_full_screen_off">Calls can\'t ring on the lock screen: they arrive as a notification. Turn on \"Allow full screen notifications\" for Knit.</string>
+    <string name="call_settings_full_screen_off">Calls can\'t ring on the lock screen: they arrive as a notification. Turn on \"Allow full screen notifications\" for Wavon.</string>
     <string name="call_settings_prefer_mesh_title">Prefer mesh calls</string>
     <string name="call_settings_prefer_mesh_subtitle">The call button in a chat places a mesh call. Live calls move to the chat\'s menu.</string>
     <string name="call_settings_transcripts_title">Transcripts and captions</string>
@@ -1073,11 +1073,11 @@
     <string name="call_settings_speech_model_retry">Try again</string>
     <string name="call_settings_speech_model_cancel">Cancel</string>
     <string name="call_settings_speech_model_remove">Remove</string>
-    <string name="settings_link_previews_subtitle">When you type a link, Knit fetches the page\'s title and picture over the Internet and sends them with your message. The site sees your IP address; the people you send to never contact it.</string>
+    <string name="settings_link_previews_subtitle">When you type a link, Wavon fetches the page\'s title and picture over the Internet and sends them with your message. The site sees your IP address; the people you send to never contact it.</string>
     <!-- Settings switch, on by default: whether this phone sends "now typing" cues to the people it chats with, over
          the radios and an Internet relay, and shows theirs. Off, it does neither. -->
     <string name="settings_typing_indicators_title">Typing indicators</string>
-    <string name="settings_typing_indicators_subtitle">The people you chat with see when you\'re typing, nearby or through a relay, and you see when they are. Off, Knit neither sends nor shows typing.</string>
+    <string name="settings_typing_indicators_subtitle">The people you chat with see when you\'re typing, nearby or through a relay, and you see when they are. Off, Wavon neither sends nor shows typing.</string>
     <!-- Low-power mode (ADR 2026-10.d44b). The subtitle changes when Battery Saver holds the mode on with the switch off,
          or the charger holds it off with the switch on. -->
     <string name="settings_low_power_title">Low-power mode</string>
@@ -1112,8 +1112,8 @@
          only; a shared group keeps the person a contact, since only their own leave changes its roster. -->
     <string name="profile_details_remove_contact">Remove contact</string>
     <string name="profile_details_remove_title">Remove %1$s from contacts?</string>
-    <string name="profile_details_remove_body">%1$s leaves your contacts, and your chat with them is deleted from this phone. Knit doesn\'t notify them. If they write again, it arrives as a message request.</string>
-    <string name="profile_details_remove_body_kept">Your chat with %1$s is deleted from this phone, and a new message from them arrives as a message request. Knit doesn\'t notify them. They stay in your contacts while you\'re both in:</string>
+    <string name="profile_details_remove_body">%1$s leaves your contacts, and your chat with them is deleted from this phone. Wavon doesn\'t notify them. If they write again, it arrives as a message request.</string>
+    <string name="profile_details_remove_body_kept">Your chat with %1$s is deleted from this phone, and a new message from them arrives as a message request. Wavon doesn\'t notify them. They stay in your contacts while you\'re both in:</string>
     <string name="profile_details_remove_verified">Their safety number goes back to not verified.</string>
     <string name="profile_details_remove_action">Remove</string>
     <string name="profile_details_remove_kept_title">%1$s stays in your contacts</string>
@@ -1147,19 +1147,19 @@
     <string name="verify_qr_caption_generic">Let them scan this code</string>
     <string name="verify_added">Verified — added to your contacts.</string>
     <string name="verify_self">That\'s your own code.</string>
-    <string name="verify_invalid">That\'s not a Knit contact code.</string>
+    <string name="verify_invalid">That\'s not a Wavon contact code.</string>
 
     <!-- Contact links (docs/CONTACT_CARD.md): the identity QR as a shareable link, for people too far apart to scan. -->
     <string name="contact_link_share">Share link</string>
     <string name="contact_link_copy">Copy link</string>
     <string name="contact_link_caption">Too far apart to scan? Send your link instead — the other person adds you from it, and you add them from theirs.</string>
     <string name="contact_link_chooser_title">Share your contact link</string>
-    <string name="contact_link_share_text">Add me on Knit: %1$s</string>
+    <string name="contact_link_share_text">Add me on Wavon: %1$s</string>
     <string name="contact_link_copied">Link copied</string>
     <string name="add_contact_title">Add contact</string>
     <string name="add_contact_link_title">Add by link</string>
     <!-- The clipboard's label for a copied contact link; some keyboards and launchers show it. -->
-    <string name="add_contact_clip_label">Knit contact link</string>
+    <string name="add_contact_clip_label">Wavon contact link</string>
     <string name="add_contact_caption">Paste a contact link someone sent you, or open it from the message it arrived in. Send them yours too — it only connects once you\'ve both added the other\'s link.</string>
     <string name="add_contact_input_label">Contact link</string>
     <string name="add_contact_input_hint">https://getknit.app/c#…</string>
@@ -1176,19 +1176,19 @@
     <string name="add_contact_relay_hint">%1$s uses a relay you don\'t. Add it to stay in touch over the Internet when neither of you is in radio range.</string>
     <string name="add_contact_relay_add">Add</string>
     <string name="add_contact_mismatch">This link\'s key doesn\'t match the one you already have for %1$s. Ask them to confirm their safety number.</string>
-    <string name="add_contact_invalid">That\'s not a Knit contact link.</string>
+    <string name="add_contact_invalid">That\'s not a Wavon contact link.</string>
     <string name="intro_status_awaiting_key">Waiting to reach %1$s — connects once their device is heard nearby, over LoRa, or through a relay. If you added them from a link, they need to add yours too.</string>
     <string name="intro_status_waiting">Waiting for %1$s\'s device to answer.</string>
     <string name="intro_status_connected">Connected — you can message each other over any path you share.</string>
 
     <!-- QR scanner (camera) -->
     <string name="scan_hint">Point the camera at the other person\'s code.</string>
-    <string name="scan_permission_denied">Knit needs camera access to scan a contact\'s code. You can turn it on in Settings.</string>
+    <string name="scan_permission_denied">Wavon needs camera access to scan a contact\'s code. You can turn it on in Settings.</string>
     <string name="scan_no_camera">This device has no camera, so codes can\'t be scanned. You can still show your own code for someone else to scan.</string>
 
     <!-- In-chat photo capture, and the states shared with the QR scanner above -->
     <string name="camera_unavailable">The camera couldn\'t be opened. Close any other app using it and try again.</string>
-    <string name="camera_permission_denied">Knit needs camera access to take a photo. You can turn it on in Settings.</string>
+    <string name="camera_permission_denied">Wavon needs camera access to take a photo. You can turn it on in Settings.</string>
     <string name="camera_no_camera">This device has no camera, so there\'s nothing to take a photo with. You can still attach one from your photos.</string>
     <string name="camera_capture_failed">That photo couldn\'t be taken. Try again.</string>
     <string name="camera_capturing">Taking photo</string>
@@ -1311,7 +1311,7 @@
     <string name="diagnostics_status_degraded">Mesh status: Degraded</string>
     <string name="diagnostics_status_degraded_hint">The radio may be in use by another app like Quick Share. Tap Restart mesh if it doesn\'t recover on its own.</string>
     <string name="diagnostics_status_foreground_only">Mesh status: Wi-Fi search on screen only</string>
-    <string name="diagnostics_status_foreground_only_hint">On this version of Android, Knit can search for phones over Wi-Fi only while it is open; Bluetooth is unaffected. Opening Knit once keeps the Wi-Fi search going in the background.</string>
+    <string name="diagnostics_status_foreground_only_hint">On this version of Android, Wavon can search for phones over Wi-Fi only while it is open; Bluetooth is unaffected. Opening Wavon once keeps the Wi-Fi search going in the background.</string>
     <string name="diagnostics_status_unavailable">Mesh status: Radios off</string>
     <string name="diagnostics_status_unavailable_hint">Wi-Fi and Bluetooth are both off (or airplane mode is on). Turn one on to join the mesh.</string>
     <!-- The same hint on a phone that only has one of the two radios, or neither — named so it never tells
@@ -1353,7 +1353,7 @@
          the way back. The plane itself is healthy — only this phone's own connection attempts are stopped. -->
     <string name="diagnostics_transport_held">on hold</string>
     <string name="diagnostics_nan_hold_label">Wi-Fi Aware connections are on hold</string>
-    <string name="diagnostics_nan_hold_body">This phone\'s Wi-Fi dropped each time Knit tried to open a Wi-Fi Aware connection to a nearby phone, so Knit stopped opening them from here. Nearby phones can still connect to this one, and Knit tries again once a day.</string>
+    <string name="diagnostics_nan_hold_body">This phone\'s Wi-Fi dropped each time Wavon tried to open a Wi-Fi Aware connection to a nearby phone, so Wavon stopped opening them from here. Nearby phones can still connect to this one, and Wavon tries again once a day.</string>
     <string name="diagnostics_nan_hold_retry_action">Try again now</string>
     <string name="diagnostics_nan_hold_retry_done">Trying Wi-Fi Aware connections again</string>
     <!-- Debug builds only: the diagnostic cap on Bluetooth links (SettingsStore.debugBleLinkCap). -->
@@ -1420,10 +1420,10 @@
          people (Android files 0 under "one" in Portuguese and French). -->
     <string name="your_mesh_nearby_zero">people nearby</string>
     <string name="your_mesh_status_connected">Your phone is part of the mesh right now.</string>
-    <string name="your_mesh_status_alone">No one in range right now. Knit keeps listening.</string>
+    <string name="your_mesh_status_alone">No one in range right now. Wavon keeps listening.</string>
     <string name="your_mesh_status_radios_off">Turn on Wi-Fi or Bluetooth to reach people nearby.</string>
-    <string name="your_mesh_status_degraded">Another app has the radio. Knit picks up again when it lets go.</string>
-    <string name="your_mesh_status_foreground_only">Wi-Fi searches for phones only while Knit is open. Bluetooth keeps going.</string>
+    <string name="your_mesh_status_degraded">Another app has the radio. Wavon picks up again when it lets go.</string>
+    <string name="your_mesh_status_foreground_only">Wi-Fi searches for phones only while Wavon is open. Bluetooth keeps going.</string>
     <string name="your_mesh_carrying_heading">Carrying now</string>
     <plurals name="your_mesh_carrying">
         <item quantity="one">%d message for other people</item>
@@ -1437,8 +1437,8 @@
     <string name="your_mesh_passed_along">messages passed along for other people</string>
     <string name="your_mesh_handed_direct">of those handed straight to the person they were for</string>
     <string name="your_mesh_people_met">people this phone has met</string>
-    <string name="your_mesh_encouragement">Every phone running Knit carries messages for the phones around it. Leaving Knit on is how a message gets across a campsite or a crowd, including to people you never meet.</string>
-    <string name="your_mesh_encouragement_fresh">Every phone running Knit carries messages for the phones around it. Leave Knit on, and these numbers start to move the first time someone comes within range.</string>
+    <string name="your_mesh_encouragement">Every phone running Wavon carries messages for the phones around it. Leaving Wavon on is how a message gets across a campsite or a crowd, including to people you never meet.</string>
+    <string name="your_mesh_encouragement_fresh">Every phone running Wavon carries messages for the phones around it. Leave Wavon on, and these numbers start to move the first time someone comes within range.</string>
     <string name="your_mesh_technical_details">Technical details</string>
 
     <!-- About (ui/about): the app's own license notice, the links out, the build facts a bug report asks
@@ -1454,16 +1454,16 @@
     <string name="settings_backup_subtitle">Keep your identity, contacts and messages in a file you control</string>
     <!-- The clone notice's Settings row, shown only while the chat-list banner would show. -->
     <string name="settings_clone_title">This account is also active on another phone</string>
-    <string name="settings_clone_subtitle">Two phones on one identity keep resetting each other\'s conversations. Keep one: sign out here, or stop using Knit on the other.</string>
+    <string name="settings_clone_subtitle">Two phones on one identity keep resetting each other\'s conversations. Keep one: sign out here, or stop using Wavon on the other.</string>
     <!-- "Sign out here" (both doors): ActivityManager.clearApplicationUserData — the app closes, everything
          it holds on this phone goes, and the next open is a fresh install's onboarding. -->
     <string name="signout_confirm_title">Sign out on this phone?</string>
-    <string name="signout_confirm_body">Knit closes and clears everything it holds on this phone: this identity, its contacts, groups, messages and photos. The other phone keeps all of it. When you open Knit here again it sets up a new identity and asks for its permissions again.</string>
+    <string name="signout_confirm_body">Wavon closes and clears everything it holds on this phone: this identity, its contacts, groups, messages and photos. The other phone keeps all of it. When you open Wavon here again it sets up a new identity and asks for its permissions again.</string>
     <string name="signout_confirm_action">Sign out and clear</string>
     <string name="backup_title">Backup and restore</string>
     <string name="backup_restore_title">Restore from a backup</string>
     <string name="backup_section_backup">Back up this phone</string>
-    <string name="backup_section_backup_body">Your identity, contacts, groups, messages and photos go into one encrypted file, saved wherever you choose. A recovery key locks it; Knit shows the key once and doesn\'t keep a copy, so nobody — Knit included — can open the file without it.</string>
+    <string name="backup_section_backup_body">Your identity, contacts, groups, messages and photos go into one encrypted file, saved wherever you choose. A recovery key locks it; Wavon shows the key once and doesn\'t keep a copy, so nobody — Wavon included — can open the file without it.</string>
     <string name="backup_action_create">Create backup</string>
     <string name="backup_key_intro">Your recovery key. Write it down or store it in a password manager before saving the file — it\'s the only way to open this backup.</string>
     <string name="backup_key_copy">Copy recovery key</string>
@@ -1474,8 +1474,8 @@
     <string name="backup_written">Backup saved (%1$s). Keep the file and the key together with whoever will restore it — usually you, on your next phone.</string>
     <string name="backup_failed">The backup wasn\'t saved: %1$s</string>
     <string name="backup_section_restore">Restore a backup</string>
-    <string name="backup_section_restore_body">Bring an identity and its history onto this phone from a Knit backup file. Restoring replaces everything Knit has here and restarts the app. Use a backup on one phone at a time: two phones on the same identity keep resetting each other\'s conversations.</string>
-    <string name="backup_section_restore_body_onboarding">Moving from another phone? Pick the backup file you saved there and enter its recovery key. Knit restarts with your identity, contacts and messages in place. Use the backup on this phone only, and stop using Knit on the old one.</string>
+    <string name="backup_section_restore_body">Bring an identity and its history onto this phone from a Wavon backup file. Restoring replaces everything Wavon has here and restarts the app. Use a backup on one phone at a time: two phones on the same identity keep resetting each other\'s conversations.</string>
+    <string name="backup_section_restore_body_onboarding">Moving from another phone? Pick the backup file you saved there and enter its recovery key. Wavon restarts with your identity, contacts and messages in place. Use the backup on this phone only, and stop using Wavon on the old one.</string>
     <string name="backup_action_choose_file">Choose backup file</string>
     <string name="backup_key_label">Recovery key</string>
     <string name="backup_key_hint">30 digits; spaces don\'t matter</string>
@@ -1484,14 +1484,14 @@
     <string name="backup_restoring_reading">Checking the backup…</string>
     <string name="backup_restore_ready">The backup opened and checks out.</string>
     <string name="backup_restore_confirm_title">Restore this backup?</string>
-    <string name="backup_restore_confirm_named">Backup of %1$s from %2$s, made with Knit %3$s.</string>
-    <string name="backup_restore_confirm_unnamed">Backup from %1$s, made with Knit %2$s.</string>
-    <string name="backup_restore_confirm_body">Everything Knit holds on this phone — its identity, contacts, groups and messages — is replaced by the backup, and the app restarts. Your contacts see you as the same person; conversations with them pick up again as their phones reconnect. If the old phone still runs Knit, stop using it there.</string>
+    <string name="backup_restore_confirm_named">Backup of %1$s from %2$s, made with Wavon %3$s.</string>
+    <string name="backup_restore_confirm_unnamed">Backup from %1$s, made with Wavon %2$s.</string>
+    <string name="backup_restore_confirm_body">Everything Wavon holds on this phone — its identity, contacts, groups and messages — is replaced by the backup, and the app restarts. Your contacts see you as the same person; conversations with them pick up again as their phones reconnect. If the old phone still runs Wavon, stop using it there.</string>
     <string name="backup_action_restore">Restore and restart</string>
     <string name="backup_restore_failed">The backup wasn\'t restored: %1$s</string>
-    <string name="backup_restarting">Restarting Knit…</string>
-    <string name="backup_problem_not_a_backup">this isn\'t a Knit backup file</string>
-    <string name="backup_problem_newer_app">it was made by a newer version of Knit — update Knit and try again</string>
+    <string name="backup_restarting">Restarting Wavon…</string>
+    <string name="backup_problem_not_a_backup">this isn\'t a Wavon backup file</string>
+    <string name="backup_problem_newer_app">it was made by a newer version of Wavon — update Wavon and try again</string>
     <string name="backup_problem_wrong_key">the recovery key doesn\'t open it, or the file has changed since it was saved</string>
     <string name="backup_problem_damaged">the file is incomplete or damaged</string>
     <string name="backup_problem_no_space">this phone doesn\'t have enough free space</string>
@@ -1500,13 +1500,13 @@
     <string name="onboarding_restore">Restore from a backup</string>
 
     <string name="settings_menu_whats_new">What\'s new</string>
-    <string name="settings_menu_about">About Knit</string>
+    <string name="settings_menu_about">About Wavon</string>
     <string name="settings_menu_licenses">Open-source licenses</string>
-    <string name="about_title">About Knit</string>
+    <string name="about_title">About Wavon</string>
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_author">Jeffrey Walter Mixon</string>
     <string name="about_copyright">Copyright © 2026 %1$s</string>
-    <string name="about_license_notice">Knit is free software. You can redistribute it and change it under the GNU General Public License, version 3 or any later version, and it comes with no warranty. The License row below has the full text.</string>
+    <string name="about_license_notice">Wavon is free software. You can redistribute it and change it under the GNU General Public License, version 3 or any later version, and it comes with no warranty. The License row below has the full text.</string>
     <string name="about_source_code">Source code</string>
     <string name="about_source_code_subtitle">github.com/getknit/knit</string>
     <string name="about_report_problem">Report a problem</string>
@@ -1515,7 +1515,7 @@
     <string name="about_website_subtitle">getknit.app</string>
     <string name="about_license">License</string>
     <string name="about_licenses">Open-source licenses</string>
-    <string name="about_licenses_subtitle">The libraries and models Knit is built from</string>
+    <string name="about_licenses_subtitle">The libraries and models Wavon is built from</string>
     <string name="about_section_build">Build</string>
     <string name="about_build_version">Version</string>
     <string name="about_build_commit">Commit</string>
@@ -1535,7 +1535,7 @@
     <string name="about_capabilities_mask">All</string>
     <string name="about_copy_build_info">Copy build info</string>
     <string name="licenses_title">Open-source licenses</string>
-    <string name="licenses_intro">Knit is built from these open-source components. Tap one to read its license.</string>
+    <string name="licenses_intro">Wavon is built from these open-source components. Tap one to read its license.</string>
     <string name="licenses_section_runtime">Libraries</string>
     <string name="licenses_section_data">Bundled models and data</string>
     <string name="licenses_row_subtitle">%1$s · %2$s</string>
@@ -1549,8 +1549,8 @@
     <string name="crash_title">Last crash</string>
     <string name="crash_when">Saved %1$s</string>
     <string name="crash_empty">No crashes have been recorded on this phone.</string>
-    <string name="crash_explainer">Knit saved this on your phone the last time it closed unexpectedly. It stays here — nothing is sent anywhere unless you send it yourself.</string>
-    <string name="crash_native_note">Not every crash can be recorded. If Knit closed and nothing new turned up here, that\'s a kind of failure this can\'t capture — describe what you were doing instead.</string>
+    <string name="crash_explainer">Wavon saved this on your phone the last time it closed unexpectedly. It stays here — nothing is sent anywhere unless you send it yourself.</string>
+    <string name="crash_native_note">Not every crash can be recorded. If Wavon closed and nothing new turned up here, that\'s a kind of failure this can\'t capture — describe what you were doing instead.</string>
     <string name="crash_trace_header">Details</string>
     <string name="crash_action_report">Report on GitHub</string>
     <string name="crash_action_copy">Copy</string>
@@ -1561,7 +1561,7 @@
     <string name="crash_share_chooser_title">Send crash details</string>
     <string name="crash_share_error">Couldn\'t prepare the file to share.</string>
     <string name="crash_report_title">Report this on GitHub?</string>
-    <string name="crash_report_body">GitHub issues are public — anyone can read what you post. Knit removed ids, names and message text from this report before showing it to you, but read it over first. Your browser will open a bug form with the details filled in, and the full report will be on your clipboard to paste in.</string>
+    <string name="crash_report_body">GitHub issues are public — anyone can read what you post. Wavon removed ids, names and message text from this report before showing it to you, but read it over first. Your browser will open a bug form with the details filled in, and the full report will be on your clipboard to paste in.</string>
     <string name="crash_report_confirm">Open the form</string>
     <string name="crash_delete_title">Delete crash details?</string>
     <string name="crash_delete_body">This removes every saved crash report from this phone. It can\'t be undone.</string>
@@ -1573,7 +1573,7 @@
     <string name="field_log_row_supporting">How your radios have behaved over the last three days</string>
     <string name="field_log_open_action">Open field log</string>
     <string name="field_log_title">Field log</string>
-    <string name="field_log_explainer">When this is on, Knit keeps a short record of how this phone\'s radios behaved over the last three days: when links to other phones came and went, how strong they were, how fast files moved, and how long messages took. Sharing it with the Knit project helps tune Knit for the places people actually use it. It stays on this phone unless you share the file yourself.</string>
+    <string name="field_log_explainer">When this is on, Wavon keeps a short record of how this phone\'s radios behaved over the last three days: when links to other phones came and went, how strong they were, how fast files moved, and how long messages took. Sharing it with the Wavon project helps tune Wavon for the places people actually use it. It stays on this phone unless you share the file yourself.</string>
     <string name="field_log_privacy_note">The file holds no names, messages, contacts, phone ids or locations. Other phones appear as short codes like p3f9a01c2, and those codes change when you clear the log.</string>
     <string name="field_log_switch">Keep a field log</string>
     <string name="field_log_switch_note">Turning this off also deletes what\'s kept.</string>
@@ -1600,24 +1600,24 @@
     <!-- Diagnostics: the on-device model poison-pill (ADR 037). Plain language on purpose — "toxicity
          classifier" means nothing to the person reading it, and the honest part is which chats lost what. -->
     <string name="diagnostics_moderation_latched_label">Message checking is running reduced</string>
-    <string name="diagnostics_moderation_latched_body">Knit stopped using the on-device model that checks messages and photos, because loading it kept closing the app on this phone. Until it is back, messages are checked against the word lists only, and photos are not checked for explicit content.</string>
+    <string name="diagnostics_moderation_latched_body">Wavon stopped using the on-device model that checks messages and photos, because loading it kept closing the app on this phone. Until it is back, messages are checked against the word lists only, and photos are not checked for explicit content.</string>
     <string name="diagnostics_moderation_reset_action">Try the model again</string>
     <string name="diagnostics_moderation_reset_title">Try the model again?</string>
-    <string name="diagnostics_moderation_reset_body">Knit will try to load it once more the next time it starts. If it closes the app again, Knit will turn it back off.</string>
+    <string name="diagnostics_moderation_reset_body">Wavon will try to load it once more the next time it starts. If it closes the app again, Wavon will turn it back off.</string>
     <string name="diagnostics_moderation_reset_confirm">Try again</string>
     <string name="diagnostics_direct_host_off_label">This phone doesn\'t start direct Wi-Fi connections</string>
     <string name="diagnostics_direct_host_generic_body">It runs a generic system image over an older phone\'s drivers, and on this combination another phone connecting to one restarts this phone. It can still receive large files and join a call\'s direct connection. It can\'t send large files, and the calls it places go over other routes.</string>
-    <string name="diagnostics_direct_host_latched_body">Knit stopped starting them because Knit was closed twice while one was open, with no other cause. It can still receive large files and join a call\'s direct connection.</string>
+    <string name="diagnostics_direct_host_latched_body">Wavon stopped starting them because Wavon was closed twice while one was open, with no other cause. It can still receive large files and join a call\'s direct connection.</string>
     <string name="diagnostics_direct_host_reset_action">Start them again</string>
-    <string name="diagnostics_direct_host_reset_done">Knit will start direct Wi-Fi connections again</string>
+    <string name="diagnostics_direct_host_reset_done">Wavon will start direct Wi-Fi connections again</string>
     <string name="diagnostics_call_capture_fallback_label">Calls record from the backup microphone path</string>
     <string name="diagnostics_call_capture_standard_label">Calls record from the usual microphone path</string>
-    <string name="diagnostics_call_capture_generic_body">This phone runs a generic system image over an older phone\'s drivers, which lack the path calls usually record from. Knit records calls the way it records walkie messages and cancels echo itself. A Bluetooth headset\'s microphone may not be used.</string>
-    <string name="diagnostics_call_capture_silent_body">A call on this phone sent only silence on the usual path, so Knit moved to the one it records walkie messages from and cancels echo itself.</string>
+    <string name="diagnostics_call_capture_generic_body">This phone runs a generic system image over an older phone\'s drivers, which lack the path calls usually record from. Wavon records calls the way it records walkie messages and cancels echo itself. A Bluetooth headset\'s microphone may not be used.</string>
+    <string name="diagnostics_call_capture_silent_body">A call on this phone sent only silence on the usual path, so Wavon moved to the one it records walkie messages from and cancels echo itself.</string>
     <string name="diagnostics_call_capture_chosen_body">Set by hand for a test.</string>
     <string name="diagnostics_call_capture_reset_action">Use the usual path again</string>
     <string name="diagnostics_call_capture_reset_done">The next call records from this phone\'s default path</string>
-    <string name="diagnostics_moderation_reset_done">Knit will try the model again next time it starts</string>
+    <string name="diagnostics_moderation_reset_done">Wavon will try the model again next time it starts</string>
 
     <!-- Generic actions / content descriptions -->
     <string name="action_send">Send</string>
@@ -1667,7 +1667,7 @@
     <string name="relays_off_note">Turning this off stops new uploads. Sealed copies already on a relay are unreadable to it and expire within 48 hours.</string>
     <!-- The direct links switch (ADR 2026-10.a5yj): a phone-to-phone Internet connection to a contact, no relay in between. "This" is the switch itself. -->
     <string name="relays_direct_links_title">Connect directly to contacts</string>
-    <string name="relays_direct_links_subtitle">When a relay is slow, or won\'t carry a photo, Knit can connect you straight to a contact over the Internet, if you both have this on. A contact Knit tries to connect with learns your phone\'s IP address.</string>
+    <string name="relays_direct_links_subtitle">When a relay is slow, or won\'t carry a photo, Wavon can connect you straight to a contact over the Internet, if you both have this on. A contact Wavon tries to connect with learns your phone\'s IP address.</string>
     <string name="relays_empty">No relays added. The Internet plane stays off until you add one — your messages still travel by Wi-Fi and Bluetooth.</string>
     <string name="relays_add">Add relay</string>
     <string name="relays_add_title">Add a relay</string>
@@ -1712,36 +1712,36 @@
     </plurals>
     <string name="lora_open_settings">Open Bluetooth settings</string>
     <string name="lora_forget">Forget this board</string>
-    <string name="lora_setup_title">Set up this board for Knit</string>
-    <string name="lora_setup_body">Adds the Knit channel, renames the board so you can spot it on the mesh, marks it unmonitored so other Meshtastic users aren\'t left messaging it, stops it broadcasting its position and node info, and stops it relaying other radios\' traffic. It stays on the public Meshtastic frequency, so other radios can still pass Knit messages along.</string>
-    <string name="lora_setup_button">Set up this board for Knit</string>
-    <string name="lora_setup_done">Set up for Knit — sharing the public Meshtastic frequency, with its own broadcasts quieted.</string>
-    <string name="lora_setup_done_named">Set up for Knit as \u201C%1$s\u201D — sharing the public Meshtastic frequency, with its own broadcasts quieted.</string>
+    <string name="lora_setup_title">Set up this board for Wavon</string>
+    <string name="lora_setup_body">Adds the Wavon channel, renames the board so you can spot it on the mesh, marks it unmonitored so other Meshtastic users aren\'t left messaging it, stops it broadcasting its position and node info, and stops it relaying other radios\' traffic. It stays on the public Meshtastic frequency, so other radios can still pass Wavon messages along.</string>
+    <string name="lora_setup_button">Set up this board for Wavon</string>
+    <string name="lora_setup_done">Set up for Wavon — sharing the public Meshtastic frequency, with its own broadcasts quieted.</string>
+    <string name="lora_setup_done_named">Set up for Wavon as \u201C%1$s\u201D — sharing the public Meshtastic frequency, with its own broadcasts quieted.</string>
     <string name="lora_setup_restore_button">Undo setup and restore the board\'s settings</string>
     <string name="lora_setup_rename_button">Rename this board \u201C%1$s\u201D</string>
-    <string name="lora_setup_needs_rename">Set up for Knit, but still called \u201C%1$s\u201D on the mesh. Rename it and the board\'s own screen will say so too.</string>
-    <string name="lora_setup_needs_unmonitored">Set up for Knit, but the mesh isn\'t told nobody reads it. Knit only reads Knit\'s own messages, so an ordinary Meshtastic message sent to this board never reaches you.</string>
+    <string name="lora_setup_needs_rename">Set up for Wavon, but still called \u201C%1$s\u201D on the mesh. Rename it and the board\'s own screen will say so too.</string>
+    <string name="lora_setup_needs_unmonitored">Set up for Wavon, but the mesh isn\'t told nobody reads it. Wavon only reads Wavon\'s own messages, so an ordinary Meshtastic message sent to this board never reaches you.</string>
     <string name="lora_setup_unmonitored_button">Mark this board unmonitored</string>
-    <string name="lora_custom_primary_warning">This board\'s main channel has been renamed, which puts its radio on a different frequency. Other Knit boards won\'t hear it. Set the main channel back to the default in the Meshtastic app.</string>
-    <string name="lora_preset_mismatch_notice">This board is set to %1$s rather than this region\'s usual %2$s. Radios on different presets can\'t hear each other, so every other Knit board you want to reach has to be set to %1$s too.</string>
-    <string name="lora_setup_confirm_title">Set this board up for Knit?</string>
-    <string name="lora_setup_confirm_body">This adds the Knit channel to your board and changes a few of its settings: it renames the board \u201CKnit\u201D so you can pick it out on the mesh, stops broadcasting its position and node info, and stops relaying other radios\' traffic to save battery.\n\nIt also marks the board \u201Cunmonitored\u201D. Knit only reads Knit\'s own messages, so an ordinary Meshtastic message sent to this board would never reach you \u2014 the mark tells other people\'s apps that, instead of letting them write to a board nobody is reading.\n\nYour board\'s own main channel is left alone and it stays on the public Meshtastic frequency, so other radios can still pass your messages along.\n\nYou can undo this at any time.</string>
+    <string name="lora_custom_primary_warning">This board\'s main channel has been renamed, which puts its radio on a different frequency. Other Wavon boards won\'t hear it. Set the main channel back to the default in the Meshtastic app.</string>
+    <string name="lora_preset_mismatch_notice">This board is set to %1$s rather than this region\'s usual %2$s. Radios on different presets can\'t hear each other, so every other Wavon board you want to reach has to be set to %1$s too.</string>
+    <string name="lora_setup_confirm_title">Set this board up for Wavon?</string>
+    <string name="lora_setup_confirm_body">This adds the Wavon channel to your board and changes a few of its settings: it renames the board \u201CKnit\u201D so you can pick it out on the mesh, stops broadcasting its position and node info, and stops relaying other radios\' traffic to save battery.\n\nIt also marks the board \u201Cunmonitored\u201D. Wavon only reads Wavon\'s own messages, so an ordinary Meshtastic message sent to this board would never reach you \u2014 the mark tells other people\'s apps that, instead of letting them write to a board nobody is reading.\n\nYour board\'s own main channel is left alone and it stays on the public Meshtastic frequency, so other radios can still pass your messages along.\n\nYou can undo this at any time.</string>
     <string name="lora_setup_confirm_action">Set up</string>
     <string name="lora_provision_running">Configuring board…</string>
-    <string name="lora_provisioned">Board set up for Knit. It may reboot to apply this — it will reconnect on its own.</string>
-    <string name="lora_provision_already">This board is already set up for Knit.</string>
+    <string name="lora_provisioned">Board set up for Wavon. It may reboot to apply this — it will reconnect on its own.</string>
+    <string name="lora_provision_already">This board is already set up for Wavon.</string>
     <string name="lora_provision_no_slot">No free channel slot on the board. Free one in the Meshtastic app, then try again.</string>
     <!-- The dedicated-frequency setup (ADR 067). -->
     <string name="lora_setup_dedicated_button">Set up on a dedicated frequency</string>
     <!-- PluralsCandidate is a false positive: %1$d is a slot number, not a count. -->
     <string name="lora_setup_dedicated_body" tools:ignore="PluralsCandidate">Pins the radio to slot %1$d instead of the public Meshtastic frequency.</string>
     <string name="lora_setup_shared_button">Go back to the shared frequency</string>
-    <string name="lora_setup_dedicated_active">This board is on a dedicated frequency, so Knit is using the full airtime allowance your region permits. The Meshtastic room is hidden while it stays there, because no public radio can hear it. Going back moves only the radio; the board stays set up for Knit.</string>
-    <string name="lora_setup_dedicated_unavailable">Knit has no dedicated slot for this board\'s region, so this setup is unavailable here.</string>
+    <string name="lora_setup_dedicated_active">This board is on a dedicated frequency, so Wavon is using the full airtime allowance your region permits. The Meshtastic room is hidden while it stays there, because no public radio can hear it. Going back moves only the radio; the board stays set up for Wavon.</string>
+    <string name="lora_setup_dedicated_unavailable">Wavon has no dedicated slot for this board\'s region, so this setup is unavailable here.</string>
     <string name="lora_setup_dedicated_confirm_title">Set this board up on its own frequency?</string>
-    <string name="lora_setup_dedicated_confirm_body">Everything the normal setup does, plus the radio moves to a frequency only Knit boards use.\n\nThis is for places with no Meshtastic community nearby. You gain the whole airtime allowance your region permits instead of the tenth Knit normally limits itself to \u2014 but no stranger\'s radio will relay your messages any more, so only your own boards carry them.\n\nEvery board in your fleet must be set up this way to talk to the others. You can undo this at any time.</string>
+    <string name="lora_setup_dedicated_confirm_body">Everything the normal setup does, plus the radio moves to a frequency only Wavon boards use.\n\nThis is for places with no Meshtastic community nearby. You gain the whole airtime allowance your region permits instead of the tenth Wavon normally limits itself to \u2014 but no stranger\'s radio will relay your messages any more, so only your own boards carry them.\n\nEvery board in your fleet must be set up this way to talk to the others. You can undo this at any time.</string>
     <string name="lora_provision_shared">Board back on the shared Meshtastic frequency. It may reboot to apply this — it will reconnect on its own.</string>
-    <string name="lora_provision_no_dedicated_slot">Knit won\'t pick a dedicated frequency for this board\'s region. Nothing was changed.</string>
+    <string name="lora_provision_no_dedicated_slot">Wavon won\'t pick a dedicated frequency for this board\'s region. Nothing was changed.</string>
     <string name="lora_provision_failed">Couldn\'t configure the board. Make sure it\'s connected and try again.</string>
     <string name="lora_provision_not_ready">Connect to the board first, then set it up.</string>
     <string name="lora_restored">Board restored to its own name and settings. LoRa is switched off until you set a board up again.</string>
@@ -1769,7 +1769,7 @@
     </plurals>
     <!-- The Meshtastic room: mirroring the board's own primary channel into a room on this phone (ADR 2026-09.26q3). -->
     <string name="lora_room_title">Meshtastic room</string>
-    <string name="lora_room_subtitle">Show your radio\'s own channel as a room in Knit, so you can read and join whatever else is on it. Off, the room is hidden and silent and Knit ignores that channel — your board still carries Knit\'s own messages.</string>
+    <string name="lora_room_subtitle">Show your radio\'s own channel as a room in Wavon, so you can read and join whatever else is on it. Off, the room is hidden and silent and Wavon ignores that channel — your board still carries Wavon\'s own messages.</string>
     <!-- ADR 067: the room row's subtitle while the board is on a dedicated frequency. -->
     <string name="lora_room_subtitle_dedicated">Hidden while this board is on a dedicated frequency: no public radio can hear it, so there is no channel to read. Restore the board to get the room back.</string>
     <string name="lora_airtime">Airtime %1$d%% of the current budget</string>
@@ -1812,9 +1812,9 @@
     <string name="relays_calls_key_bound_elsewhere">%1$s · in use on another phone</string>
     <string name="relays_move_here">Move it here</string>
     <string name="relays_move_from">You can move it here from %1$s</string>
-    <string name="relays_move_title">Move Knit Anywhere to this phone?</string>
-    <string name="relays_move_body">Knit Anywhere from %1$s works on one phone at a time. Moving it here stops it on the other phone, and it can\'t be moved again for a while.</string>
-    <string name="relays_move_done">Knit Anywhere now works on this phone</string>
+    <string name="relays_move_title">Move Wavon Anywhere to this phone?</string>
+    <string name="relays_move_body">Wavon Anywhere from %1$s works on one phone at a time. Moving it here stops it on the other phone, and it can\'t be moved again for a while.</string>
+    <string name="relays_move_done">Wavon Anywhere now works on this phone</string>
     <string name="relays_move_failed">Couldn\'t move it. Try again later.</string>
     <string name="relays_move_unknown_key">The issuer doesn\'t recognise this key</string>
     <string name="relays_move_ended">This ticket key has ended</string>
@@ -1876,7 +1876,7 @@
     <!-- The socket opened and the relay never spoke (no hello, or it went quiet after one) -->
     <string name="relays_error_unresponsive">Not answering</string>
     <!-- The relay's advertised limits cannot carry this app's records (its maxRecord, or an overlong listing) -->
-    <string name="relays_error_incompatible">Not compatible with this version of Knit</string>
+    <string name="relays_error_incompatible">Not compatible with this version of Wavon</string>
     <string name="relays_error_other">Refused a request (%1$s)</string>
 
     <!-- First-enable consent -->
@@ -1914,11 +1914,11 @@
     <string name="relays_invite_share">Share invite link</string>
     <string name="relays_invite_copy">Copy invite link</string>
     <!-- The clipboard's label for a copied relay invite; some keyboards and launchers show it. -->
-    <string name="relays_invite_clip_label">Knit relay invite</string>
-    <string name="relays_invite_share_text">Join this relay on Knit: %1$s</string>
+    <string name="relays_invite_clip_label">Wavon relay invite</string>
+    <string name="relays_invite_share_text">Join this relay on Wavon: %1$s</string>
     <string name="relays_invite_chooser_title">Share relay invite</string>
     <string name="relays_invite_copied">Invite link copied</string>
-    <string name="relays_invite_refused">That\'s not a Knit relay invite.</string>
+    <string name="relays_invite_refused">That\'s not a Wavon relay invite.</string>
     <string name="relays_invite_refused_url">That invite points at a relay this app can\'t use.</string>
     <string name="relays_invite_applied">Added %1$s</string>
 
@@ -1931,7 +1931,7 @@
     <string name="chat_relay_pending_body">This conversation does not have a relay channel yet. It usually appears on its own once both sides have exchanged encryption keys. Until then, messages travel by Wi-Fi and Bluetooth.</string>
     <string name="chat_relay_no_fs">This conversation can\'t use relays</string>
     <string name="chat_relay_no_fs_title">Relays need forward secrecy</string>
-    <string name="chat_relay_no_fs_body">Messages here travel by Wi-Fi and Bluetooth, end-to-end encrypted. Relays carry a direct message only when both sides use forward secrecy, and %1$s\'s version of Knit doesn\'t support it.</string>
+    <string name="chat_relay_no_fs_body">Messages here travel by Wi-Fi and Bluetooth, end-to-end encrypted. Relays carry a direct message only when both sides use forward secrecy, and %1$s\'s version of Wavon doesn\'t support it.</string>
     <string name="chat_relay_notice_dismiss">Dismiss</string>
     <string name="chat_relay_not_relayed">Not on relays</string>
     <string name="chat_relay_not_relayed_desc">Your relays won\'t carry this attachment</string>
@@ -1985,7 +1985,7 @@
     <!-- The busy-band brake, room posts only: the radio reports the shared channel busy, so posts to people behind it wait, and leave LoRa out if still busy 15 minutes after the post. -->
     <string name="chat_lora_room_band_busy">The LoRa channel is busy — posts wait to reach distant people</string>
     <string name="chat_lora_room_band_busy_title">The LoRa channel is busy</string>
-    <string name="chat_lora_room_band_busy_body">Some people here were last heard over the LoRa radio, and the LoRa channel is crowded right now, so Knit holds back to leave room for other radios. Everyone in Wi-Fi or Bluetooth range still gets your posts straight away; posts to the distant ones wait until the channel quiets down, and don\'t go over LoRa at all if it\'s still busy 15 minutes after you post.</string>
+    <string name="chat_lora_room_band_busy_body">Some people here were last heard over the LoRa radio, and the LoRa channel is crowded right now, so Wavon holds back to leave room for other radios. Everyone in Wi-Fi or Bluetooth range still gets your posts straight away; posts to the distant ones wait until the channel quiets down, and don\'t go over LoRa at all if it\'s still busy 15 minutes after you post.</string>
     <!-- A group thread: the plane refuses group-form frames, so this is a capability, not congestion. -->
     <string name="chat_lora_group">Group chats don\'t travel over LoRa — distant members get these later</string>
     <string name="chat_lora_group_title">Group chats don\'t travel over LoRa</string>
@@ -2005,7 +2005,7 @@
     <string name="chat_mesh_signed">signed</string>
     <string name="chat_mesh_signature_mismatch">signature doesn\'t match</string>
     <string name="chat_mesh_match_title">Might not be %1$s</string>
-    <string name="chat_mesh_match_body">%1$s\'s profile says they use this radio, and this post came from that radio\'s number. That is the whole match: it carried no signature Knit could check against that profile. Any radio can announce that number and any name, so Knit has no way to check that %1$s wrote this one. Open their profile if it helps, but read it as a guess about who spoke, not a fact.</string>
+    <string name="chat_mesh_match_body">%1$s\'s profile says they use this radio, and this post came from that radio\'s number. That is the whole match: it carried no signature Wavon could check against that profile. Any radio can announce that number and any name, so Wavon has no way to check that %1$s wrote this one. Open their profile if it helps, but read it as a guess about who spoke, not a fact.</string>
     <string name="chat_mesh_match_open">Open profile</string>
     <string name="chat_mesh_direct">heard directly</string>
     <plurals name="chat_mesh_hops">
@@ -2019,7 +2019,7 @@
     <string name="chat_mesh_room_notice">Unencrypted radio channel — names not verified unless marked</string>
     <string name="chat_mesh_room_notice_keyed">Not end-to-end encrypted — names not verified unless marked</string>
     <string name="chat_mesh_room_title">Your radio\'s primary channel</string>
-    <string name="chat_mesh_room_body">This room shows the primary channel of the Meshtastic radio paired to this phone. Knit\'s encryption does not reach it: nothing here is end-to-end encrypted, and on the standard Meshtastic channel the key is public, so anyone with a radio can read it. Anyone with a radio in range can post and anyone can claim any name, so treat both as unverified, even a name that matches one of your contacts. The one exception is a contact\'s name with a shield beside it: their radio signed that post, and the signature checked out against the radio their profile names. A matching name without the shield is still a guess. Some posts arrive from the Internet rather than from anyone nearby. What you post here leaves through your own radio, under the radio\'s name rather than yours.</string>
+    <string name="chat_mesh_room_body">This room shows the primary channel of the Meshtastic radio paired to this phone. Wavon\'s encryption does not reach it: nothing here is end-to-end encrypted, and on the standard Meshtastic channel the key is public, so anyone with a radio can read it. Anyone with a radio in range can post and anyone can claim any name, so treat both as unverified, even a name that matches one of your contacts. The one exception is a contact\'s name with a shield beside it: their radio signed that post, and the signature checked out against the radio their profile names. A matching name without the shield is still a guess. Some posts arrive from the Internet rather than from anyone nearby. What you post here leaves through your own radio, under the radio\'s name rather than yours.</string>
     <string name="chat_mesh_hint">Post unencrypted to the radio channel</string>
     <string name="chat_mesh_hint_keyed">Post to the radio channel, not end-to-end encrypted</string>
     <!-- The composer when the room has no radio to post through, or the radio is down. The first two replace
@@ -2051,8 +2051,8 @@
     <string name="chat_mesh_consent_can_title">Who can see this</string>
     <string name="chat_mesh_consent_can_body">Anyone with a Meshtastic radio in range. Many radios also pass this channel on to a public Internet server, where it is stored by people you will never meet.</string>
     <string name="chat_mesh_consent_cannot_title">What does not go out</string>
-    <string name="chat_mesh_consent_cannot_body">Your picture, your contacts, and everything in your other conversations. Those stay on Knit\'s own channel.</string>
-    <string name="chat_mesh_consent_scope">Your Knit name stays off the air — a post goes out under your radio\'s name, “Knit” and four characters. A contact whose phone already knows that radio still sees the post as yours.</string>
+    <string name="chat_mesh_consent_cannot_body">Your picture, your contacts, and everything in your other conversations. Those stay on Wavon\'s own channel.</string>
+    <string name="chat_mesh_consent_scope">Your Wavon name stays off the air — a post goes out under your radio\'s name, “Wavon” and four characters. A contact whose phone already knows that radio still sees the post as yours.</string>
     <string name="chat_mesh_consent_accept">Post</string>
     <string name="chat_mesh_consent_decline">Not now</string>
     <string name="chat_mesh_subtitle">Your radio\'s primary channel</string>
@@ -2096,7 +2096,7 @@
     <!-- The supporter badge (docs/SUPPORTER_BADGE.md §7). No product name, price, link or call to action (contract's copy rules). -->
     <string name="badge_supporter">Supporter</string>
     <string name="badge_supporter_mark">Supporter badge</string>
-    <string name="badge_supporter_sheet">%1$s supports Knit.</string>
+    <string name="badge_supporter_sheet">%1$s supports Wavon.</string>
     <string name="profile_badge_toggle">Show my supporter badge</string>
     <string name="profile_badge_toggle_summary">Adds a small mark to your photo for the people your profile reaches.</string>
     <string name="profile_badge_lapsed">Your badge has lapsed, so it isn\'t showing. It comes back once your ticket key is current.</string>
@@ -2147,22 +2147,22 @@
     <string name="settings_translate_into_title">Translate messages into</string>
     <string name="settings_translate_into_auto">Automatic (%1$s)</string>
     <string name="settings_translate_into_auto_none">Automatic</string>
-    <string name="settings_translate_into_body">Automatic uses your phone\'s language. If your phone is in English, or in a language Knit can\'t translate into, it uses the language you write in.</string>
+    <string name="settings_translate_into_body">Automatic uses your phone\'s language. If your phone is in English, or in a language Wavon can\'t translate into, it uses the language you write in.</string>
     <string name="translate_preview_draft" translatable="false">¿Vienes al parque más tarde?</string>
     <string name="onboarding_how_share_title">Grow your nearby network</string>
-    <string name="onboarding_how_share_body">Invite friends and neighbors to Knit. More people nearby using Knit means a stronger local network in your area.</string>
+    <string name="onboarding_how_share_body">Invite friends and neighbors to Wavon. More people nearby using Wavon means a stronger local network in your area.</string>
     <string name="settings_liquid_glass_title">Liquid Glass</string>
     <string name="settings_liquid_glass_subtitle">Translucent glass composer and floating overlays where messages scroll softly behind.</string>
-    <string name="settings_share_app_title">Share Knit</string>
-    <string name="settings_share_app_subtitle">Send the Knit app directly to another phone over Quick Share or Bluetooth.</string>
+    <string name="settings_share_app_title">Share Wavon</string>
+    <string name="settings_share_app_subtitle">Send the Wavon app directly to another phone over Quick Share or Bluetooth.</string>
     <string name="channel_updates_name">App updates</string>
-    <string name="channel_updates_desc">Notifications when a verified Knit update is found nearby or ready to install.</string>
-    <string name="p2p_update_notif_title">Knit Update</string>
+    <string name="channel_updates_desc">Notifications when a verified Wavon update is found nearby or ready to install.</string>
+    <string name="p2p_update_notif_title">Wavon Update</string>
     <string name="p2p_update_discovered_downloading">An update was found nearby — downloading in the background</string>
     <string name="p2p_update_discovered_manual">An update (%1$s) was found nearby</string>
     <string name="p2p_update_ready_install">Update ready — tap to install</string>
     <string name="settings_auto_download_updates_title">Auto-download updates from nearby devices</string>
-    <string name="settings_auto_download_updates_subtitle">Automatically fetch verified app updates from nearby Knit devices in the background.</string>
+    <string name="settings_auto_download_updates_subtitle">Automatically fetch verified app updates from nearby Wavon devices in the background.</string>
     <string name="settings_p2p_update_status_downloading">Downloading update %1$s — %2$d%%</string>
     <string name="settings_p2p_update_status_waiting">Update %1$s (%2$d%%) — waiting for a nearby source</string>
     <string name="settings_p2p_update_status_paused">Update %1$s (%2$d%%) — auto-download paused</string>

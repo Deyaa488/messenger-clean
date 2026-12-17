@@ -40,7 +40,7 @@ class GallerySaver(
                 ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, "knit-$hash.$ext")
                     put(MediaStore.Images.Media.MIME_TYPE, mime)
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Knit")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Wavon")
                     // Hide the row until the bytes are fully written, then flip it visible below.
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
@@ -79,7 +79,7 @@ class GallerySaver(
                 ContentValues().apply {
                     put(MediaStore.Video.Media.DISPLAY_NAME, "knit-$hash.$ext")
                     put(MediaStore.Video.Media.MIME_TYPE, mime)
-                    put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/Knit")
+                    put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/Wavon")
                     put(MediaStore.Video.Media.IS_PENDING, 1)
                 }
             val resolver = context.contentResolver

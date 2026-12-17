@@ -128,7 +128,7 @@ class AndroidTransferFiles(
     }
 
     private companion object {
-        const val FOLDER = "Knit"
+        const val FOLDER = "Wavon"
         const val DEFAULT_MIME = "application/octet-stream"
     }
 }

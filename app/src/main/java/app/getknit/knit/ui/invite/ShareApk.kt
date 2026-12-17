@@ -64,10 +64,10 @@ private fun copyBaseApk(
     source: File,
 ): File {
     val dir = File(context.cacheDir, "apk").apply { mkdirs() }
-    val dest = File(dir, "Knit-${BuildConfig.VERSION_NAME}.apk")
+    val dest = File(dir, "Wavon-${BuildConfig.VERSION_NAME}.apk")
     // Remove stale APKs from earlier versions so cache does not grow across updates.
     dir.listFiles()?.forEach { file ->
-        if (file.name.startsWith("Knit-") && file.name.endsWith(".apk") && file != dest) {
+        if ((file.name.startsWith("Wavon-") || file.name.startsWith("Knit-")) && file.name.endsWith(".apk") && file != dest) {
             runCatching { file.delete() }
         }
     }

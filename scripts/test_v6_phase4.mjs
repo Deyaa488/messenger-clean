@@ -151,7 +151,7 @@ test('6. Native Settings Share Knit row integrates packaging-aware ShareApk with
   assert.ok(settingsScreen.includes('R.string.share_app_error_storage') && settingsScreen.includes('R.string.share_app_error'), 'SettingsScreen must handle storage and generic errors gracefully');
   assert.ok(shareApk.includes('appInfo.splitSourceDirs.isNullOrEmpty()'), 'ShareApk must detect split vs single APK');
   assert.ok(shareApk.includes('buildSharableSplitApk('), 'ShareApk must merge split APKs');
-  assert.ok(shareApk.includes('file.name.startsWith("Knit-") && file.name.endsWith(".apk") && file != dest'), 'ShareApk must clean stale older cached APKs');
+  assert.ok(shareApk.includes('(file.name.startsWith("Wavon-") || file.name.startsWith("Knit-")) && file.name.endsWith(".apk") && file != dest'), 'ShareApk must clean stale older cached APKs');
   assert.ok(shareApk.includes('ClipData.newRawUri(null, uri)'), 'ShareApk must attach ClipData for reliable URI permission grant');
 });
 

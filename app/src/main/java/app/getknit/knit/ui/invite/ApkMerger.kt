@@ -54,7 +54,7 @@ internal fun collectSplitPaths(
 internal fun mergedApkFileName(
     versionName: String,
     versionCode: Long,
-): String = "Knit-$versionName-$versionCode-merged-r$MERGE_FORMAT_REV.apk"
+): String = "Wavon-$versionName-$versionCode-merged-r$MERGE_FORMAT_REV.apk"
 
 /**
  * Merges the [splitPaths] of a Play App Bundle install into one standalone-installable, re-signed APK and

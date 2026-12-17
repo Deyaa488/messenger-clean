@@ -89,7 +89,7 @@ internal fun LicensesScreenContent(
             }
             item(key = "knit") {
                 NoticeRow(
-                    name = "Knit",
+                    name = "Wavon",
                     subtitle =
                         stringResource(
                             R.string.licenses_row_subtitle,

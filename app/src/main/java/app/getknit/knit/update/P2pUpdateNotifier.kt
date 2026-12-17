@@ -155,7 +155,7 @@ object P2pUpdateInstaller {
     ): File {
         val safeVer = versionName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "latest" }
         val dir = File(context.cacheDir, "apk").apply { mkdirs() }
-        return File(dir, "Knit-update-$safeVer.apk")
+        return File(dir, "Wavon-update-$safeVer.apk")
     }
 
     fun canRequestInstalls(context: Context): Boolean =
