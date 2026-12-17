@@ -52,9 +52,9 @@ class GlobalVerificationAndHistoryTest {
         assertTrue(
             "Peer B must trust cryptographically signed VERIFY from Dev A",
             AdminAuthorityPolicy.isAuthorizedAdmin(
-                issuerNodeId = devNode,
-                selfNodeId = peerB,
-                isLocalDevUnlocked = false,
+                senderNodeId = devNode,
+                localNodeId = peerB,
+                localDevUnlocked = false,
                 cmd = decoded,
             ),
         )
@@ -67,9 +67,9 @@ class GlobalVerificationAndHistoryTest {
         assertFalse(
             "Unsigned/forged VERIFY must be rejected",
             AdminAuthorityPolicy.isAuthorizedAdmin(
-                issuerNodeId = attacker,
-                selfNodeId = peerB,
-                isLocalDevUnlocked = false,
+                senderNodeId = attacker,
+                localNodeId = peerB,
+                localDevUnlocked = false,
                 cmd = forgedCmd,
             ),
         )
@@ -77,7 +77,7 @@ class GlobalVerificationAndHistoryTest {
         val tamperedCmd = decoded.copy(targetNodeId = attacker)
         assertFalse(
             "Tampered targetNodeId must fail HMAC verification",
-            AdminAuthorityPolicy.verifyCommandAuth(devNode, tamperedCmd),
+            AdminAuthorityPolicy.verifyCommandAuth(devNode, "VERIFY", "${tamperedCmd.targetNodeId}|${tamperedCmd.issuedAtMs}", tamperedCmd.auth),
         )
 
         val t2 = t1 + 5_000L
@@ -91,9 +91,9 @@ class GlobalVerificationAndHistoryTest {
         assertTrue(
             "Signed UNVERIFY must be authorized on remote peers",
             AdminAuthorityPolicy.isAuthorizedAdmin(
-                issuerNodeId = devNode,
-                selfNodeId = peerB,
-                isLocalDevUnlocked = false,
+                senderNodeId = devNode,
+                localNodeId = peerB,
+                localDevUnlocked = false,
                 cmd = decodedRevoke,
             ),
         )
@@ -130,12 +130,13 @@ class GlobalVerificationAndHistoryTest {
         // Step 2: D3 decodes and cryptographically verifies the original developer signature (without trusting D2 as admin!)
         val decodedOnD3 = CommunityModerationCodec.decode(wireToD3.first()) as? CommunityModerationCodec.Command.SyncVerified
         assertNotNull(decodedOnD3)
+        val relayedRec = decodedOnD3!!.records.first()
         assertTrue(
-            AdminAuthorityPolicy.isAuthorizedAdmin(
-                issuerNodeId = dev2,
-                selfNodeId = dev3,
-                isLocalDevUnlocked = false,
-                cmd = decodedOnD3,
+            AdminAuthorityPolicy.verifyCommandAuth(
+                issuerNodeId = relayedRec.issuerNodeId,
+                op = if (relayedRec.verified) "VERIFY" else "UNVERIFY",
+                corePayload = "${relayedRec.targetNodeId}|${relayedRec.issuedAtMs}",
+                authTag = relayedRec.auth,
             ),
         )
         assertEquals(userX, decodedOnD3!!.records.first().targetNodeId)
@@ -206,10 +207,10 @@ class GlobalVerificationAndHistoryTest {
         assertEquals(0.5f, CameraZoomPolicy.applyPinch(0.8f, 0.3f, 0.5f, 10f), 0.001f)
         assertEquals(2.4f, CameraZoomPolicy.applyPinch(1.2f, 2.0f, 0.5f, 10f), 0.001f)
 
-        assertEquals("0.5×", CameraZoomPolicy.formatZoomLabel(0.5f))
-        assertEquals("1×", CameraZoomPolicy.formatZoomLabel(1.0f))
-        assertEquals("2.3×", CameraZoomPolicy.formatZoomLabel(2.34f))
-        assertEquals("5×", CameraZoomPolicy.formatZoomLabel(5.02f))
+        assertEquals("0.5x", CameraZoomPolicy.formatLabel(0.5f))
+        assertEquals("1x", CameraZoomPolicy.formatLabel(1.0f))
+        assertEquals("2.3x", CameraZoomPolicy.formatLabel(2.34f))
+        assertEquals("5x", CameraZoomPolicy.formatLabel(5.02f))
     }
 
     // -------------------------------------------------------------------------
