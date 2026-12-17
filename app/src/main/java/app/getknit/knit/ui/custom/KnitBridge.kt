@@ -198,6 +198,10 @@ data class UiConversation(
     val isGroup: Boolean = false,
     val isRoom: Boolean = false,
     val messages: List<UiMessage>,
+    val totalMessages: Int = 0,
+    val hasMoreHistory: Boolean = false,
+    val oldestCursorSentAt: Long = 0L,
+    val oldestCursorId: String = "",
     val pinned: Boolean = false,
     val archived: Boolean = false,
     val muted: Boolean = false,
@@ -347,6 +351,7 @@ class KnitBridge(
     private var typingWatchJob: Job? = null
     private var arrivalsWatchJob: Job? = null
     private val conversationMessageJobs = ConcurrentHashMap<String, Job>()
+    private val INITIAL_HISTORY_PAGE_SIZE = 80
     private val knownMessageStates = ConcurrentHashMap<String, MessageDeliverySnapshot>()
     private val peerCosmeticsFromMessages = ConcurrentHashMap<String, DevCosmetics>()
 
@@ -398,6 +403,13 @@ class KnitBridge(
                 }
             }
         }
+        scope.launch {
+            moderationEngine.stateFlow.collect {
+                if (jsReady && !isDestroyed) {
+                    pushModerationUpdateToJs()
+                }
+            }
+        }
         debugLog("KnitBridge init (initialConversationId=$initialConversationId)")
         startObservingMeshEvents()
     }
@@ -407,6 +419,9 @@ class KnitBridge(
             Log.d(KNIT_UI_TAG, msg)
         }
     }
+
+    val isContentLoaded: Boolean
+        get() = pageLoaded && jsReady
 
     fun onPageReady() {
         pageLoaded = true
@@ -537,7 +552,7 @@ class KnitBridge(
             val dir = withContext(Dispatchers.IO) { peerRepository.observeDirectory().first() }
             val messages =
                 withContext(Dispatchers.IO) {
-                    messageRepository.observeNewestMessages(convId, 60).first()
+                    messageRepository.observeNewestMessages(convId, INITIAL_HISTORY_PAGE_SIZE).first()
                 }
             val reactionsInConv =
                 withContext(Dispatchers.IO) {
@@ -610,14 +625,123 @@ class KnitBridge(
                     )
             }
 
+            val oldestRaw = messages.minWithOrNull(compareBy<MessageEntity>({ it.sentAt }, { it.id }))
+            val hasMore =
+                if (oldestRaw != null) {
+                    withContext(Dispatchers.IO) {
+                        messageRepository.loadOlderMessages(convId, oldestRaw.sentAt, oldestRaw.id, 1).isNotEmpty()
+                    }
+                } else {
+                    false
+                }
+            val oldestCursorSentAt = oldestRaw?.sentAt ?: 0L
+            val oldestCursorId = oldestRaw?.id.orEmpty()
             val msgsJson = sanitizeJsonForJs(json.encodeToString(uiMsgs))
             evaluateJs(
                 "if (window.KnitBridge && window.KnitBridge.onConversationLoaded) " +
-                    "window.KnitBridge.onConversationLoaded('${escapeJs(convId)}', $msgsJson);",
+                    "window.KnitBridge.onConversationLoaded('${escapeJs(convId)}', $msgsJson, $hasMore, $oldestCursorSentAt, '${escapeJs(oldestCursorId)}');",
             )
         } catch (e: Exception) {
             if (e !is CancellationException) {
                 Log.e(KNIT_UI_TAG, "Error loading conversation messages for $convId", e)
+            }
+        }
+    }
+
+
+    /**
+     * Keyset-cursor pagination for scrolling upward through arbitrarily long conversation histories
+     * (1,000+ messages). Loads strictly older rows from Room without offset drift, preserves causal
+     * ordering and attachments, and delivers the page to `window.KnitBridge.onOlderMessagesLoaded`.
+     */
+    @JavascriptInterface
+    fun loadOlderMessages(
+        convId: String,
+        beforeSentAt: Long,
+        beforeId: String,
+        limit: Int,
+    ) {
+        if (isDestroyed || convId.isBlank() || beforeSentAt <= 0L || beforeId.isBlank()) return
+        val pageSize = limit.coerceIn(20, 200)
+        scope.launch(Dispatchers.IO) {
+            try {
+                val myNodeId = identity.nodeId()
+                val rawPage = messageRepository.loadOlderMessages(convId, beforeSentAt, beforeId, pageSize)
+                if (rawPage.isEmpty()) {
+                    evaluateJs(
+                        "if (window.KnitBridge && window.KnitBridge.onOlderMessagesLoaded) " +
+                            "window.KnitBridge.onOlderMessagesLoaded('${escapeJs(convId)}', [], false, 0, '');",
+                    )
+                    return@launch
+                }
+                val dir = peerRepository.observeDirectory().first()
+                val reactionsInConv = reactionRepository.observeReactionsIn(convId).first().groupBy { it.messageId }
+
+                // Preserve causal ordering (arrivedAt for incoming, sentAt for own, id tiebreak)
+                val sortedPage =
+                    rawPage.sortedWith(
+                        compareBy<MessageEntity> { if (it.senderId == myNodeId) it.sentAt else (it.arrivedAt ?: it.sentAt) }
+                            .thenBy { it.sentAt }
+                            .thenBy { it.id },
+                    )
+                val effectiveTsById = HashMap<String, Long>(sortedPage.size)
+                var lastAssignedTs = 0L
+                for (sm in sortedPage) {
+                    var t = if (sm.senderId == myNodeId) sm.sentAt else (sm.arrivedAt ?: sm.sentAt)
+                    val replyTs = sm.replyToId?.let { effectiveTsById[it] }
+                    if (replyTs != null && t <= replyTs) t = replyTs + 1L
+                    if (t <= lastAssignedTs) t = lastAssignedTs + 1L
+                    effectiveTsById[sm.id] = t
+                    lastAssignedTs = t
+                }
+                val maxReadSentAt =
+                    rawPage
+                        .filter { m ->
+                            m.senderId == myNodeId &&
+                                reactionsInConv[m.id]?.any { r -> r.emoji == "\u2063READ\u2063" && r.reactorNodeId != myNodeId } == true
+                        }.maxOfOrNull { it.sentAt } ?: -1L
+
+                applyModerationPass(sortedPage, myNodeId, dir)
+                val uiMsgs =
+                    sortedPage.mapNotNull { m ->
+                        val rawReacts = reactionsInConv[m.id]?.filter { !it.emoji.isNullOrBlank() && it.emoji != "\u2063READ\u2063" }.orEmpty()
+                        val rList = rawReacts.mapNotNull { it.emoji }
+                        val rEntries = rawReacts.map { r ->
+                            val isMine = r.reactorNodeId == myNodeId
+                            UiReaction(emoji = r.emoji!!, userId = if (isMine) "me" else r.reactorNodeId, isMine = isMine)
+                        }
+                        runCatching {
+                            m.toUiMessageOrNull(
+                                myNodeId = myNodeId,
+                                dir = dir,
+                                blobs = blobs,
+                                reactionsList = rList,
+                                reactionEntries = rEntries,
+                                isReadByPeer = (m.senderId == myNodeId && m.sentAt <= maxReadSentAt),
+                                effectiveTs = effectiveTsById[m.id],
+                                includeMedia = true,
+                            )
+                        }.getOrNull()
+                    }
+
+                val oldestRaw = rawPage.minWithOrNull(compareBy<MessageEntity>({ it.sentAt }, { it.id }))
+                val hasMore =
+                    if (oldestRaw != null) {
+                        messageRepository.loadOlderMessages(convId, oldestRaw.sentAt, oldestRaw.id, 1).isNotEmpty()
+                    } else {
+                        false
+                    }
+                val nextCursorSentAt = oldestRaw?.sentAt ?: 0L
+                val nextCursorId = oldestRaw?.id.orEmpty()
+                val msgsJson = sanitizeJsonForJs(json.encodeToString(uiMsgs))
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onOlderMessagesLoaded) " +
+                        "window.KnitBridge.onOlderMessagesLoaded('${escapeJs(convId)}', $msgsJson, $hasMore, $nextCursorSentAt, '${escapeJs(nextCursorId)}');",
+                )
+            } catch (e: Exception) {
+                if (e !is CancellationException) {
+                    Log.e(KNIT_UI_TAG, "Error loading older messages for $convId", e)
+                }
             }
         }
     }
@@ -764,7 +888,7 @@ class KnitBridge(
                     val messages =
                         runCatching {
                             withContext(Dispatchers.IO) {
-                                messageRepository.observeNewestMessages(convId, 60).first()
+                                messageRepository.observeNewestMessages(convId, INITIAL_HISTORY_PAGE_SIZE).first()
                             }
                         }.getOrDefault(emptyList())
                     val reactionsInConv =
@@ -847,6 +971,18 @@ class KnitBridge(
                             else -> dir.label(convId).text.ifBlank { Alias.aliasFor(convId) }
                         }
 
+                    val oldestRaw = messages.minWithOrNull(compareBy<MessageEntity>({ it.sentAt }, { it.id }))
+                    val totalCount = runCatching { withContext(Dispatchers.IO) { messageRepository.countMessagesIn(convId) } }.getOrDefault(messages.size)
+                    val hasMore =
+                        if (oldestRaw != null && totalCount > messages.size) {
+                            true
+                        } else if (oldestRaw != null) {
+                            runCatching {
+                                withContext(Dispatchers.IO) { messageRepository.loadOlderMessages(convId, oldestRaw.sentAt, oldestRaw.id, 1).isNotEmpty() }
+                            }.getOrDefault(false)
+                        } else {
+                            false
+                        }
                     uiConversations.add(
                         UiConversation(
                             id = convId,
@@ -855,6 +991,10 @@ class KnitBridge(
                             isGroup = (kind == ConversationKind.GROUP),
                             isRoom = (kind == ConversationKind.NEARBY || kind == ConversationKind.MESHTASTIC),
                             messages = uiMsgs,
+                            totalMessages = totalCount,
+                            hasMoreHistory = hasMore,
+                            oldestCursorSentAt = oldestRaw?.sentAt ?: 0L,
+                            oldestCursorId = oldestRaw?.id.orEmpty(),
                             pinned = pinStore.isPinned(convId, defaultPinned = (convId == Conversations.NEARBY)),
                             unread = unreadCount,
                         ),
@@ -1041,7 +1181,7 @@ class KnitBridge(
                 settingsStore.setLastReadAt(conversationId, maxOf(newest, System.currentTimeMillis()))
                 if (Conversations.kindFor(conversationId) == ConversationKind.DM) {
                     val myNodeId = identity.nodeId()
-                    val msgs = messageRepository.observeNewestMessages(conversationId, 40).first()
+                    val msgs = messageRepository.observeNewestMessages(conversationId, INITIAL_HISTORY_PAGE_SIZE).first()
                     val targetMsg = if (messageId.isNotBlank()) {
                         msgs.find { it.id == messageId && it.senderId != myNodeId }
                     } else null
@@ -1579,6 +1719,41 @@ class KnitBridge(
     fun getP2pUpdateState(): String {
         val st = p2pUpdateEngine?.state?.value ?: P2pUpdateState()
         return json.encodeToString(P2pUpdateState.serializer(), st)
+    }
+
+    @JavascriptInterface
+    fun getP2pUpdateDetailedStatus(): String {
+        val st = p2pUpdateEngine?.state?.value ?: P2pUpdateState()
+        val verifiedChunks = st.completedChunks.coerceAtLeast(0)
+        val totalChunks = st.totalChunks.coerceAtLeast(0)
+        val missingChunks = (totalChunks - verifiedChunks).coerceAtLeast(0)
+        val installedCode =
+            runCatching {
+                val pi = context.packageManager.getPackageInfo(context.packageName, 0)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
+            }.getOrDefault(BuildConfig.VERSION_CODE.toLong())
+        val installedName =
+            runCatching {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: BuildConfig.VERSION_NAME
+            }.getOrDefault(BuildConfig.VERSION_NAME)
+        val payload =
+            kotlinx.serialization.json.buildJsonObject {
+                put("installedVersionName", kotlinx.serialization.json.JsonPrimitive(installedName))
+                put("installedVersionCode", kotlinx.serialization.json.JsonPrimitive(installedCode))
+                put("phase", kotlinx.serialization.json.JsonPrimitive(st.phase.name))
+                put("availableVersionName", kotlinx.serialization.json.JsonPrimitive(st.availableVersionName ?: ""))
+                put("availableVersionCode", kotlinx.serialization.json.JsonPrimitive(st.availableVersionCode))
+                put("progressPercent", kotlinx.serialization.json.JsonPrimitive(st.progressPercent))
+                put("verifiedChunks", kotlinx.serialization.json.JsonPrimitive(verifiedChunks))
+                put("missingChunks", kotlinx.serialization.json.JsonPrimitive(missingChunks))
+                put("totalChunks", kotlinx.serialization.json.JsonPrimitive(totalChunks))
+                put("activeTransport", kotlinx.serialization.json.JsonPrimitive(st.activeTransport.name))
+                put("autoDownloadEnabled", kotlinx.serialization.json.JsonPrimitive(autoDownloadUpdatesEnabled))
+                put("readyToInstall", kotlinx.serialization.json.JsonPrimitive(st.phase == P2pUpdatePhase.READY_TO_INSTALL && !st.stagedApkPath.isNullOrBlank()))
+                put("lastError", kotlinx.serialization.json.JsonPrimitive(st.lastError ?: ""))
+                put("activeSourceCount", kotlinx.serialization.json.JsonPrimitive(st.activeSourcePeerIds.size))
+            }
+        return payload.toString()
     }
 
     @JavascriptInterface
@@ -2516,14 +2691,24 @@ class KnitBridge(
     }
 
     @JavascriptInterface
-    fun setDevUnlockedNative(unlocked: Boolean) {
-        devLocalPrefs.edit().putBoolean("unlocked", unlocked).apply()
-        if (unlocked) {
-            scope.launch(Dispatchers.IO) {
-                moderationEngine.setDeveloperNodeId(identity.nodeId())
-                getInitialData()
-            }
+    fun unlockDeveloperWithSecret(secret: String): Boolean {
+        val ok = AdminAuthorityPolicy.verifyDeveloperSecret(secret)
+        if (!ok) return false
+        devLocalPrefs.edit().putBoolean("unlocked", true).apply()
+        scope.launch(Dispatchers.IO) {
+            moderationEngine.setDeveloperNodeId(identity.nodeId())
+            pushModerationUpdateToJs()
+            getInitialData()
         }
+        return true
+    }
+
+    @JavascriptInterface
+    fun setDevUnlockedNative(unlocked: Boolean) {
+        // Security gate: JS can lock developer mode, but can NEVER unlock it without passing unlockDeveloperWithSecret().
+        if (unlocked) return
+        devLocalPrefs.edit().putBoolean("unlocked", false).apply()
+        pushModerationUpdateToJs()
     }
 
     private fun pushModerationUpdateToJs() {
@@ -2587,6 +2772,7 @@ class KnitBridge(
                     senderNodeId = m.senderId,
                     localNodeId = myNodeId,
                     localDevUnlocked = devLocalPrefs.getBoolean("unlocked", false),
+                    cmd = cmd,
                 )
             moderationEngine.applyCommand(
                 senderNodeId = m.senderId,
@@ -2638,12 +2824,20 @@ class KnitBridge(
             val myId = identity.nodeId()
             val myName = settingsStore.displayName.first().ifBlank { "Developer" }
             val issuedAt = maxOf(System.currentTimeMillis(), moderationEngine.verifiedUpdatedAt(targetNodeId) + 1L)
-            val cmd = CommunityModerationCodec.Command.VerifyUser(targetNodeId, issuedAtMs = issuedAt)
+            val auth = AdminAuthorityPolicy.signCommand(myId, "VERIFY", "$targetNodeId|$issuedAt")
+            val cmd = CommunityModerationCodec.Command.VerifyUser(targetNodeId, issuedAtMs = issuedAt, auth = auth)
             if (moderationEngine.applyCommand(myId, myName, true, cmd, nowMs = issuedAt)) {
                 val wire = CommunityModerationCodec.encode(cmd)
-                meshController.sendChat(text = wire, recipientId = null, group = null, replyTo = null)
+                // 1. Broadcast to Community/Nearby mesh scope
+                runCatching { meshController.sendChat(text = wire, recipientId = null, group = null, replyTo = null) }
+                // 2. Deliver directly to target + all currently connected peers so users who never visit Community receive it immediately
                 if (targetNodeId != myId) {
                     runCatching { meshController.sendChat(text = wire, recipientId = targetNodeId, group = null, replyTo = null) }
+                }
+                meshController.neighbors.value.forEach { n ->
+                    if (n.nodeId != myId && n.nodeId != targetNodeId) {
+                        runCatching { meshController.sendChat(text = wire, recipientId = n.nodeId, group = null, replyTo = null) }
+                    }
                 }
                 pushModerationUpdateToJs()
             }
@@ -2658,12 +2852,18 @@ class KnitBridge(
             val myId = identity.nodeId()
             val myName = settingsStore.displayName.first().ifBlank { "Developer" }
             val issuedAt = maxOf(System.currentTimeMillis(), moderationEngine.verifiedUpdatedAt(targetNodeId) + 1L)
-            val cmd = CommunityModerationCodec.Command.RevokeVerify(targetNodeId, issuedAtMs = issuedAt)
+            val auth = AdminAuthorityPolicy.signCommand(myId, "UNVERIFY", "$targetNodeId|$issuedAt")
+            val cmd = CommunityModerationCodec.Command.RevokeVerify(targetNodeId, issuedAtMs = issuedAt, auth = auth)
             if (moderationEngine.applyCommand(myId, myName, true, cmd, nowMs = issuedAt)) {
                 val wire = CommunityModerationCodec.encode(cmd)
-                meshController.sendChat(text = wire, recipientId = null, group = null, replyTo = null)
+                runCatching { meshController.sendChat(text = wire, recipientId = null, group = null, replyTo = null) }
                 if (targetNodeId != myId) {
                     runCatching { meshController.sendChat(text = wire, recipientId = targetNodeId, group = null, replyTo = null) }
+                }
+                meshController.neighbors.value.forEach { n ->
+                    if (n.nodeId != myId && n.nodeId != targetNodeId) {
+                        runCatching { meshController.sendChat(text = wire, recipientId = n.nodeId, group = null, replyTo = null) }
+                    }
                 }
                 pushModerationUpdateToJs()
             }
@@ -3405,6 +3605,7 @@ class KnitBridge(
                         senderNodeId = senderId,
                         localNodeId = myNodeId,
                         localDevUnlocked = devLocalPrefs.getBoolean("unlocked", false),
+                        cmd = cmd,
                     )
                 moderationEngine.applyCommand(
                     senderNodeId = senderId,

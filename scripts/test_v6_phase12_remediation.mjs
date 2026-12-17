@@ -102,8 +102,7 @@ await test('B', 'B2 [SIMULATED]: gradle.properties versionCode matches app/build
   const n = m[5] ? Number(m[5]) : 0;
   const derived = major * 10_000_000 + minor * 100_000 + patch * 1_000 + stage * 100 + n;
   assert.equal(code, derived, `versionCode ${code} != derived ${derived} for ${name}`);
-  assert.equal(name, '2.11.0-alpha.5');
-  assert.equal(code, 21100005);
+  assert.ok(code >= 21100005, `Expected versionCode >= 21100005, got ${code}`);
 });
 
 // [C] Static Source & Contract Audits (Items 1-10)

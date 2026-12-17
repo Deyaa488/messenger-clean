@@ -203,9 +203,13 @@ fun KnitApp(startRoute: String? = null) {
     val showReviewPrompt by reviewInbox.pending.collectAsStateWithLifecycle()
 
     val onboarded = BuildConfig.SEED_DEMO || hasRadioPermissions(context)
-    val start =
-        startRoute
-            ?: if (onboarded) Routes.CHAT_LIST else Routes.ONBOARDING
+    // Lock the NavHost's initial startDestination for this session so granting radio permissions
+    // during onboarding/restore/new-account setup never mutates startDestination mid-flight and
+    // triggers a NavHost.setGraph() reset that races with OnboardingScreen.onReady.
+    val initialStartDestination =
+        remember(startRoute) {
+            startRoute ?: if (BuildConfig.SEED_DEMO || hasRadioPermissions(context)) Routes.CHAT_LIST else Routes.ONBOARDING
+        }
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val settings = koinInject<SettingsStore>()
@@ -373,7 +377,7 @@ fun KnitApp(startRoute: String? = null) {
     CompositionLocalProvider(LocalPeerBadges provides peerBadges, LocalDevBadges provides devBadges) {
         NavHost(
             navController = navController,
-            startDestination = start,
+            startDestination = initialStartDestination,
             modifier = Modifier.semantics { testTagsAsResourceId = true },
             enterTransition = { enter },
             exitTransition = { exit },

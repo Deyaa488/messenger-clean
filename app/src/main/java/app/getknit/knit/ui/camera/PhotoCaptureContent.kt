@@ -18,7 +18,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.camera.core.ZoomState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Observer
+import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -148,6 +157,9 @@ private fun CaptureFeed(
     var canSwitchLens by remember { mutableStateOf(false) }
     var hasFlashUnit by remember { mutableStateOf(false) }
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
+    var zoomRatio by remember { mutableFloatStateOf(1f) }
+    var minZoomRatio by remember { mutableFloatStateOf(1f) }
+    var maxZoomRatio by remember { mutableFloatStateOf(1f) }
     var focusTapOffset by remember { mutableStateOf<Offset?>(null) }
     var focusTapToken by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<Int?>(null) }
@@ -161,6 +173,29 @@ private fun CaptureFeed(
         if (focusTapToken > 0) {
             delay(1150L)
             focusTapOffset = null
+        }
+    }
+
+    DisposableEffect(boundCamera) {
+        val camera = boundCamera
+        if (camera == null) {
+            zoomRatio = 1f
+            minZoomRatio = 1f
+            maxZoomRatio = 1f
+            onDispose {}
+        } else {
+            val observer =
+                Observer<ZoomState> { zs ->
+                    if (zs != null) {
+                        minZoomRatio = zs.minZoomRatio
+                        maxZoomRatio = zs.maxZoomRatio
+                        zoomRatio = zs.zoomRatio
+                    }
+                }
+            camera.cameraInfo.zoomState.observe(lifecycleOwner, observer)
+            onDispose {
+                camera.cameraInfo.zoomState.removeObserver(observer)
+            }
         }
     }
 
@@ -187,6 +222,14 @@ private fun CaptureFeed(
                 resolved.unbindAll()
                 val camera = resolved.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture)
                 boundCamera = camera
+                val zs = camera.cameraInfo.zoomState.value
+                val minZ = zs?.minZoomRatio ?: 1f
+                val maxZ = zs?.maxZoomRatio ?: 1f
+                minZoomRatio = minZ
+                maxZoomRatio = maxZ
+                val defaultZoom = CameraZoomPolicy.clampRatio(1f, minZ, maxZ)
+                zoomRatio = defaultZoom
+                runCatching { camera.cameraControl.setZoomRatio(defaultZoom) }
                 hasFlashUnit = camera.cameraInfo.hasFlashUnit()
                 imageCapture.flashMode = if (hasFlashUnit) flashMode else ImageCapture.FLASH_MODE_OFF
             }.onFailure { error = R.string.camera_unavailable }
@@ -238,6 +281,17 @@ private fun CaptureFeed(
                                     camera.cameraControl.startFocusAndMetering(action)
                                 }
                             }
+                        }
+                        .pointerInput(boundCamera) {
+                            detectTransformGestures { _, _, zoom, _ ->
+                                val camera = boundCamera ?: return@detectTransformGestures
+                                if (!CameraZoomPolicy.supportsZoom(minZoomRatio, maxZoomRatio)) return@detectTransformGestures
+                                if (abs(zoom - 1f) < 0.005f) return@detectTransformGestures
+                                val current = camera.cameraInfo.zoomState.value?.zoomRatio ?: zoomRatio
+                                val target = CameraZoomPolicy.applyPinch(current, zoom, minZoomRatio, maxZoomRatio)
+                                zoomRatio = target
+                                runCatching { camera.cameraControl.setZoomRatio(target) }
+                            }
                         },
             ) {
                 AndroidView(
@@ -271,6 +325,21 @@ private fun CaptureFeed(
                     }
             },
         )
+
+        // Hardware-backed zoom selector pills + live zoom indicator
+        if (CameraZoomPolicy.supportsZoom(minZoomRatio, maxZoomRatio)) {
+            CaptureZoomBar(
+                zoomRatio = zoomRatio,
+                minZoomRatio = minZoomRatio,
+                maxZoomRatio = maxZoomRatio,
+                onSelectZoom = { requested ->
+                    val camera = boundCamera ?: return@CaptureZoomBar
+                    val target = CameraZoomPolicy.clampRatio(requested, minZoomRatio, maxZoomRatio)
+                    zoomRatio = target
+                    runCatching { camera.cameraControl.setZoomRatio(target) }
+                },
+            )
+        }
 
         // Bottom controls: sleek shutter ring + lens switch
         CaptureControls(
@@ -410,6 +479,72 @@ private fun BoxScope.CaptureTopBar(
             }
         } else {
             Spacer(Modifier.size(48.dp))
+        }
+    }
+}
+
+
+/** Hardware-clamped CameraX zoom selector bar with live ratio indicator. */
+@Composable
+private fun BoxScope.CaptureZoomBar(
+    zoomRatio: Float,
+    minZoomRatio: Float,
+    maxZoomRatio: Float,
+    onSelectZoom: (Float) -> Unit,
+) {
+    val stops = remember(minZoomRatio, maxZoomRatio) { CameraZoomPolicy.presetStops(minZoomRatio, maxZoomRatio) }
+    if (stops.isEmpty()) return
+    val activeStop = stops.minByOrNull { abs(it - zoomRatio) }?.takeIf { abs(it - zoomRatio) < 0.12f }
+    Row(
+        modifier =
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 122.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color.Black.copy(alpha = 0.48f))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
+                .padding(horizontal = 6.dp, vertical = 4.dp)
+                .testTag("camera_zoom_bar"),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (stop in stops) {
+            val selected = activeStop != null && abs(activeStop - stop) < 0.01f
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (selected) Color.White else Color.Transparent)
+                        .clickable(role = Role.Button) { onSelectZoom(stop) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = CameraZoomPolicy.formatLabel(stop),
+                    color = if (selected) Color.Black else Color.White.copy(alpha = 0.88f),
+                    fontSize = 12.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                )
+            }
+        }
+        if (activeStop == null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFF0A84FF).copy(alpha = 0.88f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("camera_zoom_live_badge"),
+            ) {
+                Text(
+                    text = CameraZoomPolicy.formatLabel(zoomRatio),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }

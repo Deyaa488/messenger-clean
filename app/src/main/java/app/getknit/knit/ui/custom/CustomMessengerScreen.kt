@@ -486,10 +486,16 @@ fun CustomMessengerScreen(
                 }
             }
 
-        if (!wasReused) {
+        if (!wasReused || !bridge.isContentLoaded) {
             val initialLang = AppLocaleManager.getLanguage(context)
             val entryUrl = "file:///android_asset/web/index.html?lang=$initialLang"
-            logUi("Loading $entryUrl")
+            if (wasReused) {
+                logUi("Retained WebView had not finished booting (isContentLoaded=false) — recovering with reload of $entryUrl")
+                webView.onResume()
+                webView.stopLoading()
+            } else {
+                logUi("Loading $entryUrl")
+            }
             webView.loadUrl(entryUrl)
         } else {
             logUi("Skipping WebView reload on retained session return")

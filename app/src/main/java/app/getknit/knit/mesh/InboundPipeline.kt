@@ -4007,6 +4007,7 @@ class InboundPipeline(
                             senderNodeId = env.senderId,
                             localNodeId = me,
                             localDevUnlocked = communityModeration.isDeveloper(me),
+                            cmd = cmd,
                         )
                     communityModeration.applyCommand(
                         senderNodeId = env.senderId,

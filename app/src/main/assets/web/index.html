@@ -446,21 +446,21 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
-  font-size: 12px;
-  line-height: 1;
+  font-size: 13.5px;
+  line-height: 1.1;
   cursor: pointer;
   transition: transform 0.15s var(--ease);
-  min-width: 22px;
-  min-height: 20px;
+  min-width: 24px;
+  min-height: 22px;
 }
 .reaction-chip.reaction-new { animation: reactionPop 0.3s var(--ease); }
 .reaction-chip:hover { transform: scale(1.1); }
-.reaction-chip img.emoji { width: 1.05em; height: 1.05em; vertical-align: middle; margin: 0; }
+.reaction-chip img.emoji { width: 1.15em; height: 1.15em; vertical-align: middle; margin: 0; }
 
 @keyframes reactionPop {
   0% { opacity: 0; transform: scale(0.4); }
@@ -590,14 +590,18 @@ body {
 }
 .msg-deleted .msg-bubble svg { width: 14px; height: 14px; }
 
-/* Emoji rendering */
+/* Emoji rendering (moderately enlarged for readability without changing ordinary text size) */
 img.emoji {
-  width: 1.15em; height: 1.15em;
-  vertical-align: -0.2em; margin: 0 1px;
+  width: 1.26em; height: 1.26em;
+  vertical-align: -0.22em; margin: 0 1px;
   display: inline-block;
 }
+.msg-bubble.emoji-only {
+  font-size: 38px;
+  line-height: 1.18;
+}
 .msg-bubble.emoji-only img.emoji {
-  width: 2.4em; height: 2.4em;
+  width: 2.65em; height: 2.65em;
   vertical-align: middle; margin: 0 2px;
 }
 
@@ -1769,7 +1773,105 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
      padding: 0 2px 8px;
      line-height: 1.4;
    }
-   .dev-mod-log-list {
+   .history-load-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px auto 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--surface-2, rgba(128,128,128,0.12));
+  border: 1px solid var(--border);
+  width: fit-content;
+  cursor: pointer;
+}
+.history-load-banner.loading { cursor: default; color: var(--accent); }
+.dev-console-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.dev-console-tab {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.dev-console-tab.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.dev-console-pane { display: none; }
+.dev-console-pane.active { display: block; }
+.dev-user-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin-bottom: 8px;
+}
+.dev-user-meta { min-width: 0; flex: 1; }
+.dev-user-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dev-user-sub {
+  font-size: 11px;
+  color: var(--text-2);
+  font-family: monospace;
+  margin-top: 2px;
+}
+.dev-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.dev-status-pill.verified { background: rgba(29,155,240,0.16); color: #1D9BF0; }
+.dev-status-pill.unverified { background: rgba(128,128,128,0.14); color: var(--text-2); }
+.dev-status-pill.muted { background: rgba(239,68,68,0.16); color: #EF4444; }
+.p2p-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+.p2p-stat-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.p2p-stat-label { font-size: 11px; color: var(--text-2); margin-bottom: 4px; }
+.p2p-stat-value { font-size: 14px; font-weight: 700; color: var(--text); }
+.dev-mod-log-list {
      max-height: 180px;
      overflow-y: auto;
      display: flex;
@@ -2756,7 +2858,8 @@ body {
       font-weight: 400;
       font-style: normal;
       font-display: swap;
-      /* Scoped strictly to Emoji Unicode ranges so Arabic/Latin text & digits 0-9 are never affected */
+      /* Moderate +14% glyph scale scoped strictly to Emoji Unicode ranges; ordinary text & icons untouched */
+      size-adjust: 114%;
       unicode-range: U+200D, U+20E3, U+2194-21AA, U+231A-23FA, U+24C2, U+25AA-27BF, U+2934-2935, U+2B05-2B55, U+3030, U+303D, U+3297, U+3299, U+FE0F, U+1F000-1FAFF;
     }
     .emoji-btn,
@@ -3671,6 +3774,13 @@ body {
         </div>
         <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
       </div>
+      <div class="setting-row" id="p2pUpdateStatusNavRow" style="cursor:pointer;">
+        <div>
+          <div class="setting-label" data-i18n-ar="حالة توزيع التحديثات (P2P)" data-i18n-en="Update Distribution Status">حالة توزيع التحديثات (P2P)</div>
+          <div class="setting-desc" data-i18n-ar="إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة" data-i18n-en="Installed version, peer update transfer progress, and verified chunks">إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة</div>
+        </div>
+        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
+      </div>
       <div class="setting-row" style="cursor:pointer;" data-native-route="backup">
         <div>
           <div class="setting-label">النسخ الاحتياطي والاستعادة</div>
@@ -3964,13 +4074,125 @@ body {
   </div>
 </div>
 
-<div class="modal-overlay" id="devMenuModal">
-  <div class="modal" style="max-width:460px;max-height:88vh;display:flex;flex-direction:column;">
+<div class="modal-overlay" id="p2pUpdateStatusModal">
+  <div class="modal" style="max-width:460px;max-height:86vh;display:flex;flex-direction:column;">
     <div class="modal-header">
-      <div class="modal-title" data-i18n-ar="إعدادات المطورين" data-i18n-en="Developer Settings">إعدادات المطورين</div>
+      <div class="modal-title" data-i18n-ar="حالة توزيع التحديثات (P2P)" data-i18n-en="Update Distribution Status">حالة توزيع التحديثات (P2P)</div>
       <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body" style="padding:14px 16px;overflow-y:auto;flex:1;">
+      <div class="p2p-stat-grid">
+        <div class="p2p-stat-card">
+          <div class="p2p-stat-label" data-i18n-ar="الإصدار المثبّت" data-i18n-en="Installed Version">الإصدار المثبّت</div>
+          <div class="p2p-stat-value" id="p2pStatusInstalledVer">—</div>
+        </div>
+        <div class="p2p-stat-card">
+          <div class="p2p-stat-label" data-i18n-ar="الحالة الحالية" data-i18n-en="Current Phase">الحالة الحالية</div>
+          <div class="p2p-stat-value" id="p2pStatusPhase">—</div>
+        </div>
+      </div>
+      <div id="p2pStatusIdleBox" style="padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);text-align:center;color:var(--text-2);font-size:13px;line-height:1.5;">
+        <div style="font-weight:700;color:var(--text);margin-bottom:4px;" data-i18n-ar="لا توجد تحديثات نشطة حالياً" data-i18n-en="No Active Peer Update">لا توجد تحديثات نشطة حالياً</div>
+        <div data-i18n-ar="عند توفر إصدار أحدث وموقّع على جهاز قريب، سيظهر هنا تلقائياً مع نسبة النقل والأجزاء المتحققة." data-i18n-en="When a newer cryptographically signed build is detected on a nearby peer, transfer progress and verified chunks appear here.">عند توفر إصدار أحدث وموقّع على جهاز قريب، سيظهر هنا تلقائياً مع نسبة النقل والأجزاء المتحققة.</div>
+      </div>
+      <div id="p2pStatusActiveBox" style="display:none;">
+        <div class="p2p-stat-grid">
+          <div class="p2p-stat-card">
+            <div class="p2p-stat-label" data-i18n-ar="الإصدار المتوفر" data-i18n-en="Available Version">الإصدار المتوفر</div>
+            <div class="p2p-stat-value" id="p2pStatusAvailVer">—</div>
+          </div>
+          <div class="p2p-stat-card">
+            <div class="p2p-stat-label" data-i18n-ar="النقل النشط" data-i18n-en="Active Transport">النقل النشط</div>
+            <div class="p2p-stat-value" id="p2pStatusTransport">—</div>
+          </div>
+          <div class="p2p-stat-card">
+            <div class="p2p-stat-label" data-i18n-ar="الأجزاء المتحققة" data-i18n-en="Verified Chunks">الأجزاء المتحققة</div>
+            <div class="p2p-stat-value" id="p2pStatusVerifiedChunks">0 / 0</div>
+          </div>
+          <div class="p2p-stat-card">
+            <div class="p2p-stat-label" data-i18n-ar="الأجزاء المتبقية" data-i18n-en="Missing Chunks">الأجزاء المتبقية</div>
+            <div class="p2p-stat-value" id="p2pStatusMissingChunks">0</div>
+          </div>
+        </div>
+        <div style="margin:10px 0;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+            <span data-i18n-ar="نسبة التقدم" data-i18n-en="Transfer Progress">نسبة التقدم</span>
+            <strong id="p2pStatusPct">0%</strong>
+          </div>
+          <div style="height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden;">
+            <div id="p2pStatusBarFill" style="height:100%;width:0%;background:var(--accent);transition:width 0.2s ease;"></div>
+          </div>
+        </div>
+        <div id="p2pStatusErrorBox" style="display:none;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.12);color:#EF4444;font-size:12px;"></div>
+        <button type="button" class="btn btn-primary btn-block" id="p2pStatusInstallBtn" style="display:none;margin-top:12px;" data-i18n-ar="تثبيت التحديث الجاهز الآن" data-i18n-en="Install Ready Update Now">تثبيت التحديث الجاهز الآن</button>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-2);">
+        <span data-i18n-ar="التنزيل التلقائي من الأجهزة القريبة:" data-i18n-en="Auto-download from nearby peers:">التنزيل التلقائي من الأجهزة القريبة:</span>
+        <strong id="p2pStatusAutoDlLabel">—</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="devConfirmModal" style="z-index:1100;">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-header">
+      <div class="modal-title" id="devConfirmTitle" data-i18n-ar="تأكيد الإجراء" data-i18n-en="Confirm Action">تأكيد الإجراء</div>
+      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body" style="padding:14px 16px;">
+      <div id="devConfirmMessage" style="font-size:13.5px;color:var(--text);line-height:1.5;margin-bottom:14px;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" id="devConfirmCancelBtn" data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
+        <button type="button" class="btn btn-primary" id="devConfirmOkBtn" data-i18n-ar="تأكيد" data-i18n-en="Confirm">تأكيد</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="devMenuModal">
+  <div class="modal" style="max-width:480px;max-height:88vh;display:flex;flex-direction:column;">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n-ar="وحدة تحكم المطور" data-i18n-en="Developer Console">وحدة تحكم المطور</div>
+      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="dev-console-tabs" id="devConsoleTabs">
+      <button type="button" class="dev-console-tab active" data-dev-tab="verification" data-i18n-ar="التوثيق ✓" data-i18n-en="Verification ✓">التوثيق ✓</button>
+      <button type="button" class="dev-console-tab" data-dev-tab="moderation" data-i18n-ar="الإشراف والحظر" data-i18n-en="Moderation">الإشراف والحظر</button>
+      <button type="button" class="dev-console-tab" data-dev-tab="cosmetics" data-i18n-ar="المظهر والأدوات" data-i18n-en="Cosmetics & Tools">المظهر والأدوات</button>
+    </div>
+    <div class="modal-body" style="padding:14px 16px;overflow-y:auto;flex:1;">
+
+      <!-- Tab 1: Global Verification Badge Management -->
+      <div class="dev-console-pane active" id="devTabVerification" data-dev-pane="verification">
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:8px;" data-i18n-ar="إدارة علامة التوثيق الزرقاء العالمية عبر شبكة Mesh (موقّعة تشفيرياً وتنتشر تلقائياً لجميع الأجهزة)." data-i18n-en="Manage global blue verification badges across the Mesh (cryptographically signed and auto-synced to all peers).">إدارة علامة التوثيق الزرقاء العالمية عبر شبكة Mesh (موقّعة تشفيرياً وتنتشر تلقائياً لجميع الأجهزة).</div>
+        <div id="devVerifyStatsBar" style="display:flex;gap:8px;margin-bottom:10px;font-size:12px;color:var(--text-2);"></div>
+        <input type="search" id="devVerifySearchInput" placeholder="ابحث بالاسم أو معرف العقدة..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:13px;margin-bottom:10px;" />
+        <div id="devVerifyUserList"></div>
+      </div>
+
+      <!-- Tab 2: Moderation & Blocks -->
+      <div class="dev-console-pane" id="devTabModeration" data-dev-pane="moderation">
+        <div class="dev-section-hdr" data-i18n-ar="المشرفون النشطون (المجتمع)" data-i18n-en="Active Community Moderators">المشرفون النشطون (المجتمع)</div>
+        <div id="devModeratorsList" style="margin-bottom:12px;"></div>
+        <div class="dev-section-hdr" data-i18n-ar="الكتم النشط في المجتمع" data-i18n-en="Active Community Mutes">الكتم النشط في المجتمع</div>
+        <div id="devActiveMutesList" style="margin-bottom:12px;"></div>
+        <div class="dev-section-hdr" data-i18n-ar="الحظر المحلي على هذا الجهاز" data-i18n-en="Local Device Blocks">الحظر المحلي على هذا الجهاز</div>
+        <div class="setting-row" id="devOpenBlockedUsersBtn" style="cursor:pointer;margin-bottom:12px;">
+          <div>
+            <div class="setting-label" data-i18n-ar="قائمة المحظورين محلياً" data-i18n-en="Local Blocked Users List">قائمة المحظورين محلياً</div>
+            <div class="setting-desc" data-i18n-ar="الحظر محلي على جهازك فقط ومنفصل عن كتم المجتمع" data-i18n-en="Local blocks apply to this device only and are separate from Community mutes">الحظر محلي على جهازك فقط ومنفصل عن كتم المجتمع</div>
+          </div>
+          <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
+        </div>
+        <div id="devModLogSection" style="padding-top:10px;border-top:1px solid var(--border);">
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;" data-i18n-ar="🛡️ سجل إجراءات الإشراف (للمطور فقط)" data-i18n-en="🛡️ Moderation Audit Log (Developer Only)">🛡️ سجل إجراءات الإشراف (للمطور فقط)</div>
+          <div class="dev-mod-log-list" id="devModLogList"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Cosmetics & Developer Tools -->
+      <div class="dev-console-pane" id="devTabCosmetics" data-dev-pane="cosmetics">
 
       <!-- Section 1: Peer-Visible Glowing Badge & Profile Title -->
       <div class="dev-section-hdr" data-i18n-ar="1. علامة التوثيق المتوهجة ولقب البروفايل (مرئية للجميع)" data-i18n-en="1. Glowing Verified Badge & Profile Title (Visible to Everyone)">1. علامة التوثيق المتوهجة ولقب البروفايل (مرئية للجميع)</div>
@@ -4054,10 +4276,7 @@ body {
         <button type="button" class="toggle" id="devGhostReadToggle" aria-label="وضع القراءة الخفي"></button>
       </div>
 
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);" id="devModLogSection">
-        <div style="font-size:13px;font-weight:700;color:var(--text);" data-i18n-ar="🛡️ سجل إجراءات الإشراف (للمطور فقط)" data-i18n-en="🛡️ Moderation Audit Log (Developer Only)">🛡️ سجل إجراءات الإشراف (للمطور فقط)</div>
-        <div class="dev-mod-log-list" id="devModLogList"></div>
-      </div>
+      </div> <!-- end devTabCosmetics -->
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <button type="button" class="btn primary" id="devApplyCosmeticsBtn" style="font-size:12.5px;padding:8px 14px;" data-i18n-ar="حفظ ومزامنة التأثيرات" data-i18n-en="Save & Sync Effects">حفظ ومزامنة التأثيرات</button>
         <button type="button" class="btn secondary" id="devLockBtn" style="font-size:12px;padding:8px 12px;" data-i18n-ar="قفل القائمة" data-i18n-en="Lock Menu">قفل القائمة</button>
@@ -4290,6 +4509,32 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
   },
 
+  // Merge-safe deduplicating message combiner preserving older loaded pages and in-memory blobs
+  _mergeMessagesInternal: function(existingMsgs, incomingMsgs) {
+    const byId = new Map();
+    const listA = Array.isArray(existingMsgs) ? existingMsgs : [];
+    const listB = Array.isArray(incomingMsgs) ? incomingMsgs : [];
+    listA.forEach(m => { if (m && m.id) byId.set(String(m.id), m); });
+    listB.forEach(m => {
+      if (!m || !m.id) return;
+      const id = String(m.id);
+      const prev = byId.get(id);
+      if (prev && prev.data && !m.data) {
+        byId.set(id, { ...m, data: prev.data });
+      } else {
+        byId.set(id, m);
+      }
+    });
+    const merged = Array.from(byId.values());
+    merged.sort((a, b) => {
+      const ta = Number(a.sentAt || a.ts || 0);
+      const tb = Number(b.sentAt || b.ts || 0);
+      if (ta !== tb) return ta - tb;
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+    return merged;
+  },
+
   onInitialData: function(dataJson) {
     try {
       const data = typeof dataJson === 'string' ? JSON.parse(dataJson) : dataJson;
@@ -4322,17 +4567,22 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         const incomingConvs = data.conversations.map(c => {
           const p = prefs[c.id] || {};
           const prev = prevConvsById.get(c.id);
-          let mergedMsgs = Array.isArray(c.messages) ? c.messages : [];
-          if (prev && Array.isArray(prev.messages) && prev.messages.length > 0 && mergedMsgs.length > 0) {
-            const prevBlobById = new Map();
-            prev.messages.forEach(pm => { if (pm && pm.id && pm.data) prevBlobById.set(pm.id, pm.data); });
-            if (prevBlobById.size > 0) {
-              mergedMsgs = mergedMsgs.map(m => (m && !m.data && prevBlobById.has(m.id)) ? { ...m, data: prevBlobById.get(m.id) } : m);
-            }
-          }
+          const incomingMsgs = Array.isArray(c.messages) ? c.messages : [];
+          const mergedMsgs = (typeof window.KnitBridge._mergeMessagesInternal === 'function')
+            ? window.KnitBridge._mergeMessagesInternal(prev && Array.isArray(prev.messages) ? prev.messages : [], incomingMsgs)
+            : incomingMsgs;
+          const oldestMerged = mergedMsgs.length > 0 ? mergedMsgs[0] : null;
+          const hadLoadedOlder = !!(prev && Array.isArray(prev.messages) && prev.messages.length > incomingMsgs.length);
+          const resolvedHasMore = hadLoadedOlder
+            ? (prev.hasMoreHistory !== false)
+            : (typeof c.hasMoreHistory === 'boolean' ? c.hasMoreHistory : (typeof c.totalMessages === 'number' ? c.totalMessages > mergedMsgs.length : false));
           return {
             ...c,
             messages: mergedMsgs,
+            hasMoreHistory: resolvedHasMore,
+            oldestCursorSentAt: oldestMerged ? (Number(oldestMerged.sentAt || oldestMerged.ts) || c.oldestCursorSentAt || 0) : (c.oldestCursorSentAt || 0),
+            oldestCursorId: oldestMerged ? String(oldestMerged.id || '') : (c.oldestCursorId || ''),
+            loadingOlder: !!(prev && prev.loadingOlder),
             pinned: (window._getSavedPinPref && window._getSavedPinPref(c.id) !== null) ? window._getSavedPinPref(c.id) : (p.pinned !== undefined ? p.pinned : !!c.pinned),
             muted: !!p.muted,
             archived: !!p.archived
@@ -4438,7 +4688,17 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         };
         state.conversations.push(conv);
       } else {
-        conv.messages = msgs;
+        conv.messages = (typeof window.KnitBridge._mergeMessagesInternal === 'function')
+          ? window.KnitBridge._mergeMessagesInternal(conv.messages, msgs)
+          : msgs;
+      }
+      if (conv.messages && conv.messages.length > 0) {
+        const oldest = conv.messages[0];
+        conv.oldestCursorSentAt = Number(oldest.sentAt || oldest.ts) || conv.oldestCursorSentAt || 0;
+        conv.oldestCursorId = String(oldest.id || conv.oldestCursorId || '');
+      }
+      if (typeof conv.hasMoreHistory !== 'boolean') {
+        conv.hasMoreHistory = msgs.length >= 60;
       }
       markAllLoadedMsgsNotified();
       if (uiState.pendingOpenTarget && String(uiState.pendingOpenTarget.convId) === String(convId)) {
@@ -4457,6 +4717,35 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       try { renderSidebar(); } catch (e) { console.warn('renderSidebar error in onConversationLoaded', e); }
     } catch (e) {
       console.error('KnitBridge.onConversationLoaded error', e);
+    }
+  },
+
+  onOlderMessagesLoaded: function(convId, messagesJson, hasMore, nextCursorSentAt, nextCursorId) {
+    try {
+      if (!convId) return;
+      const olderMsgs = typeof messagesJson === 'string' ? JSON.parse(messagesJson) : messagesJson;
+      const conv = getConversation(convId);
+      if (!conv) return;
+      conv.loadingOlder = false;
+      conv.hasMoreHistory = !!hasMore;
+      if (Array.isArray(olderMsgs) && olderMsgs.length > 0) {
+        conv.messages = (typeof window.KnitBridge._mergeMessagesInternal === 'function')
+          ? window.KnitBridge._mergeMessagesInternal(olderMsgs, conv.messages || [])
+          : [...olderMsgs, ...(conv.messages || [])];
+        const oldest = conv.messages[0];
+        conv.oldestCursorSentAt = Number(nextCursorSentAt) || (oldest ? Number(oldest.sentAt || oldest.ts) || 0 : 0);
+        conv.oldestCursorId = String(nextCursorId || (oldest ? oldest.id : '') || '');
+        if (state.activeConversationId === convId) {
+          uiState.loadingOlder = true;
+          try { renderMessages(false); } catch (e) { console.error('renderMessages error in onOlderMessagesLoaded', e); }
+        }
+      } else {
+        conv.hasMoreHistory = false;
+        const banner = document.getElementById('historyLoadBanner');
+        if (banner) banner.remove();
+      }
+    } catch (e) {
+      console.error('KnitBridge.onOlderMessagesLoaded error', e);
     }
   },
 
@@ -5577,12 +5866,21 @@ function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!
   }
   const unreadDividerMsgId = (plan.action === 'unread') ? plan.targetMsgId : null;
   const unreadLabel = (window._t ? window._t('رسائل غير مقروءة', 'Unread messages') : 'رسائل غير مقروءة');
-  container.innerHTML = visibleMessages.map(m => {
+  const historyBannerHtml = (conv.hasMoreHistory && visibleMessages.length > 0)
+    ? `<button type="button" class="history-load-banner${conv.loadingOlder ? ' loading' : ''}" id="historyLoadBanner">${escapeHtml(conv.loadingOlder ? (window._t ? window._t('جاري تحميل رسائل أقدم...', 'Loading older messages...') : 'جاري تحميل رسائل أقدم...') : (window._t ? window._t('تحميل رسائل أقدم ↑', 'Load older messages ↑') : 'تحميل رسائل أقدم ↑'))}</button>`
+    : '';
+  container.innerHTML = historyBannerHtml + visibleMessages.map(m => {
     const divider = (unreadDividerMsgId && String(m.id) === String(unreadDividerMsgId))
       ? `<div class="unread-divider" id="unreadBoundary"><span>${escapeHtml(unreadLabel)}</span></div>`
       : '';
     return divider + messageHtml(m, conv, q);
   }).join('');
+  const histBtn = container.querySelector('#historyLoadBanner');
+  if (histBtn && !conv.loadingOlder) {
+    histBtn.addEventListener('click', () => {
+      if (typeof window._triggerLoadOlderMessages === 'function') window._triggerLoadOlderMessages(conv);
+    });
+  }
   // re-renders (status ticks etc.) must not replay the entrance animation of messages already on screen
   const seen = (uiState.seenMsgIds = uiState.seenMsgIds || new Set());
   $$('.msg', container).forEach(el => { const id = el.dataset.msgId; if (seen.has(id)) el.classList.add('no-anim'); else seen.add(id); });
@@ -8958,12 +9256,39 @@ function bindEvents() {
     if (!container) return;
     container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
   });
+  window._triggerLoadOlderMessages = function(conv) {
+    if (!conv || !conv.hasMoreHistory || conv.loadingOlder) return;
+    if (!window.KnitNative || typeof window.KnitNative.loadOlderMessages !== 'function') return;
+    const msgs = Array.isArray(conv.messages) ? conv.messages : [];
+    const oldest = msgs.length > 0 ? msgs[0] : null;
+    const beforeSentAt = Number(conv.oldestCursorSentAt) || (oldest ? Number(oldest.sentAt || oldest.ts || 0) : 0);
+    const beforeId = String(conv.oldestCursorId || (oldest ? oldest.id : '') || '');
+    if (!beforeSentAt || !beforeId) return;
+    conv.loadingOlder = true;
+    const banner = document.getElementById('historyLoadBanner');
+    if (banner) {
+      banner.classList.add('loading');
+      banner.textContent = window._t ? window._t('جاري تحميل رسائل أقدم...', 'Loading older messages...') : 'جاري تحميل رسائل أقدم...';
+    }
+    try {
+      window.KnitNative.loadOlderMessages(String(conv.id), beforeSentAt, beforeId, 80);
+    } catch (e) {
+      conv.loadingOlder = false;
+      console.error('loadOlderMessages bridge error', e);
+    }
+  };
   $('#messages')?.addEventListener('scroll', () => {
     const container = $('#messages');
     if (!container) return;
     syncScrollToBottomFromContainer(container);
     if (!scrollBottomTracker.isVisible()) {
       checkVisibleMessagesAndMarkRead();
+    }
+    if (container.scrollTop <= 140) {
+      const conv = getActiveConv();
+      if (conv && conv.hasMoreHistory && !conv.loadingOlder) {
+        window._triggerLoadOlderMessages(conv);
+      }
     }
   }, { passive: true });
 
@@ -10180,8 +10505,75 @@ document.addEventListener('DOMContentLoaded', () => {
       window.KnitBridge.onAutoDownloadUpdatesChanged = (enabled) => {
         if (toggle) toggle.classList.toggle('on', !!enabled);
       };
+      window._refreshP2pUpdateStatusModal = function() {
+        const modal = document.getElementById('p2pUpdateStatusModal');
+        if (!modal) return;
+        let det = null;
+        try {
+          if (window.KnitNative && typeof window.KnitNative.getP2pUpdateDetailedStatus === 'function') {
+            det = JSON.parse(window.KnitNative.getP2pUpdateDetailedStatus() || '{}');
+          }
+        } catch (_) {}
+        if (!det) return;
+        const _t = (ar, en) => (window._t ? window._t(ar, en) : ar);
+        const phaseLabels = {
+          IDLE: _t('خامل (محدّث)', 'Idle (Up to date)'),
+          ANNOUNCED: _t('تم اكتشاف تحديث', 'Update Discovered'),
+          TRANSFERRING: _t('جاري التنزيل', 'Transferring'),
+          PAUSED: _t('متوقف مؤقتاً', 'Paused'),
+          VERIFYING: _t('جاري التحقق من التوقيع', 'Verifying Signature'),
+          READY_TO_INSTALL: _t('جاهز للتثبيت', 'Ready to Install'),
+          FAILED: _t('فشل النقل', 'Transfer Failed')
+        };
+        const installedEl = document.getElementById('p2pStatusInstalledVer');
+        if (installedEl) installedEl.textContent = `${det.installedVersionName || '—'} (${det.installedVersionCode || 0})`;
+        const phaseEl = document.getElementById('p2pStatusPhase');
+        if (phaseEl) phaseEl.textContent = phaseLabels[det.phase] || det.phase || 'IDLE';
+        const autoEl = document.getElementById('p2pStatusAutoDlLabel');
+        if (autoEl) autoEl.textContent = det.autoDownloadEnabled ? _t('مفعّل', 'Enabled') : _t('متوقف', 'Disabled');
+        const idleBox = document.getElementById('p2pStatusIdleBox');
+        const activeBox = document.getElementById('p2pStatusActiveBox');
+        const isIdle = !det.phase || det.phase === 'IDLE';
+        if (idleBox) idleBox.style.display = isIdle ? 'block' : 'none';
+        if (activeBox) activeBox.style.display = isIdle ? 'none' : 'block';
+        if (!isIdle) {
+          const availEl = document.getElementById('p2pStatusAvailVer');
+          if (availEl) availEl.textContent = det.availableVersionName ? `${det.availableVersionName} (${det.availableVersionCode || 0})` : '—';
+          const trEl = document.getElementById('p2pStatusTransport');
+          if (trEl) trEl.textContent = det.activeTransport || 'NONE';
+          const verEl = document.getElementById('p2pStatusVerifiedChunks');
+          if (verEl) verEl.textContent = `${det.verifiedChunks || 0} / ${det.totalChunks || 0}`;
+          const missEl = document.getElementById('p2pStatusMissingChunks');
+          if (missEl) missEl.textContent = String(det.missingChunks || 0);
+          const pct = Math.max(0, Math.min(100, Number(det.progressPercent) || 0));
+          const pctEl = document.getElementById('p2pStatusPct');
+          if (pctEl) pctEl.textContent = pct + '%';
+          const fillEl = document.getElementById('p2pStatusBarFill');
+          if (fillEl) fillEl.style.width = pct + '%';
+          const errEl = document.getElementById('p2pStatusErrorBox');
+          if (errEl) {
+            if (det.lastError) { errEl.textContent = det.lastError; errEl.style.display = 'block'; }
+            else { errEl.style.display = 'none'; }
+          }
+          const instBtn = document.getElementById('p2pStatusInstallBtn');
+          if (instBtn) instBtn.style.display = det.readyToInstall ? 'block' : 'none';
+        }
+      };
+      document.getElementById('p2pUpdateStatusNavRow')?.addEventListener('click', () => {
+        if (typeof window._refreshP2pUpdateStatusModal === 'function') window._refreshP2pUpdateStatusModal();
+        document.getElementById('p2pUpdateStatusModal')?.classList.add('active');
+      });
+      document.getElementById('p2pStatusInstallBtn')?.addEventListener('click', () => {
+        if (window.KnitNative && typeof window.KnitNative.installReadyUpdate === 'function') {
+          window.KnitNative.installReadyUpdate();
+        }
+      });
       window.KnitBridge.onP2pUpdateState = (rawJson) => {
         try { renderNativeUpdateState(typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson); } catch (_) {}
+        const statusModal = document.getElementById('p2pUpdateStatusModal');
+        if (statusModal && statusModal.classList.contains('active') && typeof window._refreshP2pUpdateStatusModal === 'function') {
+          window._refreshP2pUpdateStatusModal();
+        }
       };
     }
     try {
@@ -10219,7 +10611,7 @@ document.addEventListener('DOMContentLoaded', () => {
    V3 UNIFIED DEVELOPER COSMETICS, PIN PERSISTENCE & FULL AR/EN I18N
    ============================================================ */
 (function initV3Extensions() {
-  const DEV_SECRET_NORMALIZED = '925260974141062876057060151173';
+  // Developer secret is verified strictly in native Kotlin (AdminAuthorityPolicy.verifyDeveloperSecret)
   const K_UNLOCKED = 'knit_dev_unlocked';
   const K_BUBBLE_CMD = 'knit_dev_bubble_cmd';
   const K_COSMETICS = 'knit_dev_cosmetics_v3';
@@ -10787,14 +11179,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const input = document.getElementById('devCodeInput');
     const err = document.getElementById('devCodeError');
     const normalized = String(input?.value || '').replace(/\s+/g, '');
-    if (normalized === DEV_SECRET_NORMALIZED) {
+    let verified = false;
+    try {
+      if (window.KnitNative && typeof window.KnitNative.unlockDeveloperWithSecret === 'function') {
+        verified = !!window.KnitNative.unlockDeveloperWithSecret(normalized);
+      }
+    } catch (_) { verified = false; }
+    if (verified) {
       localStorage.setItem(K_UNLOCKED, '1');
-      if (window.KnitNative && window.KnitNative.setDevUnlockedNative) window.KnitNative.setDevUnlockedNative(true);
       if (typeof window.syncDevSettingsEntryVisibility === 'function') window.syncDevSettingsEntryVisibility();
       document.getElementById('devCodeModal')?.classList.remove('active');
       syncDevMenuUI();
+      if (typeof window._renderDevConsoleLists === 'function') window._renderDevConsoleLists();
       document.getElementById('devMenuModal')?.classList.add('active');
-      if (typeof showToast === 'function') showToast(window._t('تم فتح إعدادات المطورين', 'Developer settings unlocked'), 'success', 2200);
+      if (typeof showToast === 'function') showToast(window._t('تم فتح وحدة تحكم المطور', 'Developer Console unlocked'), 'success', 2200);
     } else if (err) {
       err.textContent = window._t('الرمز السري غير صحيح', 'Invalid secret code');
     }
@@ -11200,10 +11598,195 @@ document.addEventListener('DOMContentLoaded', () => {
       return `<div class="dev-mod-log-row"><strong>${escapeHtml(entry.action || '')}${escapeHtml(detail)}</strong> • ${escapeHtml(targetTxt)}<div style="color:var(--text-2);font-size:10.5px;">by ${escapeHtml(actorTxt)} · ${escapeHtml(ts)}</div></div>`;
     }).join('');
   }
+  // Developer Console Confirmation Modal helper
+  let _devConfirmAction = null;
+  function openDevConfirm(title, message, onConfirm) {
+    _devConfirmAction = onConfirm;
+    const tEl = document.getElementById('devConfirmTitle');
+    const mEl = document.getElementById('devConfirmMessage');
+    if (tEl) tEl.textContent = title;
+    if (mEl) mEl.textContent = message;
+    document.getElementById('devConfirmModal')?.classList.add('active');
+  }
+  document.getElementById('devConfirmCancelBtn')?.addEventListener('click', () => {
+    _devConfirmAction = null;
+    document.getElementById('devConfirmModal')?.classList.remove('active');
+  });
+  document.getElementById('devConfirmOkBtn')?.addEventListener('click', () => {
+    const fn = _devConfirmAction;
+    _devConfirmAction = null;
+    document.getElementById('devConfirmModal')?.classList.remove('active');
+    if (typeof fn === 'function') fn();
+  });
+
+  // Developer Console Tabs
+  document.getElementById('devConsoleTabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dev-tab]');
+    if (!btn) return;
+    const tab = btn.getAttribute('data-dev-tab');
+    document.querySelectorAll('#devConsoleTabs [data-dev-tab]').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#devMenuModal [data-dev-pane]').forEach(p => p.classList.toggle('active', p.getAttribute('data-dev-pane') === tab));
+    if (typeof window._renderDevConsoleLists === 'function') window._renderDevConsoleLists();
+  });
+
+  document.getElementById('devOpenBlockedUsersBtn')?.addEventListener('click', () => {
+    if (window.KnitNative && typeof window.KnitNative.navigateToNativeScreen === 'function') {
+      window.KnitNative.navigateToNativeScreen('blockedUsers', '');
+    }
+  });
+
+  function collectConsoleUsers() {
+    const byId = new Map();
+    const myId = state.currentUser && state.currentUser.nodeId;
+    if (myId) {
+      byId.set(String(myId), { id: String(myId), name: (state.currentUser.name || _t('أنت', 'You')) + ' (' + _t('أنت', 'You') + ')', isSelf: true });
+    }
+    (state.contacts || []).forEach(c => {
+      if (!c || !c.id || c.isGroup || c.isRoom || c.id === 'nearby') return;
+      if (!byId.has(String(c.id))) byId.set(String(c.id), { id: String(c.id), name: c.name || String(c.id).slice(0, 12) });
+    });
+    const verifiedIds = (state.moderation && Array.isArray(state.moderation.verifiedUsers)) ? state.moderation.verifiedUsers : [];
+    verifiedIds.forEach(vid => {
+      const id = String(vid);
+      if (id && !byId.has(id)) byId.set(id, { id, name: id.slice(0, 12) });
+    });
+    return Array.from(byId.values());
+  }
+
+  window._renderDevConsoleLists = function() {
+    renderDevModLog();
+    const mod = state.moderation || {};
+    const verifiedSet = new Set(Array.isArray(mod.verifiedUsers) ? mod.verifiedUsers.map(String) : []);
+    const modSet = new Set(Array.isArray(mod.moderators) ? mod.moderators.map(String) : []);
+    const users = collectConsoleUsers();
+    const statsEl = document.getElementById('devVerifyStatsBar');
+    if (statsEl) {
+      statsEl.innerHTML = `<span class="dev-status-pill verified">✓ ${verifiedSet.size} ${escapeHtml(_t('موثّق', 'Verified'))}</span><span class="dev-status-pill unverified">${users.length} ${escapeHtml(_t('مستخدم معروف', 'Known Users'))}</span>`;
+    }
+    const q = String(document.getElementById('devVerifySearchInput')?.value || '').trim().toLowerCase();
+    const filtered = users.filter(u => !q || u.name.toLowerCase().includes(q) || u.id.toLowerCase().includes(q));
+    const vList = document.getElementById('devVerifyUserList');
+    if (vList) {
+      if (!filtered.length) {
+        vList.innerHTML = `<div style="text-align:center;color:var(--text-2);font-size:12.5px;padding:14px;">${escapeHtml(_t('لا يوجد مستخدمون مطابقون للبحث', 'No matching users found'))}</div>`;
+      } else {
+        vList.innerHTML = filtered.map(u => {
+          const isVer = verifiedSet.has(u.id);
+          const pill = isVer
+            ? `<span class="dev-status-pill verified">✓ ${escapeHtml(_t('موثّق عالمياً', 'Verified Globally'))}</span>`
+            : `<span class="dev-status-pill unverified">${escapeHtml(_t('غير موثّق', 'Not Verified'))}</span>`;
+          const actionBtn = isVer
+            ? `<button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" data-dev-revoke-verify="${escapeHtml(u.id)}" data-dev-uname="${escapeHtml(u.name)}">${escapeHtml(_t('سحب التوثيق', 'Revoke'))}</button>`
+            : `<button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:12px;" data-dev-grant-verify="${escapeHtml(u.id)}" data-dev-uname="${escapeHtml(u.name)}">${escapeHtml(_t('منح التوثيق ✓', 'Verify ✓'))}</button>`;
+          return `<div class="dev-user-card"><div class="dev-user-meta"><div class="dev-user-name">${escapeHtml(u.name)} ${pill}</div><div class="dev-user-sub">${escapeHtml(u.id.slice(0, 18))}…</div></div>${actionBtn}</div>`;
+        }).join('');
+      }
+    }
+    const modsList = document.getElementById('devModeratorsList');
+    if (modsList) {
+      const modIds = Array.from(modSet);
+      if (!modIds.length) {
+        modsList.innerHTML = `<div style="color:var(--text-2);font-size:12px;padding:6px 0;">${escapeHtml(_t('لا يوجد مشرفون مضافون حالياً', 'No moderators assigned yet'))}</div>`;
+      } else {
+        modsList.innerHTML = modIds.map(id => {
+          const u = users.find(x => x.id === id);
+          const nm = u ? u.name : id.slice(0, 14);
+          return `<div class="dev-user-card"><div class="dev-user-meta"><div class="dev-user-name">${escapeHtml(nm)}</div><div class="dev-user-sub">${escapeHtml(id.slice(0, 18))}…</div></div><button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" data-dev-demote-mod="${escapeHtml(id)}" data-dev-uname="${escapeHtml(nm)}">${escapeHtml(_t('إزالة الإشراف', 'Demote'))}</button></div>`;
+        }).join('');
+      }
+    }
+    const mutesList = document.getElementById('devActiveMutesList');
+    if (mutesList) {
+      const now = Date.now();
+      const mutesMap = (mod.mutes && typeof mod.mutes === 'object') ? mod.mutes : {};
+      const activeMutes = Object.entries(mutesMap).filter(([, rec]) => rec && Number(rec.expiresAtMs) > now);
+      if (!activeMutes.length) {
+        mutesList.innerHTML = `<div style="color:var(--text-2);font-size:12px;padding:6px 0;">${escapeHtml(_t('لا يوجد أعضاء مكتومون حالياً', 'No active community mutes'))}</div>`;
+      } else {
+        mutesList.innerHTML = activeMutes.map(([id, rec]) => {
+          const u = users.find(x => x.id === id);
+          const nm = u ? u.name : id.slice(0, 14);
+          const minsLeft = Math.max(1, Math.ceil((Number(rec.expiresAtMs) - now) / 60000));
+          return `<div class="dev-user-card"><div class="dev-user-meta"><div class="dev-user-name">${escapeHtml(nm)} <span class="dev-status-pill muted">${minsLeft}m</span></div><div class="dev-user-sub">${escapeHtml(id.slice(0, 18))}…</div></div><button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" data-dev-unmute="${escapeHtml(id)}" data-dev-uname="${escapeHtml(nm)}">${escapeHtml(_t('فك الكتم', 'Unmute'))}</button></div>`;
+        }).join('');
+      }
+    }
+  };
+
+  document.getElementById('devVerifySearchInput')?.addEventListener('input', () => {
+    window._renderDevConsoleLists();
+  });
+
+  document.getElementById('devMenuModal')?.addEventListener('click', (e) => {
+    const grantBtn = e.target.closest('[data-dev-grant-verify]');
+    if (grantBtn) {
+      const uid = grantBtn.getAttribute('data-dev-grant-verify');
+      const uname = grantBtn.getAttribute('data-dev-uname') || uid;
+      openDevConfirm(
+        _t('منح علامة التوثيق الزرقاء', 'Grant Blue Verification Badge'),
+        _t(`هل تريد منح علامة التوثيق الزرقاء العالمية لـ «${uname}»؟ سيتم توقيع القرار وبثّه لجميع الأجهزة عبر Mesh.`, `Grant global blue verification badge to "${uname}"? This signed authority record will sync to all peers across Mesh.`),
+        () => {
+          if (window.KnitNative && typeof window.KnitNative.grantVerificationBadge === 'function') {
+            window.KnitNative.grantVerificationBadge(uid);
+            if (typeof showToast === 'function') showToast(_t('تم منح التوثيق وبثّه عبر شبكة Mesh ✓', 'Verification granted & broadcast over Mesh ✓'), 'success', 2400);
+          }
+        }
+      );
+      return;
+    }
+    const revokeBtn = e.target.closest('[data-dev-revoke-verify]');
+    if (revokeBtn) {
+      const uid = revokeBtn.getAttribute('data-dev-revoke-verify');
+      const uname = revokeBtn.getAttribute('data-dev-uname') || uid;
+      openDevConfirm(
+        _t('سحب علامة التوثيق', 'Revoke Verification Badge'),
+        _t(`هل تريد سحب علامة التوثيق الزرقاء من «${uname}»؟ سيتم تحديث الحالة على جميع الأجهزة.`, `Revoke blue verification badge from "${uname}"? All connected peers will receive the signed revocation.`),
+        () => {
+          if (window.KnitNative && typeof window.KnitNative.revokeVerificationBadge === 'function') {
+            window.KnitNative.revokeVerificationBadge(uid);
+            if (typeof showToast === 'function') showToast(_t('تم سحب التوثيق ومزامنة الإلغاء', 'Verification revoked & synced'), 'info', 2400);
+          }
+        }
+      );
+      return;
+    }
+    const demoteBtn = e.target.closest('[data-dev-demote-mod]');
+    if (demoteBtn) {
+      const uid = demoteBtn.getAttribute('data-dev-demote-mod');
+      const uname = demoteBtn.getAttribute('data-dev-uname') || uid;
+      openDevConfirm(
+        _t('إزالة الإشراف', 'Demote Moderator'),
+        _t(`هل تريد إزالة صلاحية الإشراف من «${uname}»؟`, `Remove Community Moderator role from "${uname}"?`),
+        () => {
+          if (window.KnitNative && typeof window.KnitNative.demoteModerator === 'function') {
+            window.KnitNative.demoteModerator(uid);
+            if (typeof showToast === 'function') showToast(_t('تمت إزالة الإشراف', 'Moderator removed'), 'info', 2200);
+          }
+        }
+      );
+      return;
+    }
+    const unmuteBtn = e.target.closest('[data-dev-unmute]');
+    if (unmuteBtn) {
+      const uid = unmuteBtn.getAttribute('data-dev-unmute');
+      const uname = unmuteBtn.getAttribute('data-dev-uname') || uid;
+      openDevConfirm(
+        _t('فك كتم العضو', 'Unmute Member'),
+        _t(`هل تريد فك الكتم عن «${uname}» في المجتمع؟`, `Unmute "${uname}" in Community?`),
+        () => {
+          if (window.KnitNative && typeof window.KnitNative.unmuteCommunityMember === 'function') {
+            window.KnitNative.unmuteCommunityMember(uid);
+            if (typeof showToast === 'function') showToast(_t('تم فك الكتم', 'Member unmuted'), 'success', 2200);
+          }
+        }
+      );
+    }
+  });
+
   const devModalEl = document.getElementById('devMenuModal');
   if (devModalEl && typeof MutationObserver !== 'undefined') {
     new MutationObserver(() => {
-      if (devModalEl.classList.contains('active')) renderDevModLog();
+      if (devModalEl.classList.contains('active')) window._renderDevConsoleLists();
     }).observe(devModalEl, { attributes: true, attributeFilter: ['class'] });
   }
 
@@ -11254,6 +11837,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const peerModal = document.getElementById('peerProfileModal');
       if (peerModal && peerModal.classList.contains('active') && window._activePeerProfileId && typeof window.openPeerProfileModal === 'function') {
         window.openPeerProfileModal(window._activePeerProfileId);
+      }
+      const devModal = document.getElementById('devMenuModal');
+      if (devModal && devModal.classList.contains('active') && typeof window._renderDevConsoleLists === 'function') {
+        window._renderDevConsoleLists();
       }
     };
   }

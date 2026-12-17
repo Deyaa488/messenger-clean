@@ -29,6 +29,10 @@ import app.getknit.knit.data.crypto.keystoreUnavailable
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.di.isKoinStarted
 import app.getknit.knit.mesh.bluetooth.wear.WearStatusServer
+import app.getknit.knit.call.CallManager
+import app.getknit.knit.call.CallPhase
+import app.getknit.knit.data.CommunityModerationEngine
+import app.getknit.knit.data.VerificationGossipCoordinator
 import app.getknit.knit.update.P2pUpdateEngine
 import app.getknit.knit.mesh.power.LowPowerSource
 import app.getknit.knit.mesh.power.PowerMonitor
@@ -104,6 +108,8 @@ class MeshService : LifecycleService() {
      * service the system took down mid-build never starts a mesh that nothing will stop.
      */
     private var destroyed = false
+    private var explicitlyStopped = false
+    private var preserveReviveOnDestroy = false
 
     /**
      * The pause this instance is honouring — the deadline [applyPause] last applied, main thread only — and
@@ -155,7 +161,11 @@ class MeshService : LifecycleService() {
      */
     private var wearStatus: WearStatusServer? = null
     private var p2pUpdateEngine: P2pUpdateEngine? = null
+    private var callManager: CallManager? = null
     private var p2pUpdateNeighborsJob: Job? = null
+    private var verifyGossipJob: Job? = null
+    private var verifyCallStateJob: Job? = null
+    private val verifyGossip = VerificationGossipCoordinator()
 
     /**
      * Low-power mode's posture (ADR 2026-10.d44b), resolved by [resolveGraph] on the worker and read by
@@ -280,6 +290,7 @@ class MeshService : LifecycleService() {
         val roots = listOf(meshManager, powerMonitor, settings)
         wearStatus = getKoin().getOrNull()
         p2pUpdateEngine = getKoin().getOrNull()
+        callManager = getKoin().getOrNull()
         lowPower = getKoin().getOrNull()
         Log.i(TAG, "mesh graph resolved in ${SystemClock.elapsedRealtime() - began} ms on ${Thread.currentThread().name}")
         return roots
@@ -307,20 +318,78 @@ class MeshService : LifecycleService() {
         observeLowPower()
         observePause()
         wearStatus?.start()
-        p2pUpdateEngine?.let { engine ->
-            engine.start()
-            p2pUpdateNeighborsJob?.cancel()
-            p2pUpdateNeighborsJob =
-                scope.launch {
-                    var prev = emptySet<String>()
-                    meshManager.neighbors.collect { peers ->
-                        val curr = peers.map { it.nodeId }.toSet()
-                        (curr - prev).forEach { engine.onPeerConnected(it) }
-                        (prev - curr).forEach { engine.onPeerDisconnected(it) }
-                        prev = curr
+        p2pUpdateEngine?.let { engine -> engine.start() }
+        val modEngine = CommunityModerationEngine.shared(this@MeshService)
+        fun dispatchVerifyGossip(plan: List<Pair<String, List<String>>>) {
+            if (plan.isEmpty()) return
+            scope.launch {
+                for ((peerId, wireChunks) in plan) {
+                    for (wire in wireChunks) {
+                        runCatching {
+                            meshManager.sendChat(
+                                text = wire,
+                                recipientId = peerId,
+                                group = null,
+                                replyTo = null,
+                            )
+                        }
                     }
                 }
+            }
         }
+        p2pUpdateNeighborsJob?.cancel()
+        p2pUpdateNeighborsJob =
+            scope.launch {
+                var prev = emptySet<String>()
+                meshManager.neighbors.collect { peers ->
+                    val curr = peers.map { it.nodeId }.toSet()
+                    val joined = curr - prev
+                    joined.forEach { peerId -> p2pUpdateEngine?.onPeerConnected(peerId) }
+                    if (joined.isNotEmpty()) {
+                        dispatchVerifyGossip(
+                            verifyGossip.onNeighborsJoined(
+                                joinedPeerIds = joined,
+                                records = modEngine.snapshot().verifiedRecords,
+                            ),
+                        )
+                    }
+                    (prev - curr).forEach { peerId ->
+                        p2pUpdateEngine?.onPeerDisconnected(peerId)
+                        verifyGossip.onPeerDisconnected(peerId)
+                    }
+                    prev = curr
+                }
+            }
+        // Layer 2: Reactive Multi-Hop Re-Gossip whenever verifiedRecords changes on this device
+        verifyGossipJob?.cancel()
+        verifyGossipJob =
+            scope.launch {
+                modEngine.stateFlow.collect { snap ->
+                    val connected = meshManager.neighbors.value.map { it.nodeId }.toSet()
+                    dispatchVerifyGossip(
+                        verifyGossip.onVerifiedRecordsUpdated(
+                            connectedPeerIds = connected,
+                            records = snap.verifiedRecords,
+                        ),
+                    )
+                }
+            }
+        // Layer 3: Voice-Call Priority Protection — defer non-urgent gossip during calls and flush when call ends
+        verifyCallStateJob?.cancel()
+        verifyCallStateJob =
+            scope.launch {
+                callManager?.state?.collect { callState ->
+                    val isCallActive = callState != null && callState.phase != CallPhase.Ended
+                    val connected = meshManager.neighbors.value.map { it.nodeId }.toSet()
+                    dispatchVerifyGossip(
+                        verifyGossip.onCallActiveChanged(
+                            active = isCallActive,
+                            connectedPeerIds = connected,
+                            records = modEngine.snapshot().verifiedRecords,
+                        ),
+                    )
+                }
+            }
     }
 
     /**
@@ -444,6 +513,8 @@ class MeshService : LifecycleService() {
             // A pause ends with it — stopped is stopped, and the next start must not come up paused — but the
             // collector goes first: stopSelf() is asynchronous and lifecycleScope outlives onDestroy, so its
             // own null write would otherwise raise the radios for the moment before they come down again.
+            explicitlyStopped = true
+            preserveReviveOnDestroy = false
             pauseJob?.cancel()
             scope.launch { settings.setMeshEnabled(false) }
             writePause(null)
@@ -451,6 +522,8 @@ class MeshService : LifecycleService() {
             stopSelf()
             return START_NOT_STICKY
         }
+        explicitlyStopped = false
+        preserveReviveOnDestroy = false
         when (intent?.action) {
             // The revive alarm's start, or a pre-82s7 build's repeating heartbeat still armed after the update.
             ACTION_HEAL -> {
@@ -501,6 +574,30 @@ class MeshService : LifecycleService() {
         return START_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (explicitlyStopped || destroyed || !foregrounded) return
+        val notification =
+            if (meshStarted) {
+                buildNotification(meshManager.neighborCount.value, meshManager.transportHealth.value)
+            } else {
+                buildNotification(count = 0, health = null)
+            }
+        postForeground(notification)
+        rearmHeartbeatIfLapsed()
+        if (TaskRemovalPolicy.shouldArmReviveOnTaskRemoved(
+                explicitlyStopped = explicitlyStopped,
+                foregrounded = foregrounded,
+                isPaused = pausedUntil != null,
+                isBatteryOptimizationExempt = isIgnoringBatteryOptimizations(this),
+            )
+        ) {
+            preserveReviveOnDestroy = true
+            armRevive()
+            Log.i(TAG, "onTaskRemoved: armed battery-exempt revive alarm to survive OEM task-swipe kill")
+        }
+    }
+
     override fun onDestroy() {
         destroyed = true
         // Nothing was ever started (see [onCreate]); touching the injected fields here would build the very
@@ -526,10 +623,18 @@ class MeshService : LifecycleService() {
         }
         powerMonitor.stop()
         disarmSignificantMotion()
-        cancelAlarms()
+        if (TaskRemovalPolicy.shouldPreserveReviveInOnDestroy(explicitlyStopped, preserveReviveOnDestroy)) {
+            cancelAlarmsKeepingRevive()
+        } else {
+            cancelAlarms()
+        }
         wearStatus?.stop()
         p2pUpdateNeighborsJob?.cancel()
         p2pUpdateNeighborsJob = null
+        verifyGossipJob?.cancel()
+        verifyGossipJob = null
+        verifyCallStateJob?.cancel()
+        verifyCallStateJob = null
         p2pUpdateEngine?.stop()
         if (meshRunning) meshManager.stop()
         super.onDestroy()
@@ -646,6 +751,12 @@ class MeshService : LifecycleService() {
     private fun cancelAlarms() {
         alarms.cancel(heartbeatListener)
         cancelRevive()
+        cancelResume()
+    }
+
+    /** Cancels in-process alarms while keeping the battery-exempt revive alarm armed by [onTaskRemoved]. */
+    private fun cancelAlarmsKeepingRevive() {
+        alarms.cancel(heartbeatListener)
         cancelResume()
     }
 
@@ -1063,4 +1174,27 @@ fun canReclaimForegroundService(context: Context): Boolean {
     val state = ActivityManager.RunningAppProcessInfo()
     ActivityManager.getMyMemoryState(state)
     return state.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+}
+
+/**
+ * Pure policy for [MeshService.onTaskRemoved] and [MeshService.onDestroy]:
+ * - Only arms a one-shot revive alarm on Recents swipe when the service is actively running in the foreground,
+ *   not paused, not explicitly stopped via `ACTION_STOP`, and the user has explicitly granted the legitimate
+ *   Android battery-optimization exemption (so an Android 12+ background FGS start will not throw
+ *   `ForegroundServiceStartNotAllowedException`).
+ * - Preserves that revive alarm across an OEM swipe-kill `onDestroy()`, while still cancelling all alarms on
+ *   explicit `ACTION_STOP` or unexempted shutdowns.
+ */
+internal object TaskRemovalPolicy {
+    fun shouldArmReviveOnTaskRemoved(
+        explicitlyStopped: Boolean,
+        foregrounded: Boolean,
+        isPaused: Boolean,
+        isBatteryOptimizationExempt: Boolean,
+    ): Boolean = !explicitlyStopped && foregrounded && !isPaused && isBatteryOptimizationExempt
+
+    fun shouldPreserveReviveInOnDestroy(
+        explicitlyStopped: Boolean,
+        preserveReviveOnDestroy: Boolean,
+    ): Boolean = !explicitlyStopped && preserveReviveOnDestroy
 }

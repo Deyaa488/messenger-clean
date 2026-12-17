@@ -610,7 +610,11 @@ class MessageNotifier internal constructor(
             when {
                 last == null -> ""
                 state.kind == ConversationKind.DM -> last.body
-                else -> "${last.senderName}: ${last.body}"
+                else -> {
+                    val v = app.getknit.knit.data.CommunityModerationEngine.isVerifiedUserInPrefs(context, last.senderId)
+                    val sName = if (v && !last.senderName.endsWith(" ✓")) "${last.senderName} ✓" else last.senderName
+                    "$sName: ${last.body}"
+                }
             }
         val text = if (preview.isBlank()) title else "$title  $preview"
         return SpannableString(text).apply {
@@ -642,7 +646,9 @@ class MessageNotifier internal constructor(
         name: String,
         avatarBytes: ByteArray?,
     ): Person {
-        val display = name.ifBlank { id }
+        val baseDisplay = name.ifBlank { id }
+        val isVerified = app.getknit.knit.data.CommunityModerationEngine.isVerifiedUserInPrefs(context, id)
+        val display = if (isVerified && !baseDisplay.endsWith(" ✓")) "$baseDisplay ✓" else baseDisplay
         return Person
             .Builder()
             .setKey(id)

@@ -39,6 +39,23 @@ interface MessageDao {
     ): Flow<List<MessageEntity>>
 
     /**
+     * Keyset-cursor pagination: returns up to [limit] messages strictly older than `(beforeSentAt, beforeId)`
+     * in descending `(sentAt, id)` order. Uses the `(conversationId, sentAt, id)` index directly and is
+     * immune to offset shifts when new messages arrive at the bottom of the conversation.
+     */
+    @Query(
+        "SELECT * FROM messages WHERE conversationId = :conversationId " +
+            "AND (sentAt < :beforeSentAt OR (sentAt = :beforeSentAt AND id < :beforeId)) " +
+            "ORDER BY sentAt DESC, id DESC LIMIT :limit",
+    )
+    suspend fun loadOlderForConversation(
+        conversationId: String,
+        beforeSentAt: Long,
+        beforeId: String,
+        limit: Int,
+    ): List<MessageEntity>
+
+    /**
      * How many messages sit at or newer than [id] in its thread — the window size that just reaches it, so
      * tapping a reply quote can pull an older message into the window in one round trip rather than paging
      * blindly toward it. Zero when [id] is not stored in this thread (the subquery yields null and nothing

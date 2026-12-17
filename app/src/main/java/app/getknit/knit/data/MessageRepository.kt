@@ -48,6 +48,21 @@ class MessageRepository(
     ): Flow<List<MessageEntity>> = dao.observeNewestForConversation(conversationId, limit).map { it.asReversed() }
 
     /**
+     * Loads up to [limit] messages strictly older than keyset cursor `(beforeSentAt, beforeId)`,
+     * returned oldest-first for direct prepending into conversation history without offset drift.
+     */
+    suspend fun loadOlderMessages(
+        conversationId: String,
+        beforeSentAt: Long,
+        beforeId: String,
+        limit: Int,
+    ): List<MessageEntity> =
+        dao.loadOlderForConversation(conversationId, beforeSentAt, beforeId, limit).asReversed()
+
+    /** Total stored messages in [conversationId] (used to determine whether older history pages exist). */
+    suspend fun countMessagesIn(conversationId: String): Int = dao.countIn(conversationId)
+
+    /**
      * Ordinary messages whose body matches the typed query [raw], newest first and at most [limit], in the
      * threads [conversations] (an allow-list — the caller's visible threads, never every thread), from
      * senders not in [blocked]; [hideFlagged] leaves out text the on-device moderator flagged. Empty for a

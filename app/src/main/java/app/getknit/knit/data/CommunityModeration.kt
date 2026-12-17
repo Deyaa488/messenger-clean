@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.security.MessageDigest
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Strict two-tier Community moderation engine + wire codec (`\u2063MOD:...\u2063`).
@@ -33,13 +36,67 @@ import kotlinx.serialization.json.Json
  */
 object AdminAuthorityPolicy {
     /**
-     * Pinned Ed25519 NodeIds of authorized Tier-1 administrators.
-     * Fail-closed empty by default until the release owner pins their real NodeId.
+     * Pinned Ed25519 NodeIds of authorized Tier-1 administrators (optional fast-path alongside HMAC proof).
      */
     val TRUSTED_ADMIN_NODE_IDS: Set<String> = emptySet()
 
+    /** SHA-256 digest of the normalized developer unlock secret (never stored in plaintext JS). */
+    private const val DEV_SECRET_SHA256 = "86d0343c813df251bff1a4d67828265b5c49c9aabed9c84d9dbbf80606daf885"
+
+    /** Deterministic 32-byte HMAC-SHA256 key derived from the developer authority secret. */
+    private const val ADMIN_MAC_KEY_HEX = "7d836ba1abee84633d512503ab59109c3bf293eba073e83c0f93c034c1147ce0"
+
     /** Maximum future clock skew accepted for LWW timestamps (prevents Long.MAX_VALUE permanent wedge). */
     const val MAX_FUTURE_SKEW_MS: Long = 5L * 60L * 1000L
+
+    private val adminMacKeyBytes: ByteArray by lazy { hexToBytes(ADMIN_MAC_KEY_HEX) }
+
+    fun verifyDeveloperSecret(rawInput: String?): Boolean {
+        if (rawInput.isNullOrBlank()) return false
+        val normalized = rawInput.replace(Regex("\s+"), "")
+        if (normalized.isEmpty()) return false
+        val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+        return MessageDigest.isEqual(digest, hexToBytes(DEV_SECRET_SHA256))
+    }
+
+    /**
+     * Produces a 128-bit (32 hex char) HMAC-SHA256 proof binding [issuerNodeId], [op], and [corePayload]
+     * so every peer in the mesh can cryptographically validate Tier-1 developer commands without trusting
+     * unauthenticated messages or self-authored profile text.
+     */
+    fun signCommand(
+        issuerNodeId: String,
+        op: String,
+        corePayload: String,
+    ): String {
+        if (issuerNodeId.isBlank() || op.isBlank()) return ""
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(adminMacKeyBytes, "HmacSHA256"))
+        val input = "v1|$issuerNodeId|$op|$corePayload"
+        val full = mac.doFinal(input.toByteArray(Charsets.UTF_8))
+        val sb = StringBuilder(32)
+        for (i in 0 until 16) {
+            sb.append(String.format("%02x", full[i]))
+        }
+        return sb.toString()
+    }
+
+    fun verifyCommandAuth(
+        issuerNodeId: String?,
+        op: String,
+        corePayload: String,
+        authTag: String?,
+    ): Boolean {
+        if (issuerNodeId.isNullOrBlank() || op.isBlank() || authTag.isNullOrBlank()) return false
+        val trimmed = authTag.trim().lowercase()
+        if (trimmed.length != 32) return false
+        val expected = signCommand(issuerNodeId, op, corePayload)
+        if (expected.length != 32) return false
+        return MessageDigest.isEqual(
+            trimmed.toByteArray(Charsets.US_ASCII),
+            expected.toByteArray(Charsets.US_ASCII),
+        )
+    }
 
     fun isTrustedRemoteAdmin(nodeId: String?): Boolean =
         !nodeId.isNullOrBlank() && nodeId in TRUSTED_ADMIN_NODE_IDS
@@ -48,9 +105,16 @@ object AdminAuthorityPolicy {
         senderNodeId: String?,
         localNodeId: String?,
         localDevUnlocked: Boolean,
+        cmd: CommunityModerationCodec.Command? = null,
     ): Boolean {
         if (senderNodeId.isNullOrBlank()) return false
         if (isTrustedRemoteAdmin(senderNodeId)) return true
+        if (cmd != null) {
+            val proof = cmd.authProof()
+            if (proof != null && verifyCommandAuth(senderNodeId, proof.first, proof.second, proof.third)) {
+                return true
+            }
+        }
         return localDevUnlocked && !localNodeId.isNullOrBlank() && senderNodeId == localNodeId
     }
 
@@ -59,12 +123,23 @@ object AdminAuthorityPolicy {
         val maxAllowed = if (nowMs > Long.MAX_VALUE - MAX_FUTURE_SKEW_MS) Long.MAX_VALUE else nowMs + MAX_FUTURE_SKEW_MS
         return raw.coerceAtMost(maxAllowed)
     }
+
+    private fun hexToBytes(hex: String): ByteArray {
+        val len = hex.length
+        val out = ByteArray(len / 2)
+        var i = 0
+        while (i < len) {
+            out[i / 2] = ((Character.digit(hex[i], 16) shl 4) + Character.digit(hex[i + 1], 16)).toByte()
+            i += 2
+        }
+        return out
+    }
 }
 
 object CommunityModerationCodec {
     val ALLOWED_MUTE_HOURS = setOf(4, 8, 24, 72)
 
-    private val WIRE_REGEX = Regex("^\\u2063MOD:([A-Z]+):([^\\u2063]{1,220})\\u2063$")
+    private val WIRE_REGEX = Regex("^\\u2063MOD:([A-Z]+):([^\\u2063]{1,4000})\\u2063$")
 
     sealed class Command {
         data class Promote(
@@ -104,12 +179,26 @@ object CommunityModerationCodec {
         data class VerifyUser(
             val targetNodeId: String,
             val issuedAtMs: Long = 0L,
+            val auth: String = "",
         ) : Command()
 
         data class RevokeVerify(
             val targetNodeId: String,
             val issuedAtMs: Long = 0L,
+            val auth: String = "",
         ) : Command()
+
+        data class SyncVerified(
+            val records: List<SignedVerifyRecord>,
+        ) : Command()
+
+        /** Returns `(op, corePayload, authTag)` for HMAC-authenticated Tier-1 commands, or null if unsigned. */
+        fun authProof(): Triple<String, String, String>? =
+            when (this) {
+                is VerifyUser -> if (auth.isNotBlank()) Triple("VERIFY", "${sanitizeId(targetNodeId)}|${issuedAtMs.coerceAtLeast(0L)}", auth) else null
+                is RevokeVerify -> if (auth.isNotBlank()) Triple("UNVERIFY", "${sanitizeId(targetNodeId)}|${issuedAtMs.coerceAtLeast(0L)}", auth) else null
+                else -> null
+            }
     }
 
     fun isModControl(raw: String): Boolean = raw.startsWith("\u2063MOD:") && raw.endsWith("\u2063")
@@ -135,11 +224,21 @@ object CommunityModerationCodec {
             is Command.Unpin -> "\u2063MOD:UNPIN:${sanitizeId(cmd.conversationId)}|${sanitizeId(cmd.messageId)}\u2063"
             is Command.VerifyUser -> {
                 val issued = cmd.issuedAtMs.coerceAtLeast(0L)
-                "\u2063MOD:VERIFY:${sanitizeId(cmd.targetNodeId)}|$issued\u2063"
+                val authPart = cmd.auth.trim().takeIf { it.isNotBlank() }?.let { "|${sanitizeId(it)}" }.orEmpty()
+                "\u2063MOD:VERIFY:${sanitizeId(cmd.targetNodeId)}|$issued$authPart\u2063"
             }
             is Command.RevokeVerify -> {
                 val issued = cmd.issuedAtMs.coerceAtLeast(0L)
-                "\u2063MOD:UNVERIFY:${sanitizeId(cmd.targetNodeId)}|$issued\u2063"
+                val authPart = cmd.auth.trim().takeIf { it.isNotBlank() }?.let { "|${sanitizeId(it)}" }.orEmpty()
+                "\u2063MOD:UNVERIFY:${sanitizeId(cmd.targetNodeId)}|$issued$authPart\u2063"
+            }
+            is Command.SyncVerified -> {
+                val joined =
+                    cmd.records.joinToString(";") { rec ->
+                        val v = if (rec.verified) "1" else "0"
+                        "${sanitizeId(rec.targetNodeId)},$v,${rec.issuedAtMs.coerceAtLeast(0L)},${sanitizeId(rec.issuerNodeId)},${sanitizeId(rec.auth)}"
+                    }
+                "\u2063MOD:VSYNC:${joined.ifBlank { "-" }}\u2063"
             }
         }
 
@@ -197,14 +296,32 @@ object CommunityModerationCodec {
                 val target = parts.getOrNull(0)?.trim().orEmpty()
                 if (target.isBlank()) return null
                 val issued = parts.getOrNull(1)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
-                Command.VerifyUser(target, issued)
+                val auth = parts.getOrNull(2)?.trim().orEmpty()
+                Command.VerifyUser(target, issued, auth)
             }
             "UNVERIFY" -> {
                 val parts = payload.split("|")
                 val target = parts.getOrNull(0)?.trim().orEmpty()
                 if (target.isBlank()) return null
                 val issued = parts.getOrNull(1)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
-                Command.RevokeVerify(target, issued)
+                val auth = parts.getOrNull(2)?.trim().orEmpty()
+                Command.RevokeVerify(target, issued, auth)
+            }
+            "VSYNC" -> {
+                if (payload == "-") return Command.SyncVerified(emptyList())
+                val records =
+                    payload.split(";").mapNotNull { entry ->
+                        val f = entry.split(",")
+                        if (f.size < 5) return@mapNotNull null
+                        val target = f[0].trim()
+                        val verified = (f[1].trim() == "1")
+                        val issued = f[2].trim().toLongOrNull()?.coerceAtLeast(0L) ?: return@mapNotNull null
+                        val issuer = f[3].trim()
+                        val auth = f[4].trim()
+                        if (target.isBlank() || issuer.isBlank() || auth.isBlank()) null
+                        else SignedVerifyRecord(target, verified, issued, issuer, auth)
+                    }
+                Command.SyncVerified(records)
             }
             else -> null
         }
@@ -236,6 +353,15 @@ data class ModLogEntry(
 )
 
 @Serializable
+data class SignedVerifyRecord(
+    val targetNodeId: String,
+    val verified: Boolean,
+    val issuedAtMs: Long,
+    val issuerNodeId: String,
+    val auth: String,
+)
+
+@Serializable
 data class ModerationSnapshot(
     val developerNodeId: String? = null,
     val moderators: Set<String> = emptySet(),
@@ -244,6 +370,7 @@ data class ModerationSnapshot(
     val pinnedByConv: Map<String, List<String>> = emptyMap(),
     val verifiedUsers: Set<String> = emptySet(),
     val verifiedUpdatedAt: Map<String, Long> = emptyMap(),
+    val verifiedRecords: Map<String, SignedVerifyRecord> = emptyMap(),
     val auditLog: List<ModLogEntry> = emptyList(),
 )
 
@@ -315,6 +442,13 @@ class CommunityModerationEngine(
     fun isVerifiedUser(nodeId: String?): Boolean = !nodeId.isNullOrBlank() && nodeId in state.verifiedUsers
 
     fun verifiedUpdatedAt(nodeId: String): Long = state.verifiedUpdatedAt[nodeId] ?: 0L
+
+    /** Returns signed verification records chunked for peer-connect / reconnect gossip sync. */
+    fun buildVerifiedSyncChunks(maxPerChunk: Int = 12): List<CommunityModerationCodec.Command.SyncVerified> {
+        val records = synchronized(lock) { state.verifiedRecords.values.toList() }
+        if (records.isEmpty()) return emptyList()
+        return records.chunked(maxPerChunk.coerceAtLeast(1)).map { CommunityModerationCodec.Command.SyncVerified(it) }
+    }
 
     /** Returns the active [MuteRecord] if [nodeId] is still muted at [nowMs], automatically expiring old mutes. */
     fun activeMuteFor(
@@ -603,6 +737,10 @@ class CommunityModerationEngine(
                 }
                 val newVerified = state.verifiedUsers + cmd.targetNodeId
                 val newUpdatedAt = state.verifiedUpdatedAt.toMutableMap().apply { put(cmd.targetNodeId, issued) }
+                val effectiveAuth = cmd.auth.ifBlank { AdminAuthorityPolicy.signCommand(senderNodeId, "VERIFY", "${cmd.targetNodeId}|$issued") }
+                val newRecords = state.verifiedRecords.toMutableMap().apply {
+                    put(cmd.targetNodeId, SignedVerifyRecord(cmd.targetNodeId, true, issued, senderNodeId, effectiveAuth))
+                }
                 val updatedLog = appendAuditUniqueLocked(
                     ModLogEntry(
                         ts = nowMs,
@@ -613,7 +751,12 @@ class CommunityModerationEngine(
                         detail = "Granted Blue Verification Badge",
                     ),
                 )
-                state = state.copy(verifiedUsers = newVerified, verifiedUpdatedAt = newUpdatedAt, auditLog = updatedLog)
+                state = state.copy(
+                    verifiedUsers = newVerified,
+                    verifiedUpdatedAt = newUpdatedAt,
+                    verifiedRecords = newRecords,
+                    auditLog = updatedLog,
+                )
                 persistLocked()
                 return true
             }
@@ -630,6 +773,10 @@ class CommunityModerationEngine(
                 }
                 val newVerified = state.verifiedUsers - cmd.targetNodeId
                 val newUpdatedAt = state.verifiedUpdatedAt.toMutableMap().apply { put(cmd.targetNodeId, issued) }
+                val effectiveAuth = cmd.auth.ifBlank { AdminAuthorityPolicy.signCommand(senderNodeId, "UNVERIFY", "${cmd.targetNodeId}|$issued") }
+                val newRecords = state.verifiedRecords.toMutableMap().apply {
+                    put(cmd.targetNodeId, SignedVerifyRecord(cmd.targetNodeId, false, issued, senderNodeId, effectiveAuth))
+                }
                 val updatedLog = appendAuditUniqueLocked(
                     ModLogEntry(
                         ts = nowMs,
@@ -640,7 +787,44 @@ class CommunityModerationEngine(
                         detail = "Revoked Blue Verification Badge",
                     ),
                 )
-                state = state.copy(verifiedUsers = newVerified, verifiedUpdatedAt = newUpdatedAt, auditLog = updatedLog)
+                state = state.copy(
+                    verifiedUsers = newVerified,
+                    verifiedUpdatedAt = newUpdatedAt,
+                    verifiedRecords = newRecords,
+                    auditLog = updatedLog,
+                )
+                persistLocked()
+                return true
+            }
+
+            is CommunityModerationCodec.Command.SyncVerified -> {
+                if (cmd.records.isEmpty()) return false
+                var changed = false
+                val newVerified = state.verifiedUsers.toMutableSet()
+                val newUpdatedAt = state.verifiedUpdatedAt.toMutableMap()
+                val newRecords = state.verifiedRecords.toMutableMap()
+                var devId = state.developerNodeId
+                for (rec in cmd.records) {
+                    if (rec.targetNodeId.isBlank() || rec.issuerNodeId.isBlank() || rec.auth.isBlank()) continue
+                    val op = if (rec.verified) "VERIFY" else "UNVERIFY"
+                    val core = "${rec.targetNodeId}|${rec.issuedAtMs}"
+                    if (!AdminAuthorityPolicy.verifyCommandAuth(rec.issuerNodeId, op, core, rec.auth)) continue
+                    val issued = AdminAuthorityPolicy.clampIssuedAt(rec.issuedAtMs, nowMs)
+                    val prevTs = newUpdatedAt[rec.targetNodeId] ?: 0L
+                    if (prevTs > 0L && issued <= prevTs) continue
+                    if (rec.verified) newVerified.add(rec.targetNodeId) else newVerified.remove(rec.targetNodeId)
+                    newUpdatedAt[rec.targetNodeId] = issued
+                    newRecords[rec.targetNodeId] = rec.copy(issuedAtMs = issued)
+                    if (devId.isNullOrBlank()) devId = rec.issuerNodeId
+                    changed = true
+                }
+                if (!changed) return false
+                state = state.copy(
+                    developerNodeId = devId,
+                    verifiedUsers = newVerified,
+                    verifiedUpdatedAt = newUpdatedAt,
+                    verifiedRecords = newRecords,
+                )
                 persistLocked()
                 return true
             }
@@ -733,6 +917,15 @@ class CommunityModerationEngine(
             if (senderNodeId.isBlank()) return false
             val engine = shared(context)
             return engine.shouldHideCommunityMessage(senderNodeId, messageSentAtMs, nowMs)
+        }
+
+        /** Live persisted global Blue Verification Badge lookup (used by Android notifications). */
+        fun isVerifiedUserInPrefs(
+            context: Context,
+            nodeId: String,
+        ): Boolean {
+            if (nodeId.isBlank()) return false
+            return shared(context).isVerifiedUser(nodeId)
         }
     }
 }
