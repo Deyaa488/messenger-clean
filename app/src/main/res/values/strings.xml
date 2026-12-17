@@ -2155,4 +2155,17 @@
     <string name="settings_liquid_glass_subtitle">Translucent glass composer and floating overlays where messages scroll softly behind.</string>
     <string name="settings_share_app_title">Share Knit</string>
     <string name="settings_share_app_subtitle">Send the Knit app directly to another phone over Quick Share or Bluetooth.</string>
+    <string name="channel_updates_name">App updates</string>
+    <string name="channel_updates_desc">Notifications when a verified Knit update is found nearby or ready to install.</string>
+    <string name="p2p_update_notif_title">Knit Update</string>
+    <string name="p2p_update_discovered_downloading">An update was found nearby — downloading in the background</string>
+    <string name="p2p_update_discovered_manual">An update (%1$s) was found nearby</string>
+    <string name="p2p_update_ready_install">Update ready — tap to install</string>
+    <string name="settings_auto_download_updates_title">Auto-download updates from nearby devices</string>
+    <string name="settings_auto_download_updates_subtitle">Automatically fetch verified app updates from nearby Knit devices in the background.</string>
+    <string name="settings_p2p_update_status_downloading">Downloading update %1$s — %2$d%%</string>
+    <string name="settings_p2p_update_status_waiting">Update %1$s (%2$d%%) — waiting for a nearby source</string>
+    <string name="settings_p2p_update_status_paused">Update %1$s (%2$d%%) — auto-download paused</string>
+    <string name="settings_p2p_update_status_verifying">Verifying update signature…</string>
+    <string name="settings_p2p_update_status_ready">Update %1$s ready — tap to install</string>
 </resources>

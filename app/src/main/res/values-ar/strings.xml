@@ -1897,4 +1897,17 @@
     <string name="settings_liquid_glass_subtitle">شريط كتابة زجاجي شفاف وقوائم عائمة تمر الرسائل خلفها بنعومة.</string>
     <string name="settings_share_app_title">مشاركة تطبيق Knit</string>
     <string name="settings_share_app_subtitle">أرسل تطبيق Knit مباشرة إلى هاتف آخر عبر المشاركة السريعة أو البلوتوث.</string>
+    <string name="channel_updates_name">تحديثات التطبيق</string>
+    <string name="channel_updates_desc">إشعارات عند العثور على تحديث موثّق لـ Knit قريب أو عند جاهزيته للتثبيت.</string>
+    <string name="p2p_update_notif_title">تحديث Knit</string>
+    <string name="p2p_update_discovered_downloading">تم العثور على تحديث قريب — جارٍ التنزيل في الخلفية</string>
+    <string name="p2p_update_discovered_manual">تم العثور على تحديث قريب (%1$s)</string>
+    <string name="p2p_update_ready_install">التحديث جاهز — اضغط للتثبيت</string>
+    <string name="settings_auto_download_updates_title">التنزيل التلقائي للتحديثات من الأجهزة القريبة</string>
+    <string name="settings_auto_download_updates_subtitle">تنزيل تحديثات التطبيق الموثّقة تلقائياً في الخلفية من أجهزة Knit القريبة.</string>
+    <string name="settings_p2p_update_status_downloading">جارٍ تنزيل التحديث %1$s — %2$d%%</string>
+    <string name="settings_p2p_update_status_waiting">التحديث %1$s (%2$d%%) — بانتظار جهاز مصدر قريب</string>
+    <string name="settings_p2p_update_status_paused">التحديث %1$s (%2$d%%) — التنزيل التلقائي متوقف</string>
+    <string name="settings_p2p_update_status_verifying">جارٍ التحقق من توقيع التحديث…</string>
+    <string name="settings_p2p_update_status_ready">التحديث %1$s جاهز — اضغط للتثبيت</string>
 </resources>

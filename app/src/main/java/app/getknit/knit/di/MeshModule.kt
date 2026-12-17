@@ -113,6 +113,14 @@ import app.getknit.knit.transfer.TransferFiles
 import app.getknit.knit.transfer.TransferManager
 import app.getknit.knit.transfer.TransferModels
 import app.getknit.knit.transfer.TransferSignals
+import app.getknit.knit.update.AndroidApkSignatureVerifier
+import app.getknit.knit.update.AndroidP2pUpdateNotifier
+import app.getknit.knit.update.ApkSignatureVerifier
+import app.getknit.knit.update.P2pUpdateEngine
+import app.getknit.knit.update.P2pUpdateInstaller
+import app.getknit.knit.update.P2pUpdateNotifier
+import app.getknit.knit.update.P2pUpdateSignals
+import app.getknit.knit.update.P2pUpdateStorage
 import app.getknit.knit.ui.chat.notificationLabels
 import app.getknit.knit.ui.devview.EventConsole
 import kotlinx.coroutines.CoroutineScope
@@ -532,6 +540,7 @@ val meshModule =
                 blobMetered = get<InternetGate>()::isMetered,
                 publicChannel = { body -> get<PublicChannelSink>().postToPublicChannel(body) },
                 onTransferSignal = { sender, payload, sentAt -> get<TransferManager>().onSignal(sender, payload, sentAt) },
+                onP2pUpdateSignal = { sender, payload -> runCatching { get<P2pUpdateEngine>().onSignal(sender, payload) } },
                 // Voice calls (experimental, `CALLS_WIRED` — di/CallWiring): resolved late like the transfer hook, and
                 // never allowed to throw into the inbound path (rules/mesh.md). Nothing in a build that wires no calls.
                 onCallSignal = { sender, payload, sentAt ->
@@ -606,6 +615,24 @@ val meshModule =
         single<DirectWifi> { get<DirectWifiLease>().leasedTo(DirectWifiLease.TRANSFER) }
         single<TransferFiles> { AndroidTransferFiles(androidContext()) }
         single<TransferSignals> { get<MeshManager>() }
+        single<P2pUpdateSignals> { get<MeshManager>() }
+        single { P2pUpdateStorage(java.io.File(androidContext().noBackupFilesDir, "p2p_updates")) }
+        single<ApkSignatureVerifier> { AndroidApkSignatureVerifier(androidContext()) }
+        single<P2pUpdateNotifier> { AndroidP2pUpdateNotifier(androidContext()) }
+        single {
+            P2pUpdateEngine(
+                storage = get(),
+                verifier = get(),
+                notifier = get(),
+                signals = get(),
+                localInfoProvider = { AndroidApkSignatureVerifier.inspectLocalInstalledApk(androidContext()) },
+                stagingFileProvider = { versionName -> P2pUpdateInstaller.stagingFileFor(androidContext(), versionName) },
+                autoDownloadFlow = get<SettingsStore>().autoDownloadUpdates,
+                scope = get<CoroutineScope>(),
+                wifiLease = get<DirectWifiLease>(),
+                log = { line -> Log.i("KnitP2pUpdate", line) },
+            )
+        }
         single {
             TransferManager(
                 messages = get(),

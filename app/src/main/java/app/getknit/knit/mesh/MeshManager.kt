@@ -157,6 +157,7 @@ import app.getknit.knit.presence.OpenToChatPolicy
 import app.getknit.knit.presence.OpenToChatWatch
 import app.getknit.knit.transfer.TransferNotice
 import app.getknit.knit.transfer.TransferSignals
+import app.getknit.knit.update.P2pUpdateSignals
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -356,6 +357,7 @@ class MeshManager(
     // like publicChannel because the manager sends through this class. The default admits nothing. Not a
     // property: the only reader is [pipeline]'s initializer, which hands it straight to onTransferCtl.
     onTransferSignal: suspend (senderId: String, payload: TransferPayload, sentAt: Long) -> TransferNotice? = { _, _, _ -> null },
+    onP2pUpdateSignal: (senderId: String, payloadJson: String) -> Unit = { _, _ -> },
     // A sealed CTL_CALL landed (call/CallManager.onSignal; experimental, docs/VOICE_CALLS.md): voice-call signaling,
     // late-bound for onTransferSignal's reason. Called on the inbound path, so the far end must return without
     // waiting on the network or the media. The default ignores it — every test, and every build without calls.
@@ -433,6 +435,7 @@ class MeshManager(
     private val communityModeration: CommunityModerationEngine? = null,
 ) : MeshController,
     TransferSignals,
+    P2pUpdateSignals,
     CallSignals,
     TurnSource,
     MeshPostSink {
@@ -844,6 +847,7 @@ class MeshManager(
             onSelfProfile = { cloneWatch.onSelfProfile(it) },
             onPeerFrameOpened = { senderId, initEph, flagged -> introSync.onPeerFrameOpened(senderId, initEph, flagged) },
             onTransferCtl = onTransferSignal,
+            onP2pUpdateCtl = onP2pUpdateSignal,
             onCallCtl = onCallSignal,
             onCallTalk = { senderId, chunk, sentAt, frameBytes, hop, kind ->
                 // An opened chunk is the peer's own bytes over the radio, as good as a signature (C-3.11-6).
@@ -4655,6 +4659,12 @@ class MeshManager(
         peerId: String,
         payload: TransferPayload,
     ): Boolean = sendCtlDm(peerId, MessageContent(body = "", ctl = MessageContent.CTL_TRANSFER, xf = payload), null, identity.nodeId())
+
+    /** [P2pUpdateSignals]: one sealed `CTL_P2P_UPDATE` DM to [peerId], never persisted as a chat message. */
+    override suspend fun sendP2pUpdateSignal(
+        peerId: String,
+        payloadJson: String,
+    ): Boolean = sendCtlDm(peerId, MessageContent(body = payloadJson, ctl = MessageContent.CTL_P2P_UPDATE), null, identity.nodeId())
 
     /**
      * [CallSignals]: one sealed `CTL_CALL` DM to [peerId] — the offer, answer, late candidates or hang-up of a voice

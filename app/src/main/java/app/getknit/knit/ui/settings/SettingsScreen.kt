@@ -88,6 +88,12 @@ import app.getknit.knit.ui.signout.SignOutDialog
 import app.getknit.knit.ui.theme.DYNAMIC_COLOR_SUPPORTED
 import app.getknit.knit.ui.theme.THEME_MODE_SUPPORTED
 import app.getknit.knit.ui.theme.ThemeMode
+import app.getknit.knit.update.P2pUpdateInstaller
+import app.getknit.knit.update.P2pUpdatePhase
+import app.getknit.knit.update.P2pUpdateState
+import app.getknit.knit.update.P2pUpdateTransportKind
+import androidx.compose.material3.LinearProgressIndicator
+import java.io.File
 import app.getknit.knit.ui.unusedAppPause
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -100,6 +106,8 @@ internal data class SettingsFormState(
     val calls: CallsSummary = CallsSummary(),
     val dynamicColor: Boolean = false,
     val liquidGlass: Boolean = false,
+    val autoDownloadUpdates: Boolean = true,
+    val p2pUpdateState: P2pUpdateState = P2pUpdateState(),
     val relay: RelaySummary = RelaySummary(),
     val lora: LoraSummary = LoraSummary(),
     /** The "also active on another phone" row (ADR 2026-09.ypcc), shown while the chat list's banner is. */
@@ -134,6 +142,8 @@ fun SettingsScreen(
     val calls by viewModel.callsSummary.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
     val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
+    val autoDownloadUpdates by viewModel.autoDownloadUpdates.collectAsStateWithLifecycle()
+    val p2pUpdateState by viewModel.p2pUpdateState.collectAsStateWithLifecycle()
     val relay by viewModel.relaySummary.collectAsStateWithLifecycle()
     val lora by viewModel.loraSummary.collectAsStateWithLifecycle()
     val cloneVisible by viewModel.cloneVisible.collectAsStateWithLifecycle()
@@ -193,6 +203,8 @@ fun SettingsScreen(
                 calls = calls,
                 dynamicColor = dynamicColor,
                 liquidGlass = liquidGlass,
+                autoDownloadUpdates = autoDownloadUpdates,
+                p2pUpdateState = p2pUpdateState,
                 relay = relay,
                 lora = lora,
                 cloneVisible = cloneVisible,
@@ -208,6 +220,11 @@ fun SettingsScreen(
         onSelectThemeMode = viewModel::setThemeMode,
         onToggleDynamicColor = viewModel::setDynamicColor,
         onToggleLiquidGlass = viewModel::setLiquidGlass,
+        onToggleAutoDownloadUpdates = viewModel::setAutoDownloadUpdates,
+        onInstallReadyUpdate = {
+            val path = p2pUpdateState.stagedApkPath
+            if (!path.isNullOrBlank()) P2pUpdateInstaller.launchInstaller(context, File(path))
+        },
         preparingShare = preparingShare,
         onShareApp = { if (!preparingShare) showShareApp = true },
         onToggleLowPower = viewModel::setLowPowerMode,
@@ -238,6 +255,8 @@ internal fun SettingsScreenContent(
     onSelectThemeMode: (ThemeMode) -> Unit = {},
     onToggleDynamicColor: (Boolean) -> Unit = {},
     onToggleLiquidGlass: (Boolean) -> Unit = {},
+    onToggleAutoDownloadUpdates: (Boolean) -> Unit = {},
+    onInstallReadyUpdate: () -> Unit = {},
     preparingShare: Boolean = false,
     onShareApp: () -> Unit = {},
     onToggleLowPower: (Boolean) -> Unit = {},
@@ -398,6 +417,20 @@ internal fun SettingsScreenContent(
                 onToggle = onToggleLiquidGlass,
                 modifier = Modifier.testTag("settings_liquid_glass"),
             )
+            ToggleRow(
+                title = stringResource(R.string.settings_auto_download_updates_title),
+                subtitle = stringResource(R.string.settings_auto_download_updates_subtitle),
+                enabled = form.autoDownloadUpdates,
+                onToggle = onToggleAutoDownloadUpdates,
+                modifier = Modifier.testTag("settings_auto_download_updates"),
+            )
+
+            if (form.p2pUpdateState.phase != P2pUpdatePhase.IDLE && form.p2pUpdateState.phase != P2pUpdatePhase.FAILED) {
+                P2pUpdateProgressRow(
+                    state = form.p2pUpdateState,
+                    onInstallClick = onInstallReadyUpdate,
+                )
+            }
 
             // Not under the Internet plane's flag: the person's own TURN server relays a call without any relay.
             if (showCalls) CallsRow(summary = form.calls, onClick = onOpenCalls)
@@ -966,3 +999,51 @@ fun SettingsScreenNewUserPreview() =
             showCalls = false,
         )
     }
+
+@Composable
+private fun P2pUpdateProgressRow(
+    state: P2pUpdateState,
+    onInstallClick: () -> Unit,
+) {
+    val label =
+        when (state.phase) {
+            P2pUpdatePhase.DOWNLOADING, P2pUpdatePhase.DISCOVERED ->
+                stringResource(R.string.settings_p2p_update_status_downloading, state.targetVersionName, state.progressPercent)
+            P2pUpdatePhase.WAITING_FOR_PEER ->
+                stringResource(R.string.settings_p2p_update_status_waiting, state.targetVersionName, state.progressPercent)
+            P2pUpdatePhase.PAUSED_AUTO_OFF ->
+                stringResource(R.string.settings_p2p_update_status_paused, state.targetVersionName, state.progressPercent)
+            P2pUpdatePhase.VERIFYING ->
+                stringResource(R.string.settings_p2p_update_status_verifying)
+            P2pUpdatePhase.READY_TO_INSTALL ->
+                stringResource(R.string.settings_p2p_update_status_ready, state.targetVersionName)
+            else -> ""
+        }
+    val transportBadge =
+        when (state.activeTransport) {
+            P2pUpdateTransportKind.SOFTAP_LAN -> "Wi-Fi / Hotspot"
+            P2pUpdateTransportKind.WIFI_DIRECT -> "Wi-Fi Direct"
+            P2pUpdateTransportKind.MESH_BLUETOOTH -> "Bluetooth Mesh"
+            P2pUpdateTransportKind.NONE -> ""
+        }
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("settings_p2p_update_progress")
+                .clickable(enabled = state.phase == P2pUpdatePhase.READY_TO_INSTALL, onClick = onInstallClick)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = if (transportBadge.isNotEmpty()) "$label ($transportBadge)" else label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (state.phase == P2pUpdatePhase.DOWNLOADING || state.phase == P2pUpdatePhase.WAITING_FOR_PEER || state.phase == P2pUpdatePhase.PAUSED_AUTO_OFF) {
+            LinearProgressIndicator(
+                progress = { (state.progressPercent.coerceIn(0, 100)) / 100f },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
+        }
+    }
+}

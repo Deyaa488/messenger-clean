@@ -60,6 +60,7 @@ import app.getknit.knit.mesh.MeshController
 import app.getknit.knit.mesh.MeshService
 import app.getknit.knit.mesh.MeshStartGate
 import app.getknit.knit.notifications.Notifier
+import app.getknit.knit.update.P2pUpdateEngine
 import app.getknit.knit.ui.camera.PhotoCapture
 import app.getknit.knit.ui.hasRadioPermissions
 import app.getknit.knit.ui.requiredRadioPermissions
@@ -232,6 +233,7 @@ fun CustomMessengerScreen(
                 shareInbox = shareInbox,
                 callManager = callManager,
                 notifier = notifier,
+                p2pUpdateEngine = p2pUpdateEngine,
                 initialConversationId = initialConversationId,
             ).also { createdBridge ->
                 if (canRetain) {

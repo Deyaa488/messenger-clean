@@ -282,6 +282,8 @@ class InboundPipeline(
     // A sealed CTL_TRANSFER landed (transfer/TransferManager.onSignal): direct-transfer signaling, handed on
     // post-commit like the rest. True when it admitted a live incoming OFFER, which is what earns a notification.
     private val onTransferCtl: suspend (senderId: String, payload: TransferPayload, sentAt: Long) -> TransferNotice? = { _, _, _ -> null },
+    // Authenticated CTL_P2P_UPDATE signal for native P2P app update distribution (update/P2pUpdateEngine).
+    private val onP2pUpdateCtl: (senderId: String, payloadJson: String) -> Unit = { _, _ -> },
     // A sealed CTL_CALL landed (call/CallManager.onSignal; experimental, docs/VOICE_CALLS.md): voice-call signaling,
     // handed on post-commit from an accepted thread only. The call layer owns ringing and every notification, and the
     // hook must return without waiting — it runs on this frame's inbound path.
@@ -1857,6 +1859,10 @@ class InboundPipeline(
             MessageContent.CTL_PRESENCE_KEY -> {
                 // Counted after the commit, so a rolled-back write is never counted as stored.
                 notePresenceKey(env, outcome.presenceKey)
+            }
+
+            MessageContent.CTL_P2P_UPDATE -> {
+                if (plain.body.isNotBlank()) runCatching { onP2pUpdateCtl(env.senderId, plain.body) }
             }
 
             else -> {}

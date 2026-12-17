@@ -17,6 +17,8 @@ import app.getknit.knit.mesh.lora.LoraPlane
 import app.getknit.knit.mesh.power.LowPowerPosture
 import app.getknit.knit.mesh.power.LowPowerReason
 import app.getknit.knit.ui.theme.ThemeMode
+import app.getknit.knit.update.P2pUpdateEngine
+import app.getknit.knit.update.P2pUpdateState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -112,6 +114,7 @@ class SettingsViewModel(
     meshCalls: Boolean = false,
     // The person's Settings › Wi-Fi Aware switch (GitHub #44); null reads on and writes nothing (tests that skip it).
     private val awareSwitch: AwareSwitch? = null,
+    private val p2pUpdateEngine: P2pUpdateEngine? = null,
 ) : ViewModel() {
     private val nodeId = MutableStateFlow("")
     private val alias = MutableStateFlow("")
@@ -158,6 +161,16 @@ class SettingsViewModel(
     val liquidGlass: StateFlow<Boolean> =
         settings.liquidGlass
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Automatically download verified P2P updates from nearby Knit devices. On by default. */
+    val autoDownloadUpdates: StateFlow<Boolean> =
+        settings.autoDownloadUpdates
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    /** Authoritative native P2P update state for Settings progress display. */
+    val p2pUpdateState: StateFlow<P2pUpdateState> =
+        p2pUpdateEngine?.state
+            ?: MutableStateFlow(P2pUpdateState())
 
     /**
      * Light, dark, or the system's answer. Follows the system by default; hidden entirely below API 31,

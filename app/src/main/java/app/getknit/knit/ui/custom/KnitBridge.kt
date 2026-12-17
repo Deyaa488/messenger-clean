@@ -48,6 +48,7 @@ import app.getknit.knit.ui.theme.AppLocaleManager
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.getknit.knit.BuildConfig
+import app.getknit.knit.R
 import app.getknit.knit.call.CallKind
 import app.getknit.knit.call.CallManager
 import app.getknit.knit.call.CallPhase
@@ -75,7 +76,14 @@ import app.getknit.knit.data.message.MessageEntity
 import app.getknit.knit.data.message.PeerRename
 import app.getknit.knit.data.message.StatusNotices
 import app.getknit.knit.data.settings.SettingsStore
+import app.getknit.knit.ui.invite.ShareStorageException
+import app.getknit.knit.ui.invite.launchApkShareChooser
+import app.getknit.knit.ui.invite.prepareKnitApk
 import app.getknit.knit.ui.theme.ThemeMode
+import app.getknit.knit.update.P2pUpdateEngine
+import app.getknit.knit.update.P2pUpdateInstaller
+import app.getknit.knit.update.P2pUpdatePhase
+import app.getknit.knit.update.P2pUpdateState
 import app.getknit.knit.identity.Alias
 import app.getknit.knit.identity.Identity
 import app.getknit.knit.identity.displayNameFor
@@ -232,6 +240,7 @@ class KnitBridge(
     private val shareInbox: ShareInbox? = null,
     private val callManager: CallManager? = null,
     private val notifier: Notifier? = null,
+    private val p2pUpdateEngine: P2pUpdateEngine? = null,
     private val initialConversationId: String? = null,
 ) {
     private val ackedReadMessageIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -362,6 +371,8 @@ class KnitBridge(
     var onNavigateRoute: ((String, String?) -> Unit)? = null
     var onRequestAudioPermission: (() -> Unit)? = null
     @Volatile private var liquidGlassEnabled: Boolean = false
+    @Volatile private var autoDownloadUpdatesEnabled: Boolean = true
+    @Volatile private var preparingShareApp: Boolean = false
 
     private data class MessageDeliverySnapshot(
         val pending: Boolean,
@@ -374,6 +385,19 @@ class KnitBridge(
     )
 
     init {
+        scope.launch {
+            settingsStore.autoDownloadUpdates.collect { enabled ->
+                autoDownloadUpdatesEnabled = enabled
+                pushAutoDownloadUpdatesState(enabled)
+            }
+        }
+        p2pUpdateEngine?.let { engine ->
+            scope.launch {
+                engine.state.collect { st ->
+                    pushP2pUpdateState(st)
+                }
+            }
+        }
         debugLog("KnitBridge init (initialConversationId=$initialConversationId)")
         startObservingMeshEvents()
     }
@@ -390,6 +414,8 @@ class KnitBridge(
         debugLog("onPageReady -> shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
         getInitialDataInternal(forceOpenId = target)
         pushLiquidGlassState(liquidGlassEnabled)
+        pushAutoDownloadUpdatesState(autoDownloadUpdatesEnabled)
+        p2pUpdateEngine?.state?.value?.let { pushP2pUpdateState(it) }
     }
 
     fun onResumeFromKotlin() {
@@ -399,6 +425,8 @@ class KnitBridge(
             return
         }
         pushLiquidGlassState(liquidGlassEnabled)
+        pushAutoDownloadUpdatesState(autoDownloadUpdatesEnabled)
+        p2pUpdateEngine?.state?.value?.let { pushP2pUpdateState(it) }
         val target = if (shouldOpenMobileChat) activeConversationIdState else null
         notifier?.setVisibleConversation(target)
         debugLog("onResumeFromKotlin -> shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
@@ -1505,6 +1533,79 @@ class KnitBridge(
             runCatching { settingsStore.setLiquidGlass(enabled) }
         }
         pushLiquidGlassState(enabled)
+    }
+
+    @JavascriptInterface
+    fun shareApp() {
+        debugLog("[JS->KT] shareApp()")
+        if (preparingShareApp) return
+        preparingShareApp = true
+        scope.launch(Dispatchers.IO) {
+            try {
+                if (!context.applicationInfo.splitSourceDirs.isNullOrEmpty()) {
+                    mainHandler.post {
+                        android.widget.Toast.makeText(context, R.string.share_app_preparing, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+                val uri = prepareKnitApk(context)
+                mainHandler.post {
+                    runCatching { launchApkShareChooser(context, uri) }
+                }
+            } catch (e: Exception) {
+                val msgRes = if (e is ShareStorageException) R.string.share_app_error_storage else R.string.share_app_error
+                mainHandler.post {
+                    android.widget.Toast.makeText(context, msgRes, android.widget.Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                preparingShareApp = false
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun getAutoDownloadUpdates(): Boolean = autoDownloadUpdatesEnabled
+
+    @JavascriptInterface
+    fun setAutoDownloadUpdates(enabled: Boolean) {
+        debugLog("[JS->KT] setAutoDownloadUpdates(enabled=$enabled)")
+        autoDownloadUpdatesEnabled = enabled
+        scope.launch(Dispatchers.IO) {
+            runCatching { settingsStore.setAutoDownloadUpdates(enabled) }
+        }
+        pushAutoDownloadUpdatesState(enabled)
+    }
+
+    @JavascriptInterface
+    fun getP2pUpdateState(): String {
+        val st = p2pUpdateEngine?.state?.value ?: P2pUpdateState()
+        return json.encodeToString(P2pUpdateState.serializer(), st)
+    }
+
+    @JavascriptInterface
+    fun installReadyUpdate(): Boolean {
+        val st = p2pUpdateEngine?.state?.value ?: return false
+        if (st.phase != P2pUpdatePhase.READY_TO_INSTALL) return false
+        val path = st.stagedApkPath ?: return false
+        val file = java.io.File(path)
+        if (!file.exists()) return false
+        mainHandler.post {
+            P2pUpdateInstaller.launchInstaller(context, file)
+        }
+        return true
+    }
+
+    fun pushAutoDownloadUpdatesState(enabled: Boolean) {
+        if (!pageLoaded) return
+        val js = "window.KnitBridge && window.KnitBridge.onAutoDownloadUpdatesChanged && window.KnitBridge.onAutoDownloadUpdatesChanged($enabled);"
+        mainHandler.post { webView.evaluateJavascript(js, null) }
+    }
+
+    fun pushP2pUpdateState(state: P2pUpdateState) {
+        if (!pageLoaded) return
+        val encoded = json.encodeToString(P2pUpdateState.serializer(), state)
+        val escaped = org.json.JSONObject.quote(encoded)
+        val js = "window.KnitBridge && window.KnitBridge.onP2pUpdateState && window.KnitBridge.onP2pUpdateState($escaped);"
+        mainHandler.post { webView.evaluateJavascript(js, null) }
     }
 
     fun pushLiquidGlassState(enabled: Boolean) {

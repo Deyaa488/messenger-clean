@@ -56,6 +56,7 @@ object NotificationChannels {
     // [ALERTS] so the user can mute the nudge without muting connection alerts — and because [ALERTS] is LOW
     // (silent) and a channel's importance is immutable once created.
     const val OPEN_TO_CHAT = "knit_open_to_chat"
+    const val UPDATES = "knit_updates"
 
     private const val GROUP_MESSAGES = "knit_grp_messages"
     private const val GROUP_APP = "knit_grp_app"
@@ -233,6 +234,16 @@ object NotificationChannels {
                 NotificationManagerCompat.IMPORTANCE_DEFAULT,
                 R.string.channel_open_to_chat_name,
                 R.string.channel_open_to_chat_desc,
+            ),
+        )
+        manager.createNotificationChannel(
+            channel(
+                context,
+                UPDATES,
+                GROUP_APP,
+                NotificationManagerCompat.IMPORTANCE_DEFAULT,
+                R.string.channel_updates_name,
+                R.string.channel_updates_desc,
             ),
         )
 

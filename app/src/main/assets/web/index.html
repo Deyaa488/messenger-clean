@@ -3619,6 +3619,29 @@ body {
         </div>
         <span style="color:var(--text-2); font-size:18px; line-height:1;">›</span>
       </div>
+      <div class="setting-row" id="shareAppRow" style="cursor:pointer;">
+        <div class="setting-info">
+          <div class="setting-label" data-i18n-ar="مشاركة التطبيق" data-i18n-en="Share App">مشاركة التطبيق</div>
+          <div class="setting-desc" data-i18n-ar="أرسل تطبيق Knit مباشرة إلى هاتف آخر" data-i18n-en="Send the Knit app directly to another phone">أرسل تطبيق Knit مباشرة إلى هاتف آخر</div>
+        </div>
+        <span style="color:var(--text-2); font-size:18px; line-height:1;">›</span>
+      </div>
+      <div class="setting-row" id="autoDownloadUpdatesRow">
+        <div class="setting-info">
+          <div class="setting-label" data-i18n-ar="التنزيل التلقائي للتحديثات من الأجهزة القريبة" data-i18n-en="Auto-download updates from nearby devices">التنزيل التلقائي للتحديثات من الأجهزة القريبة</div>
+          <div class="setting-desc" data-i18n-ar="تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت" data-i18n-en="Automatically download verified updates in the background from nearby peers">تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت</div>
+        </div>
+        <div class="toggle on" id="autoDownloadUpdatesToggle"></div>
+      </div>
+      <div class="setting-row" id="p2pUpdateProgressRow" style="display:none; flex-direction:column; align-items:stretch; gap:6px; cursor:pointer;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div class="setting-label" id="p2pUpdateProgressText" style="font-size:13px; color:var(--accent);"></div>
+          <div id="p2pUpdateProgressPct" style="font-size:12px; font-weight:700; color:var(--accent);">0%</div>
+        </div>
+        <div id="p2pUpdateProgressBarWrap" style="height:5px; border-radius:999px; background:var(--surface-2, rgba(128,128,128,0.2)); overflow:hidden;">
+          <div id="p2pUpdateProgressBarFill" style="height:100%; width:0%; background:var(--accent); transition:width 0.2s ease;"></div>
+        </div>
+      </div>
       <div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">شبكة Knit والاتصال</div>
       <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
         <div>
@@ -10084,6 +10107,90 @@ document.addEventListener('DOMContentLoaded', () => {
   applyWebLanguage(currentLang);
   syncLanguagePageUi(currentLang);
 
+  // Thin native-driven UI bindings for Share App & P2P Updates (all logic lives in native Kotlin)
+  document.getElementById('shareAppRow')?.addEventListener('click', () => {
+    if (window.KnitNative && typeof window.KnitNative.shareApp === 'function') {
+      window.KnitNative.shareApp();
+    }
+  });
+  (function initP2pUpdateSettingsUi() {
+    const toggle = document.getElementById('autoDownloadUpdatesToggle');
+    const row = document.getElementById('p2pUpdateProgressRow');
+    const textEl = document.getElementById('p2pUpdateProgressText');
+    const pctEl = document.getElementById('p2pUpdateProgressPct');
+    const barWrap = document.getElementById('p2pUpdateProgressBarWrap');
+    const barFill = document.getElementById('p2pUpdateProgressBarFill');
+    let latestState = null;
+
+    function renderNativeUpdateState(st) {
+      if (!st || !row) return;
+      latestState = st;
+      if (st.phase === 'IDLE' || st.phase === 'FAILED') {
+        row.style.display = 'none';
+        return;
+      }
+      const isEn = document.documentElement.lang === 'en';
+      const ver = st.targetVersionName || '';
+      const pct = Math.max(0, Math.min(100, Number(st.progressPercent) || 0));
+      const transportMap = {
+        SOFTAP_LAN: isEn ? 'Wi-Fi / Hotspot' : 'واي فاي / نقطة اتصال',
+        WIFI_DIRECT: 'Wi-Fi Direct',
+        MESH_BLUETOOTH: isEn ? 'Bluetooth Mesh' : 'بلوتوث Mesh',
+      };
+      const tLabel = transportMap[st.activeTransport] ? ' (' + transportMap[st.activeTransport] + ')' : '';
+      let label = '';
+      if (st.phase === 'READY_TO_INSTALL') {
+        label = isEn ? 'Update ready — tap to install (' + ver + ')' : 'التحديث جاهز — اضغط للتثبيت (' + ver + ')';
+      } else if (st.phase === 'VERIFYING') {
+        label = isEn ? 'Verifying update signature…' : 'جارٍ التحقق من توقيع التحديث…';
+      } else if (st.phase === 'PAUSED_AUTO_OFF') {
+        label = isEn ? 'Update ' + ver + ' paused (auto-download off)' : 'تحديث ' + ver + ' متوقف (التنزيل التلقائي متوقف)';
+      } else if (st.phase === 'WAITING_FOR_PEER') {
+        label = isEn ? 'Update ' + ver + ' — waiting for nearby source' : 'تحديث ' + ver + ' — بانتظار جهاز مصدر قريب';
+      } else {
+        label = (isEn ? 'Downloading update ' + ver : 'جارٍ تنزيل التحديث ' + ver) + tLabel;
+      }
+      if (textEl) textEl.textContent = label;
+      if (pctEl) pctEl.textContent = pct + '%';
+      if (barFill) barFill.style.width = pct + '%';
+      if (barWrap) barWrap.style.display = st.phase === 'READY_TO_INSTALL' ? 'none' : 'block';
+      row.style.display = 'flex';
+    }
+
+    if (toggle) {
+      try {
+        if (window.KnitNative && typeof window.KnitNative.getAutoDownloadUpdates === 'function') {
+          toggle.classList.toggle('on', !!window.KnitNative.getAutoDownloadUpdates());
+        }
+      } catch (_) {}
+      toggle.addEventListener('click', () => {
+        const next = !toggle.classList.contains('on');
+        toggle.classList.toggle('on', next);
+        if (window.KnitNative && typeof window.KnitNative.setAutoDownloadUpdates === 'function') {
+          window.KnitNative.setAutoDownloadUpdates(next);
+        }
+      });
+    }
+    row?.addEventListener('click', () => {
+      if (latestState && latestState.phase === 'READY_TO_INSTALL' && window.KnitNative && window.KnitNative.installReadyUpdate) {
+        window.KnitNative.installReadyUpdate();
+      }
+    });
+    if (window.KnitBridge) {
+      window.KnitBridge.onAutoDownloadUpdatesChanged = (enabled) => {
+        if (toggle) toggle.classList.toggle('on', !!enabled);
+      };
+      window.KnitBridge.onP2pUpdateState = (rawJson) => {
+        try { renderNativeUpdateState(typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson); } catch (_) {}
+      };
+    }
+    try {
+      if (window.KnitNative && typeof window.KnitNative.getP2pUpdateState === 'function') {
+        const raw = window.KnitNative.getP2pUpdateState();
+        if (raw) renderNativeUpdateState(JSON.parse(raw));
+      }
+    } catch (_) {}
+  })();
   document.getElementById('appLangRow')?.addEventListener('click', () => {
     syncLanguagePageUi(document.documentElement.lang === 'en' ? 'en' : 'ar');
     document.getElementById('languagePageModal')?.classList.add('active');

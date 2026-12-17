@@ -13,7 +13,7 @@ import java.net.NetworkInterface
  * libwebrtc's `NetworkMonitorAutoDetect`. Injecting those private IPv4 interfaces allows ICE host
  * candidates to pair directly across the local subnet without Internet or Wi-Fi Direct.
  */
-internal object LanInterfaceDiscovery {
+object LanInterfaceDiscovery {
     data class InterfaceSnapshot(
         val name: String,
         val isUp: Boolean,

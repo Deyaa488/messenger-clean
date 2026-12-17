@@ -190,6 +190,7 @@ val uiModule =
                 liveCalls = LIVE_CALLS_WIRED,
                 meshCalls = WALKIE_WIRED,
                 awareSwitch = get(),
+                p2pUpdateEngine = getOrNull(),
             )
         }
         viewModel { BackupViewModel(androidContext(), get(), get()) }

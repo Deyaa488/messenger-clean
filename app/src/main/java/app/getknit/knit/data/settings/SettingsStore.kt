@@ -210,6 +210,9 @@ class SettingsStore(
     /** Optional Liquid Glass appearance for the chat composer and floating overlays. Off by default. */
     val liquidGlass: Flow<Boolean> = dataStore.data.map { it[KEY_LIQUID_GLASS] ?: false }
 
+    /** Automatically download verified P2P app updates from nearby Knit devices. On by default. */
+    val autoDownloadUpdates: Flow<Boolean> = dataStore.data.map { it[KEY_AUTO_DOWNLOAD_UPDATES] ?: true }
+
     /**
      * Whether this device draws light, dark, or whatever the system says — [ThemeMode.System] by default,
      * which is what every install did before the choice existed.
@@ -784,6 +787,8 @@ class SettingsStore(
 
     suspend fun setLiquidGlass(value: Boolean) = dataStore.edit { it[KEY_LIQUID_GLASS] = value }
 
+    suspend fun setAutoDownloadUpdates(value: Boolean) = dataStore.edit { it[KEY_AUTO_DOWNLOAD_UPDATES] = value }
+
     suspend fun setThemeMode(value: ThemeMode) = dataStore.edit { it[KEY_THEME_MODE] = value.name }
 
     suspend fun setBluetoothDownloadLimit(value: BluetoothDownloadLimit) = dataStore.edit { it[KEY_BT_DOWNLOAD_LIMIT] = value.name }
@@ -1174,6 +1179,7 @@ class SettingsStore(
         val KEY_OPEN_TO_CHAT = booleanPreferencesKey("open_to_chat")
         val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val KEY_LIQUID_GLASS = booleanPreferencesKey("liquid_glass")
+        val KEY_AUTO_DOWNLOAD_UPDATES = booleanPreferencesKey("auto_download_updates")
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         val KEY_BT_DOWNLOAD_LIMIT = stringPreferencesKey("bluetooth_download_limit")
         val KEY_OPEN_TO_CHAT_NAMED = stringSetPreferencesKey("open_to_chat_named")

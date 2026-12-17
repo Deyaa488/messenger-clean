@@ -1,5 +1,7 @@
 package app.getknit.knit.transfer
 
+import kotlinx.coroutines.delay
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -24,6 +26,23 @@ class DirectWifiLease(
     // Whether the gate was told a group of ours is up, so the release that takes it down tells it back, once.
     private val hostingTold = AtomicBoolean(false)
 
+    // Non-blocking preemption callbacks registered by low-priority owners (e.g. background P2P updates).
+    // Invoked when a higher-priority owner (voice call or manual file transfer) needs the radio.
+    private val preemptCallbacks = ConcurrentHashMap<String, () -> Unit>()
+
+    /** Registers a cancellation hook invoked if a higher-priority owner preempts [owner]. */
+    fun registerPreemptCallback(
+        owner: String,
+        onPreempt: () -> Unit,
+    ) {
+        preemptCallbacks[owner] = onPreempt
+    }
+
+    /** Removes a previously registered preemption hook for [owner]. */
+    fun unregisterPreemptCallback(owner: String) {
+        preemptCallbacks.remove(owner)
+    }
+
     /** Who holds the radio right now, or null when it is free. */
     val owner: String? get() = holder.get()
 
@@ -38,7 +57,18 @@ class DirectWifiLease(
     ) : DirectWifi {
         private fun heldByOther(): Boolean = holder.get().let { it != null && it != owner }
 
-        private fun take() {
+        private suspend fun take() {
+            if (holder.compareAndSet(null, owner) || holder.get() == owner) return
+            // Higher-priority owners (voice calls, manual transfers) may preempt a background UPDATE lease.
+            if (owner != UPDATE && holder.get() == UPDATE) {
+                preemptCallbacks[UPDATE]?.let { cb -> runCatching { cb() } }
+                val deadline = System.currentTimeMillis() + PREEMPT_WAIT_MS
+                while (System.currentTimeMillis() < deadline) {
+                    if (holder.compareAndSet(null, owner)) return
+                    if (holder.get() != UPDATE) break
+                    delay(PREEMPT_POLL_MS)
+                }
+            }
             if (!holder.compareAndSet(null, owner) && holder.get() != owner) {
                 throw DirectWifiException("Wi-Fi Direct is in use (${holder.get()})", TransferRefusal.Busy)
             }
@@ -90,5 +120,11 @@ class DirectWifiLease(
     companion object {
         /** The owner name the file transfer holds the radio under; a call holds it under its call id. */
         const val TRANSFER = "transfer"
+
+        /** Lowest-priority owner for background P2P app update transfers; yields immediately to calls/transfers. */
+        const val UPDATE = "update"
+
+        private const val PREEMPT_WAIT_MS = 1_500L
+        private const val PREEMPT_POLL_MS = 25L
     }
 }

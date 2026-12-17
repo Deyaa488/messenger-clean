@@ -29,6 +29,7 @@ import app.getknit.knit.data.crypto.keystoreUnavailable
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.di.isKoinStarted
 import app.getknit.knit.mesh.bluetooth.wear.WearStatusServer
+import app.getknit.knit.update.P2pUpdateEngine
 import app.getknit.knit.mesh.power.LowPowerSource
 import app.getknit.knit.mesh.power.PowerMonitor
 import app.getknit.knit.moderation.MlTextModerator
@@ -153,6 +154,8 @@ class MeshService : LifecycleService() {
      * and kept up through a pause (a paused mesh is still a status worth reading), stopped in [onDestroy].
      */
     private var wearStatus: WearStatusServer? = null
+    private var p2pUpdateEngine: P2pUpdateEngine? = null
+    private var p2pUpdateNeighborsJob: Job? = null
 
     /**
      * Low-power mode's posture (ADR 2026-10.d44b), resolved by [resolveGraph] on the worker and read by
@@ -276,6 +279,7 @@ class MeshService : LifecycleService() {
         val began = SystemClock.elapsedRealtime()
         val roots = listOf(meshManager, powerMonitor, settings)
         wearStatus = getKoin().getOrNull()
+        p2pUpdateEngine = getKoin().getOrNull()
         lowPower = getKoin().getOrNull()
         Log.i(TAG, "mesh graph resolved in ${SystemClock.elapsedRealtime() - began} ms on ${Thread.currentThread().name}")
         return roots
@@ -303,6 +307,20 @@ class MeshService : LifecycleService() {
         observeLowPower()
         observePause()
         wearStatus?.start()
+        p2pUpdateEngine?.let { engine ->
+            engine.start()
+            p2pUpdateNeighborsJob?.cancel()
+            p2pUpdateNeighborsJob =
+                scope.launch {
+                    var prev = emptySet<String>()
+                    meshManager.neighbors.collect { peers ->
+                        val curr = peers.map { it.nodeId }.toSet()
+                        (curr - prev).forEach { engine.onPeerConnected(it) }
+                        (prev - curr).forEach { engine.onPeerDisconnected(it) }
+                        prev = curr
+                    }
+                }
+        }
     }
 
     /**
@@ -510,6 +528,9 @@ class MeshService : LifecycleService() {
         disarmSignificantMotion()
         cancelAlarms()
         wearStatus?.stop()
+        p2pUpdateNeighborsJob?.cancel()
+        p2pUpdateNeighborsJob = null
+        p2pUpdateEngine?.stop()
         if (meshRunning) meshManager.stop()
         super.onDestroy()
     }

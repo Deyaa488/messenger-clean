@@ -215,6 +215,9 @@ data class MessageContent(
          */
         const val CTL_PRESENCE_KEY = 11
 
+        /** [ctl]: authenticated point-to-point P2P app update handshake/session/chunk signal. */
+        const val CTL_P2P_UPDATE = 12
+
         @OptIn(ExperimentalSerializationApi::class)
         fun decode(bytes: ByteArray): MessageContent? =
             runCatching { cryptoCbor.decodeFromByteArray<MessageContent>(bytes) }.getOrNull()?.normalized()
