@@ -242,6 +242,10 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setLiquidGlass(value) }
     }
 
+    fun setAutoDownloadUpdates(value: Boolean) {
+        viewModelScope.launch { settings.setAutoDownloadUpdates(value) }
+    }
+
     /**
      * Persist the choice; `ThemePreferences` collects it and hands it to the platform, which applies it as a
      * configuration change — so this Activity is recreated, exactly as it is when the system's own dark-theme

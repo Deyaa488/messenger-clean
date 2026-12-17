@@ -110,6 +110,7 @@ fun CustomMessengerScreen(
     val notifier = koinInject<Notifier>()
     val appScope = koinInject<CoroutineScope>()
     val callManager = remember(koin) { if (CALLS_WIRED) koin.getOrNull<CallManager>() else null }
+    val p2pUpdateEngine = remember(koin) { koin.getOrNull<P2pUpdateEngine>() }
 
     var radioGranted by remember { mutableStateOf(BuildConfig.SEED_DEMO || hasRadioPermissions(context)) }
 

@@ -59,7 +59,7 @@ class P2pUpdateEngine(
     val state: StateFlow<P2pUpdateState> = _state.asStateFlow()
 
     private val started = AtomicBoolean(false)
-    private val autoDownloadEnabled = AtomicBoolean(true)
+    private val autoDownloadEnabled = AtomicBoolean((autoDownloadFlow as? StateFlow<Boolean>)?.value ?: true)
     private val engineLock = Mutex()
 
     // Cached manifest of THIS device's installed APK (only when sourceEligible == true).
