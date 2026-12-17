@@ -411,6 +411,24 @@ internal fun menuPlacement(
     }
 }
 
+/**
+ * Where the long-press menu goes: centred over the bubble and above it, or below it when it would clip the top of the
+ * window, and in both cases moved back inside the window's edges.
+ */
+internal fun pickerPosition(
+    anchorBounds: IntRect,
+    windowSize: IntSize,
+    popupContentSize: IntSize,
+    spacingPx: Int,
+): IntOffset {
+    val x = anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2
+    val clampedX = x.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+    val above = anchorBounds.top - popupContentSize.height - spacingPx
+    val y = if (above >= 0) above else anchorBounds.bottom + spacingPx
+    val clampedY = y.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0))
+    return IntOffset(clampedX, clampedY)
+}
+
 private const val FADE_MS = 120
 private const val SCRIM_ALPHA = 0.32f
 
