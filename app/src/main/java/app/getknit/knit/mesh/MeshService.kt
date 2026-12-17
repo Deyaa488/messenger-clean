@@ -349,7 +349,7 @@ class MeshService : LifecycleService() {
                         dispatchVerifyGossip(
                             verifyGossip.onNeighborsJoined(
                                 joinedPeerIds = joined,
-                                records = modEngine.snapshot().verifiedRecords,
+                                records = modEngine.snapshot(includeAuditLog = false).verifiedRecords,
                             ),
                         )
                     }
@@ -385,7 +385,7 @@ class MeshService : LifecycleService() {
                         verifyGossip.onCallActiveChanged(
                             active = isCallActive,
                             connectedPeerIds = connected,
-                            records = modEngine.snapshot().verifiedRecords,
+                            records = modEngine.snapshot(includeAuditLog = false).verifiedRecords,
                         ),
                     )
                 }

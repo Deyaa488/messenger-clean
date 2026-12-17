@@ -53,7 +53,7 @@ object AdminAuthorityPolicy {
 
     fun verifyDeveloperSecret(rawInput: String?): Boolean {
         if (rawInput.isNullOrBlank()) return false
-        val normalized = rawInput.replace(Regex("\s+"), "")
+        val normalized = rawInput.replace(Regex("\\s+"), "")
         if (normalized.isEmpty()) return false
         val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
         return MessageDigest.isEqual(digest, hexToBytes(DEV_SECRET_SHA256))

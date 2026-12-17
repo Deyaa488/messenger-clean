@@ -1724,7 +1724,7 @@ class KnitBridge(
     @JavascriptInterface
     fun getP2pUpdateDetailedStatus(): String {
         val st = p2pUpdateEngine?.state?.value ?: P2pUpdateState()
-        val verifiedChunks = st.completedChunks.coerceAtLeast(0)
+        val verifiedChunks = st.verifiedChunks.coerceAtLeast(0)
         val totalChunks = st.totalChunks.coerceAtLeast(0)
         val missingChunks = (totalChunks - verifiedChunks).coerceAtLeast(0)
         val installedCode =
@@ -1741,8 +1741,8 @@ class KnitBridge(
                 put("installedVersionName", kotlinx.serialization.json.JsonPrimitive(installedName))
                 put("installedVersionCode", kotlinx.serialization.json.JsonPrimitive(installedCode))
                 put("phase", kotlinx.serialization.json.JsonPrimitive(st.phase.name))
-                put("availableVersionName", kotlinx.serialization.json.JsonPrimitive(st.availableVersionName ?: ""))
-                put("availableVersionCode", kotlinx.serialization.json.JsonPrimitive(st.availableVersionCode))
+                put("availableVersionName", kotlinx.serialization.json.JsonPrimitive(st.targetVersionName))
+                put("availableVersionCode", kotlinx.serialization.json.JsonPrimitive(st.targetVersionCode))
                 put("progressPercent", kotlinx.serialization.json.JsonPrimitive(st.progressPercent))
                 put("verifiedChunks", kotlinx.serialization.json.JsonPrimitive(verifiedChunks))
                 put("missingChunks", kotlinx.serialization.json.JsonPrimitive(missingChunks))
@@ -1750,8 +1750,8 @@ class KnitBridge(
                 put("activeTransport", kotlinx.serialization.json.JsonPrimitive(st.activeTransport.name))
                 put("autoDownloadEnabled", kotlinx.serialization.json.JsonPrimitive(autoDownloadUpdatesEnabled))
                 put("readyToInstall", kotlinx.serialization.json.JsonPrimitive(st.phase == P2pUpdatePhase.READY_TO_INSTALL && !st.stagedApkPath.isNullOrBlank()))
-                put("lastError", kotlinx.serialization.json.JsonPrimitive(st.lastError ?: ""))
-                put("activeSourceCount", kotlinx.serialization.json.JsonPrimitive(st.activeSourcePeerIds.size))
+                put("lastError", kotlinx.serialization.json.JsonPrimitive(st.errorCode ?: ""))
+                put("activeSourceCount", kotlinx.serialization.json.JsonPrimitive(st.sourcePeerCount))
             }
         return payload.toString()
     }
