@@ -38,3 +38,8 @@ assert.ok(html.includes('data-i18n-en="Show My QR Code & Link"'), 'Profile QR bu
 assert.ok(html.includes('No discovered devices or matching contacts yet'), 'New chat empty state English i18n missing');
 assert.ok(html.includes("if (el.querySelector('svg, [data-i18n-ar]')) return;"), 'applyWebLanguage SVG icon protection missing');
 console.log('[PASS] Phase 21.4: Full English localization for modals & SVG icon protection');
+
+// 5) Regression guard: NEVER override .sidebar position under body.liquid-glass (breaks mobile chat navigation!)
+assert.ok(!/body\.liquid-glass\s+\.sidebar\s*\{[^}]*position\s*:\s*relative/i.test(html), 'body.liquid-glass .sidebar must NOT override position:absolute on mobile');
+assert.ok(html.includes('body.privacy-mode .scroll-bottom-btn'), 'Privacy mode scroll-bottom-btn hide rule missing');
+console.log('[PASS] Phase 21.5: Mobile sidebar navigation preserved under Liquid Glass + privacy scroll-btn hidden');

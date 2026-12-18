@@ -3754,6 +3754,21 @@ body.liquid-glass.chat-view-active #chatActive:not([hidden]) .pinned-msg-banner:
 body.privacy-mode .pinned-msg-banner {
   z-index: 15 !important;
 }
+body.privacy-mode .scroll-bottom-btn {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  z-index: 15 !important;
+}
+body.liquid-glass .sidebar-header .me-info {
+  min-width: 0;
+  overflow: hidden;
+}
+body.liquid-glass .sidebar-header .me-name,
+body.liquid-glass .sidebar-header .me-status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* 2) Apple-style Press-Drag-Release Context Menu Scrubbing + Magnification */
 .context-menu {
@@ -3924,9 +3939,7 @@ body.native-app.liquid-glass .modal {
 }
 
 /* 3) App-Wide Liquid Glass: Main Sidebar Header, Search Bar, Filter Tabs & Nearby Peers */
-body.liquid-glass .sidebar {
-  position: relative;
-}
+/* NOTE: Never override .sidebar position here — mobile/native-app relies on position:absolute; inset:0; */
 body.liquid-glass .sidebar-header {
   position: relative;
   z-index: 20;
@@ -3958,6 +3971,8 @@ body.liquid-glass .sidebar-header .me-btn {
   border-radius: 999px !important;
   padding-block: 4px !important; padding-inline: 6px 12px !important;
   min-width: 0;
+  max-height: 44px;
+  overflow: hidden;
   box-shadow:
     inset 0 1px 0.5px var(--lg-specular-top),
     inset 0 -1px 0.5px var(--lg-specular-bottom),
