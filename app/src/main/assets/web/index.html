@@ -29,7 +29,296 @@
   } catch (_) {}
 })();
 </script>
-<style>html[data-i18n-pending="1"] body { opacity: 0 !important; }</style>
+<style>html[data-i18n-pending="1"] body { opacity: 0 !important; }
+/* === PHASE 21: AMOLED TRUE BLACK + APP-WIDE LIQUID GLASS + RICH DENSE FROSTED MODALS === */
+
+/* 1) AMOLED True Black Mode (strictly under [data-theme="dark"][data-amoled="true"]) */
+[data-theme="dark"][data-amoled="true"] {
+  --bg: #000000;
+  --bg-2: #0a0a0c;
+  --sidebar-bg: #000000;
+  --chat-bg: #000000;
+  --surface: #0b0b0d;
+  --modal-bg: #0b0b0d;
+  --modal-card-bg: #141416;
+  --surface-2: #141416;
+  --surface-3: #1e1e22;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-2: rgba(255, 255, 255, 0.05);
+  --hover: rgba(255, 255, 255, 0.07);
+  --bubble-received: #141416;
+  --bubble-received-text: #f5f5f7;
+}
+[data-theme="dark"][data-amoled="true"] body {
+  background: #000000 !important;
+}
+[data-theme="dark"][data-amoled="true"] .app,
+[data-theme="dark"][data-amoled="true"] .sidebar,
+[data-theme="dark"][data-amoled="true"] .chat-area,
+[data-theme="dark"][data-amoled="true"] .messages {
+  background-color: #000000;
+}
+[data-theme="dark"][data-amoled="true"] .sidebar-header,
+[data-theme="dark"][data-amoled="true"] .chat-header,
+[data-theme="dark"][data-amoled="true"] .composer {
+  background-color: #000000;
+}
+[data-theme="dark"][data-amoled="true"] .msg.received .msg-bubble {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+[data-theme="dark"][data-amoled="true"] .settings-card {
+  background: #141416 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+[data-theme="dark"][data-amoled="true"] .chat-item.active {
+  background: #141416;
+}
+[data-theme="dark"][data-amoled="true"] .search-input {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Liquid Glass tokens refined for Light, Dark, and AMOLED */
+body.liquid-glass {
+  --lg-modal-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 249, 255, 0.84) 55%, rgba(255, 255, 255, 0.88) 100%);
+  --lg-modal-blur: blur(34px) saturate(210%) brightness(1.04);
+  --lg-modal-shadow: 0 24px 64px rgba(15, 23, 42, 0.24), 0 4px 16px rgba(15, 23, 42, 0.10);
+}
+[data-theme="dark"] body.liquid-glass {
+  --lg-modal-surface: linear-gradient(155deg, rgba(28, 33, 45, 0.88) 0%, rgba(18, 22, 32, 0.84) 55%, rgba(24, 29, 41, 0.88) 100%);
+  --lg-modal-blur: blur(34px) saturate(200%) brightness(1.06);
+  --lg-modal-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 4px 18px rgba(0, 0, 0, 0.44);
+}
+[data-theme="dark"][data-amoled="true"] body.liquid-glass {
+  --lg-surface: linear-gradient(145deg, rgba(20, 20, 24, 0.76) 0%, rgba(10, 10, 13, 0.64) 55%, rgba(16, 16, 20, 0.72) 100%);
+  --lg-surface-strong: linear-gradient(145deg, rgba(22, 22, 26, 0.86) 0%, rgba(12, 12, 15, 0.78) 100%);
+  --lg-border: rgba(255, 255, 255, 0.20);
+  --lg-border-outer: rgba(0, 0, 0, 0.70);
+  --lg-specular-top: rgba(255, 255, 255, 0.24);
+  --lg-specular-bottom: rgba(255, 255, 255, 0.05);
+  --lg-header-fade-top: rgba(0, 0, 0, 0.88);
+  --lg-header-fade-mid: rgba(0, 0, 0, 0.36);
+  --lg-modal-surface: linear-gradient(155deg, rgba(16, 16, 20, 0.92) 0%, rgba(8, 8, 11, 0.88) 55%, rgba(14, 14, 18, 0.92) 100%);
+  --lg-modal-shadow: 0 28px 76px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* 2) Ensure Android WebView (body.native-app) preserves Liquid Glass blur on ALL glass surfaces */
+body.native-app.liquid-glass .modal,
+body.native-app.liquid-glass .toast,
+body.native-app.liquid-glass .emoji-picker,
+body.native-app.liquid-glass .nearby-peers-bar {
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+}
+body.native-app.liquid-glass .modal {
+  backdrop-filter: var(--lg-modal-blur) !important;
+  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
+}
+
+/* 3) App-Wide Liquid Glass: Main Sidebar Header, Search Bar, Filter Tabs & Nearby Peers */
+body.liquid-glass .sidebar {
+  position: relative;
+}
+body.liquid-glass .sidebar-header {
+  position: relative;
+  z-index: 20;
+  background: transparent !important;
+  border-bottom: none !important;
+  padding: 12px 12px 8px !important;
+  gap: 7px !important;
+}
+body.liquid-glass .sidebar-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 118px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--lg-header-fade-top) 0%, var(--lg-header-fade-mid) 58%, transparent 100%);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 46%, rgba(0, 0, 0, 0.45) 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 46%, rgba(0, 0, 0, 0.45) 78%, transparent 100%);
+}
+body.liquid-glass .sidebar-header .me-btn {
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 999px !important;
+  padding-block: 4px !important; padding-inline: 6px 12px !important;
+  min-width: 0;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1) !important;
+}
+body.liquid-glass .sidebar-header .me-btn:active {
+  transform: scale(0.97);
+}
+body.liquid-glass .sidebar-header > .icon-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1) !important;
+}
+body.liquid-glass .sidebar-header > .icon-btn:active {
+  transform: scale(0.91);
+}
+body.liquid-glass .sidebar > .search-wrap {
+  position: relative;
+  z-index: 18;
+  padding: 4px 12px 8px !important;
+}
+body.liquid-glass .sidebar > .search-wrap .search-input {
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    0 6px 20px rgba(15, 23, 42, 0.08) !important;
+}
+body.liquid-glass .sidebar .filter-tab {
+  border-radius: 999px !important;
+  background: var(--lg-surface) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow: inset 0 1px 0.5px var(--lg-specular-top), 0 0 0 0.5px var(--lg-border-outer);
+}
+body.liquid-glass .sidebar .filter-tab.active {
+  background: var(--accent) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.35), 0 4px 14px rgba(10, 132, 255, 0.32) !important;
+}
+body.liquid-glass .nearby-peers-bar {
+  margin: 4px 12px 8px !important;
+  border-radius: 16px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.75px var(--lg-border-outer),
+    0 8px 22px rgba(15, 23, 42, 0.10) !important;
+}
+body.liquid-glass .chat-item.active {
+  background: var(--lg-surface) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.5px var(--lg-border-outer),
+    0 4px 14px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* 4) In-Chat Search Bar Circular Glass Close/Nav Buttons */
+body.liquid-glass .chat-header .chat-search-wrap .icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.5px var(--lg-border-outer) !important;
+}
+
+/* 5) Executive Dense Frosted Glass Modals, Toasts, Emoji Picker & Image Viewer Controls */
+body.liquid-glass .modal-overlay {
+  background: rgba(8, 12, 20, 0.42) !important;
+}
+[data-theme="dark"] body.liquid-glass .modal-overlay {
+  background: rgba(0, 0, 0, 0.62) !important;
+}
+body.liquid-glass .modal {
+  background: var(--lg-modal-surface) !important;
+  backdrop-filter: var(--lg-modal-blur) !important;
+  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    inset 0 1.5px 1px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-modal-shadow) !important;
+}
+body.liquid-glass .modal-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+body.liquid-glass .modal-header .icon-btn[data-close] {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.5px var(--lg-border-outer),
+    0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+body.liquid-glass .modal-header .icon-btn[data-close]:active {
+  transform: scale(0.90);
+}
+body.liquid-glass .toast {
+  background: var(--lg-modal-surface) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 999px !important;
+  color: var(--text) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+}
+body.liquid-glass .emoji-picker {
+  background: var(--lg-modal-surface) !important;
+  backdrop-filter: var(--lg-modal-blur) !important;
+  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-modal-shadow) !important;
+}
+body.liquid-glass .image-viewer .icon-btn,
+body.liquid-glass #imageViewerSave,
+body.liquid-glass #imageViewerReply {
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.5px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+}
+
+</style>
 
 <!-- Offline-first P2P messenger: uses native OS emojis without blocking CDN requests -->
 
@@ -3312,8 +3601,532 @@ body {
 .me-send-btn:disabled { opacity: 0.55; cursor: default; }
 .me-send-btn svg { width: 17px; height: 17px; }
 
+
+/* === PHASE 19: WAVON PRIVACY SCREEN, IOS SETTINGS, DATE DIVIDERS, CONTEXT MENU === */
+.toggle {
+  width: 51px !important;
+  height: 31px !important;
+  border-radius: 999px !important;
+  background: rgba(120, 120, 128, 0.32) !important;
+  position: relative !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.toggle::after {
+  content: '' !important;
+  position: absolute !important;
+  top: 2px !important;
+  right: 2px !important;
+  left: auto !important;
+  width: 27px !important;
+  height: 27px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 1px rgba(0, 0, 0, 0.06) !important;
+  transition: transform 0.32s cubic-bezier(0.34, 1.42, 0.64, 1), width 0.18s ease !important;
+  will-change: transform;
+}
+[dir="ltr"] .toggle::after {
+  left: 2px !important;
+  right: auto !important;
+}
+.toggle:active::after {
+  width: 32px !important;
+}
+.toggle.on {
+  background: #34C759 !important;
+}
+.toggle.on::after {
+  transform: translateX(-20px) !important;
+}
+[dir="ltr"] .toggle.on::after {
+  transform: translateX(20px) !important;
+}
+[data-theme="dark"] .toggle {
+  background: rgba(120, 120, 128, 0.42) !important;
+}
+[data-theme="dark"] .toggle.on {
+  background: #30D158 !important;
+}
+
+#settingsModal .modal-body {
+  padding: 12px 16px 24px !important;
+  background: var(--bg);
+}
+.settings-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-2);
+  padding: 14px 8px 6px;
+  text-transform: uppercase;
+}
+.settings-group-title:first-child {
+  padding-top: 4px;
+}
+.settings-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.settings-card .setting-row {
+  padding: 13px 14px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  gap: 12px;
+}
+.settings-card .setting-row:last-child {
+  border-bottom: none !important;
+}
+.settings-card .setting-label {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.settings-card .setting-desc,
+.settings-card .setting-sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.settings-chevron {
+  width: 17px;
+  height: 17px;
+  color: var(--text-3, var(--text-2));
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+[dir="ltr"] .settings-chevron {
+  transform: rotate(180deg);
+}
+.privacy-phrase-wrap {
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2, rgba(128,128,128,0.06));
+  animation: fadeIn 0.2s ease;
+}
+.privacy-phrase-wrap[hidden] {
+  display: none !important;
+}
+.privacy-phrase-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: 6px;
+  display: block;
+}
+.privacy-phrase-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-1);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+.privacy-phrase-input:focus {
+  border-color: #34C759;
+}
+
+body.privacy-mode .chat-header {
+  position: relative !important;
+  z-index: 30 !important;
+}
+body.privacy-mode .composer {
+  z-index: 35 !important;
+}
+.privacy-overlay {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  height: var(--privacy-full-h, 100vh) !important;
+  z-index: 22 !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  background: rgba(15, 20, 25, 0.18);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.24s ease,
+              backdrop-filter 0.26s ease,
+              -webkit-backdrop-filter 0.26s ease;
+  will-change: opacity;
+}
+.privacy-overlay::before {
+  display: none !important;
+}
+.privacy-overlay.active {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  backdrop-filter: blur(11px) saturate(115%);
+  -webkit-backdrop-filter: blur(11px) saturate(115%);
+}
+[data-theme="dark"] .privacy-overlay {
+  background: rgba(8, 12, 18, 0.34);
+}
+.privacy-stage {
+  position: absolute;
+  inset: 0;
+  transform: scale(0.32);
+  transform-origin: center center;
+  opacity: 0;
+  transition: transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1),
+              opacity 0.24s ease;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.privacy-overlay.active .privacy-stage {
+  transform: scale(1);
+  opacity: 1;
+}
+.privacy-char-img {
+  position: absolute;
+  left: -8px;
+  bottom: 78px;
+  width: min(54vw, 245px);
+  max-height: 46%;
+  object-fit: contain;
+  object-position: left bottom;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.28));
+}
+.privacy-speech-bubble {
+  position: absolute;
+  top: 86px;
+  right: 16px;
+  max-width: min(74vw, 310px);
+  min-width: 175px;
+  background: #ffffff;
+  color: #111418;
+  padding: 18px 22px;
+  border-radius: 26px 26px 26px 8px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.1);
+  font-size: clamp(19px, 5.2vw, 25px);
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  word-wrap: break-word;
+  pointer-events: none;
+}
+.privacy-speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  bottom: -12px;
+  width: 22px;
+  height: 22px;
+  background: #ffffff;
+  clip-path: polygon(0 0, 100% 0, 20% 100%);
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.08));
+}
+.privacy-dismiss-btn {
+  position: absolute;
+  right: 16px;
+  bottom: 92px;
+  z-index: 4;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(18, 22, 28, 0.78);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.privacy-dismiss-btn:active {
+  transform: scale(0.95);
+}
+.privacy-dismiss-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.date-divider {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 14px 0 10px;
+  pointer-events: none;
+  user-select: none;
+}
+.date-divider span {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-2);
+  background: var(--surface, rgba(255, 255, 255, 0.85));
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+[data-theme="dark"] .date-divider span {
+  background: rgba(34, 40, 48, 0.88);
+  color: rgba(235, 240, 246, 0.86);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+#peerProfileHero.clickable-security {
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+#peerProfileHero.clickable-security:active {
+  transform: scale(0.985);
+}
+
+
+/* === PHASE 20: LIQUID GLASS FLOATING TOP HEADER + APPLE PRESS-DRAG CONTEXT MENU === */
+.theme-mode-tab {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.theme-tab-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* 1) Liquid Glass Floating Top Chat Header (Progressive Apple Blur + Separate Glass Capsules) */
+body.liquid-glass {
+  --lg-header-fade-top: rgba(246, 248, 252, 0.78);
+  --lg-header-fade-mid: rgba(246, 248, 252, 0.34);
+}
+[data-theme="dark"] body.liquid-glass {
+  --lg-header-fade-top: rgba(13, 13, 15, 0.82);
+  --lg-header-fade-mid: rgba(13, 13, 15, 0.34);
+}
+/* Ensure Liquid Glass blur works on real Android WebView (overrides body.native-app backdrop-filter:none) */
+body.native-app.liquid-glass .context-menu {
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  padding: 10px 10px 14px !important;
+  gap: 7px !important;
+  pointer-events: none;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 92px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--lg-header-fade-top) 0%, var(--lg-header-fade-mid) 56%, transparent 100%);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, 0.48) 74%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, 0.48) 74%, transparent 100%);
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header > * {
+  pointer-events: auto;
+}
+/* Separate rounded glass capsules for Back, Call, Search, More */
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header > .icon-btn {
+  width: 39px !important;
+  height: 39px !important;
+  min-width: 39px !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1), background 0.18s ease !important;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header > .icon-btn:active {
+  transform: scale(0.92);
+}
+/* Glass ring on chat avatar + rounded glass pill for contact name & status */
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header #chatAvatar {
+  box-shadow:
+    0 0 0 1.5px var(--lg-border),
+    var(--lg-shadow) !important;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-header-info {
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 999px !important;
+  padding: 4px 13px !important;
+  min-height: 39px;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-search-wrap.active {
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border-radius: 999px !important;
+  margin: 8px 10px !important;
+  inset: 0 !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow: var(--lg-shadow) !important;
+}
+/* Messages scroll cleanly behind the floating Liquid Glass header */
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .messages {
+  padding-top: 74px !important;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .pinned-msg-banner:not([hidden]) {
+  margin: 66px 12px 4px !important;
+  border-radius: 14px !important;
+  position: relative;
+  z-index: 25;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .pinned-msg-banner:not([hidden]) ~ .messages {
+  padding-top: 10px !important;
+}
+body.privacy-mode .pinned-msg-banner {
+  z-index: 15 !important;
+}
+
+/* 2) Apple-style Press-Drag-Release Context Menu Scrubbing + Magnification */
+.context-menu {
+  overflow: visible !important;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ctx-scrub-pill {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 0;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(10, 132, 255, 0.14);
+  border: 1px solid rgba(10, 132, 255, 0.22);
+  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.12);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.96);
+  transition: transform 0.18s cubic-bezier(0.22, 1.18, 0.36, 1),
+              height 0.16s cubic-bezier(0.22, 1.18, 0.36, 1),
+              opacity 0.14s ease,
+              background 0.16s ease,
+              border-color 0.16s ease;
+  will-change: transform, height, opacity;
+}
+.ctx-scrub-pill.visible {
+  opacity: 1;
+}
+.ctx-scrub-pill.danger {
+  background: rgba(255, 59, 48, 0.15);
+  border-color: rgba(255, 59, 48, 0.28);
+  box-shadow: 0 4px 14px rgba(255, 59, 48, 0.14);
+}
+[data-theme="dark"] .ctx-scrub-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+[data-theme="dark"] .ctx-scrub-pill.danger {
+  background: rgba(255, 69, 58, 0.22);
+  border-color: rgba(255, 69, 58, 0.36);
+}
+.context-menu .context-item {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.18s cubic-bezier(0.22, 1.24, 0.36, 1),
+              color 0.14s ease,
+              background 0.14s ease !important;
+  transform-origin: center center;
+  will-change: transform;
+}
+.context-menu .context-item.scrub-hover {
+  transform: scale(1.045) !important;
+  background: transparent !important;
+  font-weight: 700;
+}
+.context-menu .reaction-row {
+  position: relative;
+  z-index: 2;
+  overflow: visible !important;
+}
+.context-menu .reaction-btn {
+  position: relative;
+  transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1),
+              background 0.14s ease,
+              box-shadow 0.16s ease !important;
+  will-change: transform;
+}
+.context-menu .reaction-btn.scrub-hover {
+  transform: scale(1.48) translateY(-7px) !important;
+  z-index: 5;
+  background: rgba(10, 132, 255, 0.16) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+}
+.context-menu .reaction-btn.scrub-neighbor {
+  transform: scale(1.14) translateY(-2px) !important;
+  z-index: 3;
+}
+
 </style>
-<script>(function(){try{var p=JSON.parse(localStorage.getItem('knit-ui-prefs-v2')||'{}');var t=p.theme||localStorage.getItem('knit-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(_){}})();</script></head>
+<script>(function(){try{var p=JSON.parse(localStorage.getItem('knit-ui-prefs-v2')||'{}');var t=p.theme||localStorage.getItem('knit-theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('wavon_amoled_black_v1')==='1')document.documentElement.setAttribute('data-amoled','true');}catch(_){}})();</script></head>
 <body>
 
 <!-- SVG ICON SPRITE -->
@@ -3371,20 +4184,20 @@ body {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="sys-notif-badge" id="systemNotifBadge" hidden>0</span>
       </button>
-      <button class="icon-btn" id="qrAddContactBtn" title="إضافة صديق (QR أو رابط)">
+      <button class="icon-btn" id="qrAddContactBtn" title="إضافة صديق (QR أو رابط)" data-i18n-title-ar="إضافة صديق (QR أو رابط)" data-i18n-title-en="Add Friend (QR / Link)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
       </button>
-      <button class="icon-btn" id="newChatBtn" title="محادثة أو مجموعة جديدة">
+      <button class="icon-btn" id="newChatBtn" title="محادثة أو مجموعة جديدة" data-i18n-title-ar="محادثة أو مجموعة جديدة" data-i18n-title-en="New Chat or Group">
         <svg><use href="#i-plus"/></svg>
       </button>
-      <button class="icon-btn" id="settingsBtn" title="الإعدادات">
+      <button class="icon-btn" id="settingsBtn" title="الإعدادات" data-i18n-title-ar="الإعدادات" data-i18n-title-en="Settings">
         <svg><use href="#i-settings"/></svg>
       </button>
     </div>
 
     <div class="search-wrap">
       <svg><use href="#i-search"/></svg>
-      <input class="search-input" id="searchInput" placeholder="بحث في المحادثات والرسائل..." />
+      <input class="search-input" id="searchInput" placeholder="بحث في المحادثات والرسائل..." data-i18n-placeholder-ar="بحث في المحادثات والرسائل..." data-i18n-placeholder-en="Search chats and messages..." />
     </div>
 
     <div class="filter-tabs" id="filterTabs">
@@ -3428,12 +4241,12 @@ body {
           <div class="chat-header-name" id="chatName">—</div>
           <div class="chat-header-status" id="chatStatus">—</div>
         </div>
-        <button class="icon-btn" id="callBtn" title="مكالمة صوتية"><svg><use href="#i-phone"/></svg></button>
-        <button class="icon-btn" id="chatSearchBtn" title="بحث في المحادثة"><svg><use href="#i-search"/></svg></button>
-        <button class="icon-btn" id="chatMoreBtn" title="خيارات"><svg><use href="#i-more"/></svg></button>
+        <button class="icon-btn" id="callBtn" title="مكالمة صوتية" data-i18n-title-ar="مكالمة صوتية" data-i18n-title-en="Voice call"><svg><use href="#i-phone"/></svg></button>
+        <button class="icon-btn" id="chatSearchBtn" title="بحث في المحادثة" data-i18n-title-ar="بحث في المحادثة" data-i18n-title-en="Search in chat"><svg><use href="#i-search"/></svg></button>
+        <button class="icon-btn" id="chatMoreBtn" title="خيارات" data-i18n-title-ar="خيارات" data-i18n-title-en="More options"><svg><use href="#i-more"/></svg></button>
 
         <div class="chat-search-wrap" id="chatSearchWrap">
-          <input id="chatSearchInput" placeholder="ابحث في الرسائل..." />
+          <input id="chatSearchInput" placeholder="ابحث في الرسائل..." data-i18n-placeholder-ar="ابحث في الرسائل..." data-i18n-placeholder-en="Search in messages..." />
           <button class="icon-btn" id="chatSearchClose"><svg><use href="#i-close"/></svg></button>
         </div>
       </header>
@@ -3471,7 +4284,7 @@ body {
           </div>
           <button class="view-once-chip" id="viewOnceChip" hidden title="عرض لمرة واحدة">
             <svg><use href="#i-eye"/></svg>
-            <span>عرض لمرة واحدة</span>
+            <span data-i18n-ar="عرض لمرة واحدة" data-i18n-en="View Once">عرض لمرة واحدة</span>
           </button>
           <button class="icon-btn" id="attachCancel"><svg><use href="#i-close"/></svg></button>
         </div>
@@ -3498,21 +4311,17 @@ body {
             <span class="tool-icon-wrap"><svg><use href="#i-camera"/></svg></span>
             <span class="composer-tool-label" data-i18n-ar="كاميرا" data-i18n-en="Camera">كاميرا</span>
           </button>
-          <button type="button" class="composer-tool-tile" id="photoBtn" data-tool="photo" title="إرسال صورة من المعرض">
+          <button type="button" class="composer-tool-tile" id="photoBtn" data-tool="photo" title="إرسال صورة من المعرض" data-i18n-title-ar="إرسال صورة من المعرض" data-i18n-title-en="Send photo from gallery">
             <span class="tool-icon-wrap"><svg><use href="#i-image"/></svg></span>
-            <span class="composer-tool-label">صورة</span>
+            <span class="composer-tool-label" data-i18n-ar="صورة" data-i18n-en="Photo">صورة</span>
           </button>
-          <button type="button" class="composer-tool-tile" id="attachBtn" data-tool="file" title="إرسال ملف">
+          <button type="button" class="composer-tool-tile" id="attachBtn" data-tool="file" title="إرسال ملف" data-i18n-title-ar="إرسال ملف" data-i18n-title-en="Send file">
             <span class="tool-icon-wrap"><svg><use href="#i-paperclip"/></svg></span>
-            <span class="composer-tool-label">ملف</span>
+            <span class="composer-tool-label" data-i18n-ar="ملف" data-i18n-en="File">ملف</span>
           </button>
-          <button type="button" class="composer-tool-tile" id="tinyBtn" data-tool="tiny" title="وضع الكتابة المصغر">
+          <button type="button" class="composer-tool-tile" id="tinyBtn" data-tool="tiny" title="وضع الكتابة المصغر" data-i18n-title-ar="وضع الكتابة المصغر" data-i18n-title-en="Tiny text mode">
             <span class="tool-icon-wrap"><svg><use href="#i-tiny"/></svg></span>
-            <span class="composer-tool-label">نص مصغّر</span>
-          </button>
-          <button type="button" class="composer-tool-tile" id="privacyBtn" data-tool="privacy" title="وضع الخصوصية">
-            <span class="tool-icon-wrap"><svg><use href="#i-eye"/></svg></span>
-            <span class="composer-tool-label">الخصوصية</span>
+            <span class="composer-tool-label" data-i18n-ar="نص مصغّر" data-i18n-en="Tiny Text">نص مصغّر</span>
           </button>
           <button type="button" class="composer-tool-tile" id="devBubbleStyleBtn" data-tool="bubbleStyle" title="مظهر الرسالة" hidden>
             <span class="tool-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6Z"/></svg></span>
@@ -3538,7 +4347,7 @@ body {
           <div class="voice-rec-meta">
             <span class="voice-rec-dot" id="voiceRecDot"></span>
             <span class="voice-rec-timer" id="voiceRecTimer" dir="ltr">00:00</span>
-            <span class="voice-rec-status" id="voiceRecStatus">جاري التسجيل...</span>
+            <span class="voice-rec-status" id="voiceRecStatus" data-i18n-ar="جاري التسجيل..." data-i18n-en="Recording...">جاري التسجيل...</span>
           </div>
           <button type="button" class="voice-bar-btn" id="voiceRecPauseBtn" title="إيقاف مؤقت"><svg><use href="#i-pause"/></svg></button>
           <button type="button" class="voice-bar-btn" id="voiceRecStopBtn" title="إيقاف ومعاينة"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
@@ -3558,26 +4367,27 @@ body {
 
         <div class="emoji-picker" id="emojiPicker">
           <div class="emoji-search-row">
-            <input id="emojiSearch" placeholder="ابحث عن إيموجي..." />
+            <input id="emojiSearch" placeholder="ابحث عن إيموجي..." data-i18n-placeholder-ar="ابحث عن إيموجي..." data-i18n-placeholder-en="Search emojis..." />
           </div>
           <div class="emoji-cats" id="emojiCats"></div>
           <div class="emoji-grid" id="emojiGrid"></div>
         </div>
       </div>
+      <div class="privacy-overlay" id="privacyOverlay" aria-hidden="true">
+        <div class="privacy-stage" id="privacyCharacter">
+          <div class="privacy-speech-bubble" id="privacyBubbleText">ممكن تشوف شوية لهيه عفاك</div>
+          <img class="privacy-char-img" id="privacyCharImg" src="privacy-char.webp" alt="" draggable="false" />
+        </div>
+        <button type="button" class="privacy-dismiss-btn" id="privacyExitBtn">
+          <svg><use href="#i-eye"/></svg>
+          <span data-i18n-ar="إلغاء شاشة الخصوصية" data-i18n-en="Exit Privacy Screen">إلغاء شاشة الخصوصية</span>
+        </button>
+      </div>
     </div>
   </main>
 </div>
 
-<div class="privacy-overlay" id="privacyOverlay">
-  <div class="privacy-shield-card" id="privacyCharacter">
-    <div class="privacy-shield-icon">
-      <svg><use href="#i-eye-off"/></svg>
-    </div>
-    <div class="privacy-shield-title">وضع الخصوصية مُفعّل</div>
-    <div class="privacy-shield-sub">تم إخفاء محتوى المحادثة لحماية خصوصيتك.</div>
-    <button type="button" class="privacy-shield-btn" id="privacyExitBtn">إظهار المحادثة</button>
-  </div>
-</div>
+
 
 <div class="call-overlay" id="callOverlay">
   <div class="call-content">
@@ -3585,7 +4395,7 @@ body {
       <div class="call-avatar" id="callAvatar">?</div>
     </div>
     <div class="call-name" id="callName">—</div>
-    <div class="call-status" id="callStatus">جاري الاتصال...</div>
+    <div class="call-status" id="callStatus" data-i18n-ar="جاري الاتصال..." data-i18n-en="Calling...">جاري الاتصال...</div>
     <div class="call-timer" id="callTimer">00:00</div>
     <div class="call-mic-state" id="callMicState" hidden></div>
     <div class="call-actions">
@@ -3605,22 +4415,22 @@ body {
 <div class="modal-overlay" id="newChatModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>محادثة أو مجموعة جديدة</h2>
+      <h2 data-i18n-ar="محادثة أو مجموعة جديدة" data-i18n-en="New Chat or Group">محادثة أو مجموعة جديدة</h2>
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
       <div style="display:flex; gap:8px; margin-bottom:12px;">
         <button class="btn btn-primary" id="addContactBtn" style="flex:1;">
           <svg style="width:16px;height:16px;"><use href="#i-plus"/></svg>
-          إضافة صديق (QR / رابط)
+          <span data-i18n-ar="إضافة صديق (QR / رابط)" data-i18n-en="Add Friend (QR / Link)">إضافة صديق (QR / رابط)</span>
         </button>
-        <button class="btn btn-secondary" id="nativeContactsGroupBtn" style="flex:1;">
+        <button class="btn btn-secondary" id="nativeContactsGroupBtn" style="flex:1;" data-i18n-ar="إنشاء مجموعة مشفرة" data-i18n-en="Create Encrypted Group">
           إنشاء مجموعة مشفرة
         </button>
       </div>
       <div class="search-wrap" style="padding: 0 0 12px;">
         <svg><use href="#i-search"/></svg>
-        <input class="search-input" id="newChatSearch" placeholder="ابحث في الأجهزة المتصلة وجهات الاتصال..." />
+        <input class="search-input" id="newChatSearch" placeholder="ابحث في الأجهزة المتصلة وجهات الاتصال..." data-i18n-placeholder-ar="ابحث في الأجهزة المتصلة وجهات الاتصال..." data-i18n-placeholder-en="Search connected devices and contacts..." />
       </div>
       <div id="newChatList"></div>
     </div>
@@ -3630,20 +4440,20 @@ body {
 <div class="modal-overlay" id="createGroupModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>إنشاء مجموعة مشفرة جديدة</h2>
+      <h2 data-i18n-ar="إنشاء مجموعة مشفرة جديدة" data-i18n-en="Create Encrypted Group">إنشاء مجموعة مشفرة جديدة</h2>
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
       <div class="form-group" style="margin-bottom:12px;">
-        <label>اسم المجموعة</label>
-        <input class="form-input" id="groupNameInput" maxlength="50" placeholder="مثال: فريق العمل، العائلة..." />
+        <label data-i18n-ar="اسم المجموعة" data-i18n-en="Group Name">اسم المجموعة</label>
+        <input class="form-input" id="groupNameInput" maxlength="50" placeholder="مثال: فريق العمل، العائلة..." data-i18n-placeholder-ar="مثال: فريق العمل، العائلة..." data-i18n-placeholder-en="e.g., Team, Family..." />
       </div>
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-        <label style="font-size:12px; font-weight:600; color:var(--text-2);">اختر الأعضاء (حتى 7 أجهزة)</label>
-        <span id="groupSelectedCount" style="font-size:12px; font-weight:700; color:var(--accent);">0 محدد</span>
+        <label style="font-size:12px; font-weight:600; color:var(--text-2);" data-i18n-ar="اختر الأعضاء (حتى 7 أجهزة)" data-i18n-en="Select members (up to 7 devices)">اختر الأعضاء (حتى 7 أجهزة)</label>
+        <span id="groupSelectedCount" style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n-ar="0 محدد" data-i18n-en="0 selected">0 محدد</span>
       </div>
       <div id="createGroupMembersList" style="max-height:240px; overflow-y:auto; margin-bottom:14px; border:1px solid var(--border); border-radius:12px; padding:6px;"></div>
-      <button class="btn btn-primary btn-block" id="confirmCreateGroupBtn">
+      <button class="btn btn-primary btn-block" id="confirmCreateGroupBtn" data-i18n-ar="إنشاء المجموعة وبدء المحادثة" data-i18n-en="Create Group & Start Chat">
         إنشاء المجموعة وبدء المحادثة
       </button>
     </div>
@@ -3653,14 +4463,14 @@ body {
 <div class="modal-overlay" id="addContactModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>إضافة جهة اتصال</h2>
+      <h2 data-i18n-ar="إضافة جهة اتصال" data-i18n-en="Add Contact">إضافة جهة اتصال</h2>
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body" style="text-align:center;">
-      <p style="color:var(--text-2); font-size:14px; margin-bottom:16px; line-height:1.6;">
+      <p style="color:var(--text-2); font-size:14px; margin-bottom:16px; line-height:1.6;" data-i18n-ar="في شبكة Wavon المشفرة، يمكنك إضافة أصدقائك وجهاً لوجه عبر مسح رمز QR، أو عن بُعد عبر مشاركة رابط الاتصال المشفر." data-i18n-en="On the encrypted Wavon network, you can add friends face-to-face by scanning a QR code, or remotely by sharing your encrypted invite link.">
         في شبكة Wavon المشفرة، يمكنك إضافة أصدقائك وجهاً لوجه عبر مسح رمز QR، أو عن بُعد عبر مشاركة رابط الاتصال المشفر.
       </p>
-      <button class="btn btn-primary btn-block" id="openNativeAddContactBtn">
+      <button class="btn btn-primary btn-block" id="openNativeAddContactBtn" data-i18n-ar="فتح شاشة رمز QR وروابط الاتصال" data-i18n-en="Open QR Code & Invite Links">
         فتح شاشة رمز QR وروابط الاتصال
       </button>
     </div>
@@ -3682,26 +4492,26 @@ body {
         <div id="myProfileDevTitleSlot" style="position:relative;z-index:2;"></div>
       </div>
       <div id="myIdentityBox" style="background:var(--surface-2); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12px; text-align:center;">
-        <div style="color:var(--text-2); margin-bottom:4px;">اللقب التلقائي: <strong id="profileAliasText" style="color:var(--text-1);">—</strong></div>
+        <div style="color:var(--text-2); margin-bottom:4px;"><span data-i18n-ar="اللقب التلقائي:" data-i18n-en="Auto Alias:">اللقب التلقائي:</span> <strong id="profileAliasText" style="color:var(--text-1);">—</strong></div>
         <div style="color:var(--text-2); font-family:monospace; word-break:break-all; font-size:11px;" id="profileNodeIdText" dir="ltr">—</div>
       </div>
       <div class="form-group">
-        <label>الاسم المعروض</label>
-        <input class="form-input" id="profileNameInput" maxlength="40" placeholder="اسمك الذي يظهر للأجهزة الأخرى" />
+        <label data-i18n-ar="الاسم المعروض" data-i18n-en="Display Name">الاسم المعروض</label>
+        <input class="form-input" id="profileNameInput" maxlength="40" placeholder="اسمك الذي يظهر للأجهزة الأخرى" data-i18n-placeholder-ar="اسمك الذي يظهر للأجهزة الأخرى" data-i18n-placeholder-en="Your display name for other devices" />
       </div>
       <div class="form-group">
-        <label>الحالة (Bio)</label>
-        <input class="form-input" id="profileBioInput" maxlength="60" placeholder="متاح للمحادثة" />
+        <label data-i18n-ar="الحالة (Bio)" data-i18n-en="Status (Bio)">الحالة (Bio)</label>
+        <input class="form-input" id="profileBioInput" maxlength="60" placeholder="متاح للمحادثة" data-i18n-placeholder-ar="متاح للمحادثة" data-i18n-placeholder-en="Available to chat" />
       </div>
       <div class="setting-row" style="margin-bottom:12px;">
         <div>
-          <div class="setting-label">متاح للمحادثة (Open to Chat)</div>
-          <div class="setting-desc">إعلام الأجهزة القريبة بأنك ترحب بالرسائل</div>
+          <div class="setting-label" data-i18n-ar="متاح للمحادثة (Open to Chat)" data-i18n-en="Open to Chat">متاح للمحادثة (Open to Chat)</div>
+          <div class="setting-desc" data-i18n-ar="إعلام الأجهزة القريبة بأنك ترحب بالرسائل" data-i18n-en="Let nearby devices know you are open to messages">إعلام الأجهزة القريبة بأنك ترحب بالرسائل</div>
         </div>
         <div class="toggle" id="openToChatToggle"></div>
       </div>
-      <button class="btn btn-primary btn-block" id="saveProfileBtn">حفظ التغييرات وبث الهوية</button>
-      <button class="btn btn-secondary btn-block" id="openNativeQrFromProfileBtn" style="margin-top:8px;">
+      <button class="btn btn-primary btn-block" id="saveProfileBtn" data-i18n-ar="حفظ التغييرات وبث الهوية" data-i18n-en="Save Changes & Broadcast Identity">حفظ التغييرات وبث الهوية</button>
+      <button class="btn btn-secondary btn-block" id="openNativeQrFromProfileBtn" style="margin-top:8px;" data-i18n-ar="عرض رمز QR ورابط حسابي" data-i18n-en="Show My QR Code & Link">
         عرض رمز QR ورابط حسابي
       </button>
     </div>
@@ -3715,155 +4525,198 @@ body {
       <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="modal-body">
-      <div class="setting-row" id="appLangRow" style="cursor:pointer;">
-        <div class="setting-info">
-          <div class="setting-label" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
-          <div class="setting-sub" id="appLangCurrentLabel" data-i18n-ar="العربية" data-i18n-en="English">العربية</div>
+      <div class="settings-group-title" data-i18n-ar="عام واللغة" data-i18n-en="General & Language">عام واللغة</div>
+      <div class="settings-card">
+        <div class="setting-row" id="appLangRow" style="cursor:pointer;">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
+            <div class="setting-sub" id="appLangCurrentLabel" data-i18n-ar="العربية" data-i18n-en="English">العربية</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
         </div>
-        <span style="color:var(--text-2); font-size:18px; line-height:1;">›</span>
-      </div>
-      <div class="setting-row" id="shareAppRow" style="cursor:pointer;">
-        <div class="setting-info">
-          <div class="setting-label" data-i18n-ar="مشاركة التطبيق" data-i18n-en="Share App">مشاركة التطبيق</div>
-          <div class="setting-desc" data-i18n-ar="أرسل تطبيق Wavon مباشرة إلى هاتف آخر" data-i18n-en="Send the Wavon app directly to another phone">أرسل تطبيق Wavon مباشرة إلى هاتف آخر</div>
+        <div class="setting-row" id="shareAppRow" style="cursor:pointer;">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="مشاركة التطبيق" data-i18n-en="Share App">مشاركة التطبيق</div>
+            <div class="setting-desc" data-i18n-ar="أرسل تطبيق Wavon مباشرة إلى هاتف آخر" data-i18n-en="Send the Wavon app directly to another phone">أرسل تطبيق Wavon مباشرة إلى هاتف آخر</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
         </div>
-        <span style="color:var(--text-2); font-size:18px; line-height:1;">›</span>
-      </div>
-      <div class="setting-row" id="autoDownloadUpdatesRow">
-        <div class="setting-info">
-          <div class="setting-label" data-i18n-ar="التنزيل التلقائي للتحديثات من الأجهزة القريبة" data-i18n-en="Auto-download updates from nearby devices">التنزيل التلقائي للتحديثات من الأجهزة القريبة</div>
-          <div class="setting-desc" data-i18n-ar="تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت" data-i18n-en="Automatically download verified updates in the background from nearby peers">تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت</div>
-        </div>
-        <div class="toggle on" id="autoDownloadUpdatesToggle"></div>
-      </div>
-      <div class="setting-row" id="p2pUpdateProgressRow" style="display:none; flex-direction:column; align-items:stretch; gap:6px; cursor:pointer;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <div class="setting-label" id="p2pUpdateProgressText" style="font-size:13px; color:var(--accent);"></div>
-          <div id="p2pUpdateProgressPct" style="font-size:12px; font-weight:700; color:var(--accent);">0%</div>
-        </div>
-        <div id="p2pUpdateProgressBarWrap" style="height:5px; border-radius:999px; background:var(--surface-2, rgba(128,128,128,0.2)); overflow:hidden;">
-          <div id="p2pUpdateProgressBarFill" style="height:100%; width:0%; background:var(--accent); transition:width 0.2s ease;"></div>
-        </div>
-      </div>
-      <div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">شبكة Wavon والاتصال</div>
-      <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
-        <div>
-          <div class="setting-label">مرحّلات الإنترنت</div>
-          <div class="setting-desc">التواصل مع أصدقائك عن بُعد عبر الإنترنت</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
-      </div>
-      <div class="setting-row" style="cursor:pointer;" data-native-route="lora">
-        <div>
-          <div class="setting-label">راديو LoRa / Meshtastic</div>
-          <div class="setting-desc">الاتصال بعيد المدى بدون إنترنت</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
-      </div>
-      <div class="setting-row" style="cursor:pointer;" data-native-route="yourMesh">
-        <div>
-          <div class="setting-label">حالة شبكتك</div>
-          <div class="setting-desc">الأجهزة المتصلة والرسائل المحمولة</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
-      </div>
-      <div class="setting-row" style="cursor:pointer;" data-native-route="diagnostics">
-        <div>
-          <div class="setting-label">تشخيص الراديو والشبكة</div>
-          <div class="setting-desc">فحص البلوتوث و Wi-Fi Aware والسجلات</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
-      </div>
-      <div class="setting-row" id="p2pUpdateStatusNavRow" style="cursor:pointer;">
-        <div>
-          <div class="setting-label" data-i18n-ar="حالة توزيع التحديثات (P2P)" data-i18n-en="Update Distribution Status">حالة توزيع التحديثات (P2P)</div>
-          <div class="setting-desc" data-i18n-ar="إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة" data-i18n-en="Installed version, peer update transfer progress, and verified chunks">إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
-      </div>
-      <div class="setting-row" style="cursor:pointer;" data-native-route="backup">
-        <div>
-          <div class="setting-label">النسخ الاحتياطي والاستعادة</div>
-          <div class="setting-desc">حفظ أو استرجاع هويتك ومحادثاتك المشفرة</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
-      </div>
-      <div class="setting-row" style="cursor:pointer;" data-native-route="blockedUsers">
-        <div>
-          <div class="setting-label">قائمة المحظورين</div>
-          <div class="setting-desc">إدارة المستخدمين المحظورين</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
-      </div>
-      <div class="setting-row" style="cursor:pointer;" data-native-route="settings">
-        <div>
-          <div class="setting-label">إعدادات النظام المتقدمة والبطارية</div>
-          <div class="setting-desc">توفير الطاقة، الأذونات، وإعدادات المكالمات</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
       </div>
 
-      <div style="font-size:12px; font-weight:700; color:var(--accent); margin: 16px 0 8px;">المظهر والمحادثة</div>
-      <div class="theme-mode-tabs" id="themeModeTabs">
-        <button type="button" class="theme-mode-tab" id="lightModeBtn" data-mode="light">☀️ الوضع العادي</button>
-        <button type="button" class="theme-mode-tab" id="darkModeBtn" data-mode="dark">🌙 الوضع الليلي</button>
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-label">أصوات الإشعارات داخل المحادثة</div>
-          <div class="setting-desc">تشغيل نغمة عند وصول رسالة</div>
+      <div class="settings-group-title" data-i18n-ar="الخصوصية والأمان" data-i18n-en="Privacy & Security">الخصوصية والأمان</div>
+      <div class="settings-card">
+        <div class="setting-row" id="privacyScreenSettingRow">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="شاشة الخصوصية" data-i18n-en="Privacy Screen">شاشة الخصوصية</div>
+            <div class="setting-desc" data-i18n-ar="اضغط 3 مرات في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها" data-i18n-en="Triple-tap an empty area in chat to hide or reveal messages">اضغط 3 مرات في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها</div>
+          </div>
+          <div class="toggle" id="privacyScreenToggle" role="switch" aria-checked="false"></div>
         </div>
-        <div class="toggle" id="soundToggle"></div>
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-label">الإرسال بمفتاح Enter</div>
-          <div class="setting-desc">Enter يرسل، Shift+Enter سطر جديد</div>
+        <div class="privacy-phrase-wrap" id="privacyPhraseWrap" hidden>
+          <label class="privacy-phrase-label" for="privacyPhraseInput" data-i18n-ar="العبارة المخصصة في شاشة الخصوصية" data-i18n-en="Custom Privacy Screen Message">العبارة المخصصة في شاشة الخصوصية</label>
+          <input type="text" class="privacy-phrase-input" id="privacyPhraseInput" maxlength="90"
+            placeholder="ممكن تشوف شوية لهيه عفاك"
+            data-i18n-placeholder-ar="ممكن تشوف شوية لهيه عفاك"
+            data-i18n-placeholder-en="Could you look away for a sec, please?" />
         </div>
-        <div class="toggle" id="enterToggle"></div>
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-label" data-i18n-ar="السحب التفاعلي للرجوع" data-i18n-en="Interactive Swipe Back">السحب التفاعلي للرجوع</div>
-          <div class="setting-desc" data-i18n-ar="اسحب من حافة الشاشة للرجوع للخلف بسلاسة" data-i18n-en="Swipe from the screen edge to go back smoothly">اسحب من حافة الشاشة للرجوع للخلف بسلاسة</div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="blockedUsers">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="قائمة المحظورين" data-i18n-en="Blocked Users">قائمة المحظورين</div>
+            <div class="setting-desc" data-i18n-ar="إدارة المستخدمين المحظورين" data-i18n-en="Manage blocked contacts">إدارة المستخدمين المحظورين</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
         </div>
-        <div class="toggle" id="swipeBackToggle"></div>
-      </div>
-      <div class="setting-row" id="liquidGlassSettingRow">
-        <div>
-          <div class="setting-label" data-i18n-ar="الزجاج السائل (Liquid Glass)" data-i18n-en="Liquid Glass">الزجاج السائل (Liquid Glass)</div>
-          <div class="setting-desc" data-i18n-ar="مظهر زجاجي عائم لشريط الكتابة مع تمرير الرسائل خلفه" data-i18n-en="Floating glass composer surfaces with messages scrolling behind">مظهر زجاجي عائم لشريط الكتابة مع تمرير الرسائل خلفه</div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="backup">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="النسخ الاحتياطي والاستعادة" data-i18n-en="Backup & Restore">النسخ الاحتياطي والاستعادة</div>
+            <div class="setting-desc" data-i18n-ar="حفظ أو استرجاع هويتك ومحادثاتك المشفرة" data-i18n-en="Save or restore your encrypted identity and chats">حفظ أو استرجاع هويتك ومحادثاتك المشفرة</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
         </div>
-        <div class="toggle" id="liquidGlassToggle" role="switch" aria-checked="false"></div>
-      </div>
-      <div class="setting-row" id="devSettingsEntryRow" style="cursor:pointer;" hidden>
-        <div>
-          <div class="setting-label" data-i18n-ar="خيارات المطور" data-i18n-en="Developer Options">خيارات المطور</div>
-          <div class="setting-desc" data-i18n-ar="إعدادات وأدوات المطور المفعّلة" data-i18n-en="Activated developer tools and settings">إعدادات وأدوات المطور المفعّلة</div>
-        </div>
-        <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
       </div>
 
-      <div class="setting-row">
-        <div>
-          <div class="setting-label">الرسائل المصغرة</div>
-          <div class="setting-desc">الحجم والشفافية</div>
+      <div class="settings-group-title" data-i18n-ar="المظهر والمحادثة" data-i18n-en="Appearance & Chat">المظهر والمحادثة</div>
+      <div class="settings-card">
+        <div style="padding:12px 14px; border-bottom:1px solid var(--border);">
+          <div class="theme-mode-tabs" id="themeModeTabs" style="margin:0;">
+            <button type="button" class="theme-mode-tab" id="lightModeBtn" data-mode="light">
+              <svg class="theme-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <span data-i18n-ar="الوضع العادي" data-i18n-en="Light Mode">الوضع العادي</span>
+            </button>
+            <button type="button" class="theme-mode-tab" id="darkModeBtn" data-mode="dark">
+              <svg class="theme-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span data-i18n-ar="الوضع الليلي" data-i18n-en="Dark Mode">الوضع الليلي</span>
+            </button>
+          </div>
         </div>
-        <button class="btn btn-secondary" id="customizeTinyBtn" type="button">تخصيص الحجم</button>
+        <div class="setting-row" id="amoledModeRow" hidden>
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="الأسود الحقيقي (AMOLED)" data-i18n-en="True Black (AMOLED)">الأسود الحقيقي (AMOLED)</div>
+            <div class="setting-desc" data-i18n-ar="خلفية سوداء نقية 100% لشاشات AMOLED وتوفير البطارية" data-i18n-en="Pure 100% black surfaces for AMOLED screens & battery savings">خلفية سوداء نقية 100% لشاشات AMOLED وتوفير البطارية</div>
+          </div>
+          <div class="toggle" id="amoledModeToggle" role="switch" aria-checked="false"></div>
+        </div>
+        <div class="setting-row" id="liquidGlassSettingRow">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="الزجاج السائل (Liquid Glass)" data-i18n-en="Liquid Glass">الزجاج السائل (Liquid Glass)</div>
+            <div class="setting-desc" data-i18n-ar="مظهر زجاجي متكامل مع كبسولات عائمة في جميع واجهات التطبيق" data-i18n-en="Full-app frosted glass aesthetic with floating capsules">مظهر زجاجي متكامل مع كبسولات عائمة في جميع واجهات التطبيق</div>
+          </div>
+          <div class="toggle" id="liquidGlassToggle" role="switch" aria-checked="false"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="السحب التفاعلي للرجوع" data-i18n-en="Interactive Swipe Back">السحب التفاعلي للرجوع</div>
+            <div class="setting-desc" data-i18n-ar="اسحب من حافة الشاشة للرجوع للخلف بسلاسة" data-i18n-en="Swipe from the screen edge to go back smoothly">اسحب من حافة الشاشة للرجوع للخلف بسلاسة</div>
+          </div>
+          <div class="toggle" id="swipeBackToggle"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="أصوات الإشعارات داخل المحادثة" data-i18n-en="In-chat Notification Sounds">أصوات الإشعارات داخل المحادثة</div>
+            <div class="setting-desc" data-i18n-ar="تشغيل نغمة عند وصول رسالة" data-i18n-en="Play a tone when a message arrives">تشغيل نغمة عند وصول رسالة</div>
+          </div>
+          <div class="toggle" id="soundToggle"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="الإرسال بمفتاح Enter" data-i18n-en="Send with Enter Key">الإرسال بمفتاح Enter</div>
+            <div class="setting-desc" data-i18n-ar="Enter يرسل، Shift+Enter سطر جديد" data-i18n-en="Enter sends, Shift+Enter adds a new line">Enter يرسل، Shift+Enter سطر جديد</div>
+          </div>
+          <div class="toggle" id="enterToggle"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="الرسائل المصغرة" data-i18n-en="Tiny Text">الرسائل المصغرة</div>
+            <div class="setting-desc" data-i18n-ar="الحجم والشفافية" data-i18n-en="Size and opacity">الحجم والشفافية</div>
+          </div>
+          <button class="btn btn-secondary" id="customizeTinyBtn" type="button" data-i18n-ar="تخصيص الحجم" data-i18n-en="Customize Size">تخصيص الحجم</button>
+        </div>
+        <div class="mode-panel" id="wallpaperModePanel" style="margin:0; border:none; border-radius:0; border-top:1px solid var(--border); padding:12px 14px;">
+          <div class="mode-panel-title">
+            <span id="wallpaperModeTitle" data-i18n-ar="خلفية الوضع العادي" data-i18n-en="Light Mode Wallpaper">خلفية الوضع العادي</span>
+            <span style="font-weight:400;opacity:0.8;" data-i18n-ar="مستقلة لكل وضع" data-i18n-en="Independent per theme mode">مستقلة لكل وضع</span>
+          </div>
+          <div class="wallpaper-choices" id="wallpaperGrid"></div>
+        </div>
       </div>
 
-      <div class="mode-panel" id="wallpaperModePanel">
-        <div class="mode-panel-title">
-          <span id="wallpaperModeTitle" data-i18n-ar="خلفية الوضع العادي" data-i18n-en="Light Mode Wallpaper">خلفية الوضع العادي</span>
-          <span style="font-weight:400;opacity:0.8;" data-i18n-ar="مستقلة لكل وضع" data-i18n-en="Independent per theme mode">مستقلة لكل وضع</span>
+      <div class="settings-group-title" data-i18n-ar="شبكة Wavon والاتصال" data-i18n-en="Wavon Mesh & Connectivity">شبكة Wavon والاتصال</div>
+      <div class="settings-card">
+        <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="مرحّلات الإنترنت" data-i18n-en="Internet Relays">مرحّلات الإنترنت</div>
+            <div class="setting-desc" data-i18n-ar="التواصل مع أصدقائك عن بُعد عبر الإنترنت" data-i18n-en="Reach friends remotely over the Internet">التواصل مع أصدقائك عن بُعد عبر الإنترنت</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
         </div>
-        <div class="wallpaper-choices" id="wallpaperGrid"></div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="lora">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="راديو LoRa / Meshtastic" data-i18n-en="LoRa / Meshtastic Radio">راديو LoRa / Meshtastic</div>
+            <div class="setting-desc" data-i18n-ar="الاتصال بعيد المدى بدون إنترنت" data-i18n-en="Long-range offline communication">الاتصال بعيد المدى بدون إنترنت</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="yourMesh">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="حالة شبكتك" data-i18n-en="Your Mesh">حالة شبكتك</div>
+            <div class="setting-desc" data-i18n-ar="الأجهزة المتصلة والرسائل المحمولة" data-i18n-en="Connected devices and relayed messages">الأجهزة المتصلة والرسائل المحمولة</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="diagnostics">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="تشخيص الراديو والشبكة" data-i18n-en="Radio & Network Diagnostics">تشخيص الراديو والشبكة</div>
+            <div class="setting-desc" data-i18n-ar="فحص البلوتوث و Wi-Fi Aware والسجلات" data-i18n-en="Inspect Bluetooth, Wi-Fi Aware, and logs">فحص البلوتوث و Wi-Fi Aware والسجلات</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
       </div>
 
-      <div style="padding: 16px 0; border-top: 1px solid var(--border); margin-top: 8px;">
+      <div class="settings-group-title" data-i18n-ar="التحديثات والنظام" data-i18n-en="Updates & System">التحديثات والنظام</div>
+      <div class="settings-card">
+        <div class="setting-row" id="autoDownloadUpdatesRow">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="التنزيل التلقائي للتحديثات من الأجهزة القريبة" data-i18n-en="Auto-download updates from nearby devices">التنزيل التلقائي للتحديثات من الأجهزة القريبة</div>
+            <div class="setting-desc" data-i18n-ar="تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت" data-i18n-en="Automatically download verified updates in the background from nearby peers">تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت</div>
+          </div>
+          <div class="toggle on" id="autoDownloadUpdatesToggle"></div>
+        </div>
+        <div class="setting-row" id="p2pUpdateProgressRow" style="display:none; flex-direction:column; align-items:stretch; gap:6px; cursor:pointer;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div class="setting-label" id="p2pUpdateProgressText" style="font-size:13px; color:var(--accent);"></div>
+            <div id="p2pUpdateProgressPct" style="font-size:12px; font-weight:700; color:var(--accent);">0%</div>
+          </div>
+          <div id="p2pUpdateProgressBarWrap" style="height:5px; border-radius:999px; background:var(--surface-2, rgba(128,128,128,0.2)); overflow:hidden;">
+            <div id="p2pUpdateProgressBarFill" style="height:100%; width:0%; background:var(--accent); transition:width 0.2s ease;"></div>
+          </div>
+        </div>
+        <div class="setting-row" id="p2pUpdateStatusNavRow" style="cursor:pointer;">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="حالة توزيع التحديثات (P2P)" data-i18n-en="Update Distribution Status">حالة توزيع التحديثات (P2P)</div>
+            <div class="setting-desc" data-i18n-ar="إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة" data-i18n-en="Installed version, peer update transfer progress, and verified chunks">إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="settings">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="إعدادات النظام المتقدمة والبطارية" data-i18n-en="Advanced System & Battery Settings">إعدادات النظام المتقدمة والبطارية</div>
+            <div class="setting-desc" data-i18n-ar="توفير الطاقة، الأذونات، وإعدادات المكالمات" data-i18n-en="Battery optimization, permissions, and call settings">توفير الطاقة، الأذونات، وإعدادات المكالمات</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" id="devSettingsEntryRow" style="cursor:pointer;" hidden>
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="خيارات المطور" data-i18n-en="Developer Options">خيارات المطور</div>
+            <div class="setting-desc" data-i18n-ar="إعدادات وأدوات المطور المفعّلة" data-i18n-en="Activated developer tools and settings">إعدادات وأدوات المطور المفعّلة</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+      </div>
+
+      <div style="padding: 14px 0 4px;">
         <button class="btn btn-danger btn-block" id="clearDataBtn">
           <svg style="width:16px;height:16px;"><use href="#i-trash"/></svg>
-          تسجيل الخروج ومسح جميع البيانات
+          <span data-i18n-ar="تسجيل الخروج ومسح جميع البيانات" data-i18n-en="Sign Out & Erase All Data">تسجيل الخروج ومسح جميع البيانات</span>
         </button>
       </div>
     </div>
@@ -3905,11 +4758,11 @@ body {
 <div class="modal-overlay" id="confirmModal">
   <div class="modal" style="max-width: 380px;">
     <div class="modal-body" style="padding: 24px 20px;">
-      <h2 id="confirmTitle" style="font-size: 17px; margin-bottom: 8px; text-align: center;">تأكيد</h2>
+      <h2 id="confirmTitle" style="font-size: 17px; margin-bottom: 8px; text-align: center;" data-i18n-ar="تأكيد" data-i18n-en="Confirm">تأكيد</h2>
       <p id="confirmText" style="text-align: center; color: var(--text-2); font-size: 14px; margin-bottom: 20px; line-height: 1.5;"></p>
       <div style="display: flex; gap: 8px;">
-        <button class="btn btn-secondary btn-block" id="confirmCancel">إلغاء</button>
-        <button class="btn btn-danger btn-block" id="confirmOk">تأكيد</button>
+        <button class="btn btn-secondary btn-block" id="confirmCancel" data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
+        <button class="btn btn-danger btn-block" id="confirmOk" data-i18n-ar="تأكيد" data-i18n-en="Confirm">تأكيد</button>
       </div>
     </div>
   </div>
@@ -4000,7 +4853,7 @@ body {
     <div class="me-footer-bar">
       <button type="button" class="me-vo-btn" id="mediaEditorViewOnceBtn" title="عرض لمرة واحدة لهذه الصورة">
         <span style="display:inline-flex;width:20px;height:20px;border-radius:50%;border:1.8px dashed currentColor;align-items:center;justify-content:center;font-size:11px;font-weight:800;">1</span>
-        <span id="meVoLabel">عرض لمرة واحدة</span>
+        <span id="meVoLabel" data-i18n-ar="عرض لمرة واحدة" data-i18n-en="View Once">عرض لمرة واحدة</span>
       </button>
       <button type="button" class="me-send-btn" id="meSendBtn">
         <span id="meSendLabel">إرسال</span>
@@ -4167,7 +5020,7 @@ body {
       <div class="dev-console-pane active" id="devTabVerification" data-dev-pane="verification">
         <div style="font-size:12px;color:var(--text-2);margin-bottom:8px;" data-i18n-ar="إدارة علامة التوثيق الزرقاء العالمية عبر شبكة Mesh (موقّعة تشفيرياً وتنتشر تلقائياً لجميع الأجهزة)." data-i18n-en="Manage global blue verification badges across the Mesh (cryptographically signed and auto-synced to all peers).">إدارة علامة التوثيق الزرقاء العالمية عبر شبكة Mesh (موقّعة تشفيرياً وتنتشر تلقائياً لجميع الأجهزة).</div>
         <div id="devVerifyStatsBar" style="display:flex;gap:8px;margin-bottom:10px;font-size:12px;color:var(--text-2);"></div>
-        <input type="search" id="devVerifySearchInput" placeholder="ابحث بالاسم أو معرف العقدة..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:13px;margin-bottom:10px;" />
+        <input type="search" id="devVerifySearchInput" placeholder="ابحث بالاسم أو معرف العقدة..." data-i18n-placeholder-ar="ابحث بالاسم أو معرف العقدة..." data-i18n-placeholder-en="Search by name or node ID..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:13px;margin-bottom:10px;" />
         <div id="devVerifyUserList"></div>
       </div>
 
@@ -5053,7 +5906,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
     const myStatus = document.getElementById('myStatus');
     if (myStatus) {
-      myStatus.textContent = statusText || (nodeCount > 0 ? ('متصل بـ ' + nodeCount + ' أجهزة (Mesh)') : 'البحث عن أجهزة قريبة...');
+      myStatus.textContent = statusText || (nodeCount > 0 ? (typeof _t === 'function' ? _t('متصل بـ ' + nodeCount + ' أجهزة (Mesh)', 'Connected to ' + nodeCount + ' devices (Mesh)') : ('متصل بـ ' + nodeCount + ' أجهزة (Mesh)')) : (typeof _t === 'function' ? _t('البحث عن أجهزة قريبة...', 'Searching for nearby devices...') : 'البحث عن أجهزة قريبة...'));
       if (state.meshEnabled === false) {
         myStatus.style.cursor = 'pointer';
         myStatus.style.color = 'var(--red, #ff3b30)';
@@ -5455,11 +6308,11 @@ function previewText(msg) {
   if (!msg) return 'لا توجد رسائل بعد';
   if (msg.deleted) return 'تم حذف هذه الرسالة';
   if (msg.type === 'image') {
-    if (msg.viewOnce) return msg.viewed ? '📷 عرض لمرة واحدة (تم العرض)' : '📷 عرض لمرة واحدة';
+    if (msg.viewOnce) return msg.viewed ? (typeof _t === 'function' ? _t('📷 عرض لمرة واحدة (تم العرض)', '📷 View once (opened)') : '📷 عرض لمرة واحدة (تم العرض)') : (typeof _t === 'function' ? _t('📷 عرض لمرة واحدة', '📷 View once') : '📷 عرض لمرة واحدة');
     return '📷 صورة';
   }
   if (msg.type === 'file') return '📎 ملف';
-  if (msg.type === 'voice') return '🎤 رسالة صوتية';
+  if (msg.type === 'voice') return (typeof _t === 'function' ? _t('🎤 رسالة صوتية', '🎤 Voice message') : '🎤 رسالة صوتية');
   return String(msg.text || '').replace(/^\u2063TINY:(?:\d+:)?/, '');
 }
 
@@ -5869,11 +6722,20 @@ function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!
   const historyBannerHtml = (conv.hasMoreHistory && visibleMessages.length > 0)
     ? `<button type="button" class="history-load-banner${conv.loadingOlder ? ' loading' : ''}" id="historyLoadBanner">${escapeHtml(conv.loadingOlder ? (window._t ? window._t('جاري تحميل رسائل أقدم...', 'Loading older messages...') : 'جاري تحميل رسائل أقدم...') : (window._t ? window._t('تحميل رسائل أقدم ↑', 'Load older messages ↑') : 'تحميل رسائل أقدم ↑'))}</button>`
     : '';
+  let _lastDateKey = '';
   container.innerHTML = historyBannerHtml + visibleMessages.map(m => {
+    let datePill = '';
+    if (m.ts) {
+      const _dk = formatMessageDateKey(m.ts);
+      if (_dk && _dk !== _lastDateKey) {
+        _lastDateKey = _dk;
+        datePill = `<div class="date-divider" data-date-key="${_dk}"><span>${escapeHtml(formatChatDateDivider(m.ts))}</span></div>`;
+      }
+    }
     const divider = (unreadDividerMsgId && String(m.id) === String(unreadDividerMsgId))
       ? `<div class="unread-divider" id="unreadBoundary"><span>${escapeHtml(unreadLabel)}</span></div>`
       : '';
-    return divider + messageHtml(m, conv, q);
+    return datePill + divider + messageHtml(m, conv, q);
   }).join('');
   const histBtn = container.querySelector('#historyLoadBanner');
   if (histBtn && !conv.loadingOlder) {
@@ -5971,10 +6833,10 @@ function messageHtml(m, conv, searchQ) {
       let origPreview;
       if (orig.deleted) origPreview = 'تم حذف هذه الرسالة';
       else if (orig.type === 'image') {
-        if (orig.viewOnce) origPreview = orig.viewed ? '📷 عرض لمرة واحدة (تم العرض)' : '📷 عرض لمرة واحدة';
+        if (orig.viewOnce) origPreview = orig.viewed ? (typeof _t === 'function' ? _t('📷 عرض لمرة واحدة (تم العرض)', '📷 View once (opened)') : '📷 عرض لمرة واحدة (تم العرض)') : (typeof _t === 'function' ? _t('📷 عرض لمرة واحدة', '📷 View once') : '📷 عرض لمرة واحدة');
         else origPreview = '📷 صورة';
       } else if (orig.type === 'file') origPreview = '📎 ملف';
-      else if (orig.type === 'voice') origPreview = '🎤 رسالة صوتية';
+      else if (orig.type === 'voice') origPreview = (typeof _t === 'function' ? _t('🎤 رسالة صوتية', '🎤 Voice message') : '🎤 رسالة صوتية');
       else origPreview = (orig.isTiny ? '⤓ ' : '') + (orig.text || '');
 
       if (origPreview.length > 60) origPreview = origPreview.slice(0, 60) + '…';
@@ -6000,16 +6862,16 @@ function messageHtml(m, conv, searchQ) {
           <button class="view-once-bubble opened" data-view-once="${m.id}" type="button">
             <div class="view-once-icon"><svg><use href="#i-eye-off"/></svg></div>
             <div class="view-once-info">
-              <div class="view-once-title">تمت مشاهدة هذه الصورة مسبقاً</div>
+              <div class="view-once-title">${escapeHtml(typeof _t === "function" ? _t("تمت مشاهدة هذه الصورة مسبقاً", "This photo has already been viewed") : "تمت مشاهدة هذه الصورة مسبقاً")}</div>
             </div>
           </button>`;
       } else {
-        const subLabel = (m.blobAvailable || m.data) ? 'اضغط للمشاهدة مرة واحدة' : 'اضغط للتنزيل والمشاهدة مرة واحدة';
+        const subLabel = (m.blobAvailable || m.data) ? (typeof _t === 'function' ? _t('اضغط للمشاهدة مرة واحدة', 'Tap to view once') : 'اضغط للمشاهدة مرة واحدة') : (typeof _t === 'function' ? _t('اضغط للتنزيل والمشاهدة مرة واحدة', 'Tap to download & view once') : 'اضغط للتنزيل والمشاهدة مرة واحدة');
         bodyContent += `
           <button class="view-once-bubble" data-view-once="${m.id}" type="button">
             <div class="view-once-icon"><svg><use href="#i-eye"/></svg></div>
             <div class="view-once-info">
-              <div class="view-once-title">صورة للعرض لمرة واحدة</div>
+              <div class="view-once-title">${escapeHtml(typeof _t === "function" ? _t("صورة للعرض لمرة واحدة", "View-once photo") : "صورة للعرض لمرة واحدة")}</div>
               <div class="view-once-sub">${subLabel}</div>
             </div>
           </button>`;
@@ -6205,13 +7067,7 @@ function showContextMenu(x, y, items) {
     </button>`;
   }).join('');
   menu.classList.add('active');
-  const rect = menu.getBoundingClientRect();
-  const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth; const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight; const bubbleEl = (document.elementsFromPoint ? document.elementsFromPoint(x, y) : []).map(el => el.closest && el.closest('.msg-bubble, .msg-row')).find(Boolean); const bRect = bubbleEl ? bubbleEl.getBoundingClientRect() : null;
-   let px = x, py = y;
-  if (bRect) { py = (bRect.bottom + 8 + rect.height <= vh - 12) ? (bRect.bottom + 8) : (bRect.top - 8 - rect.height >= 12 ? bRect.top - 8 - rect.height : vh - rect.height - 12); } else if (py + rect.height > vh - 12) { py = y - rect.height; }
-  px = Math.max(12, Math.min(px, vw - rect.width - 12)); py = Math.max(12, Math.min(py, vh - rect.height - 12));
-  menu.style.left = px + 'px';
-  menu.style.top = py + 'px';
+  positionContextMenuSafely(menu, x, y);
   uiState.activeContext = { items, resolve: (action) => {
     const it = items.find(i => i.action === action);
     if (it && it.onClick) it.onClick();
@@ -6515,7 +7371,7 @@ function updateAttachmentPreview() {
   $('#attachPreviewName').textContent = a.name || 'ملف';
   $('#attachPreviewSize').textContent = a.type === 'file'
     ? formatFileSize(a.size)
-    : a.type === 'voice' ? `رسالة صوتية (${a.duration}″)` : 'صورة';
+    : a.type === 'voice' ? (typeof _t === 'function' ? _t(`رسالة صوتية (${a.duration}″)`, `Voice message (${a.duration}″)`) : `رسالة صوتية (${a.duration}″)`) : (typeof _t === 'function' ? _t('صورة', 'Photo') : 'صورة');
   const img = $('#attachPreviewImg');
   const fileIcon = $('#attachPreviewFileIcon');
   if (a.type === 'image' && a.data) { img.src = a.data; img.hidden = false; fileIcon.hidden = true; }
@@ -6524,7 +7380,7 @@ function updateAttachmentPreview() {
     if (a.type === 'image') {
       chip.hidden = false;
       chip.classList.toggle('active', uiState.pendingViewOnce);
-      chip.querySelector('span').textContent = uiState.pendingViewOnce ? 'عرض لمرة واحدة ✓' : 'عرض لمرة واحدة';
+      chip.querySelector('span').textContent = uiState.pendingViewOnce ? (typeof _t === 'function' ? _t('عرض لمرة واحدة ✓', 'View Once ✓') : 'عرض لمرة واحدة ✓') : (typeof _t === 'function' ? _t('عرض لمرة واحدة', 'View Once') : 'عرض لمرة واحدة');
     } else {
       chip.hidden = true;
       uiState.pendingViewOnce = false;
@@ -7553,6 +8409,7 @@ function applyTheme() {
   document.documentElement.setAttribute('data-theme', mode);
   $('#lightModeBtn')?.classList.toggle('active', mode === 'light');
   $('#darkModeBtn')?.classList.toggle('active', mode === 'dark');
+  if (typeof window._syncAmoledModeUI === 'function') window._syncAmoledModeUI(mode);
   applyWallpaper();
   renderWallpaperGrid();
 }
@@ -7565,7 +8422,10 @@ function renderNewChatList(query = '') {
   const q = query.trim().toLowerCase();
   const contacts = state.contacts.filter(c => c.id !== 'nearby' && (!q || c.name.toLowerCase().includes(q)));
   if (contacts.length === 0) {
-    list.innerHTML = `<div class="empty-list" style="padding:24px 12px;"><p style="margin-bottom:8px;">لا توجد أجهزة مكتشفة أو جهات اتصال مطابقة حالياً</p><p style="font-size:12px;color:var(--text-2);">تأكد من تشغيل البلوتوث/Wi-Fi أو أضف صديقاً عبر رمز QR أو الرابط أعلاه</p></div>`;
+    const isEn = document.documentElement.lang === 'en';
+    list.innerHTML = isEn
+      ? `<div class="empty-list" style="padding:24px 12px;"><p style="margin-bottom:8px;">No discovered devices or matching contacts yet</p><p style="font-size:12px;color:var(--text-2);">Make sure Bluetooth/Wi-Fi is on, or add a friend via QR code or invite link above</p></div>`
+      : `<div class="empty-list" style="padding:24px 12px;"><p style="margin-bottom:8px;">لا توجد أجهزة مكتشفة أو جهات اتصال مطابقة حالياً</p><p style="font-size:12px;color:var(--text-2);">تأكد من تشغيل البلوتوث/Wi-Fi أو أضف صديقاً عبر رمز QR أو الرابط أعلاه</p></div>`;
     return;
   }
   list.innerHTML = contacts.map(c => {
@@ -7626,9 +8486,12 @@ function renderCreateGroupList() {
   const countEl = $('#groupSelectedCount');
   if (!listEl) return;
   const peers = (state.contacts || []).filter(c => c.id !== 'nearby' && !c.isRoom && !c.isGroup);
-  if (countEl) countEl.textContent = `${selectedGroupMembers.size} محدد`;
+  if (countEl) countEl.textContent = (document.documentElement.lang === 'en') ? `${selectedGroupMembers.size} selected` : `${selectedGroupMembers.size} محدد`;
   if (peers.length === 0) {
-    listEl.innerHTML = `<div class="empty-list" style="padding:20px 10px;"><p style="font-size:13px;">لا توجد أجهزة مكتشفة أو جهات اتصال حالياً.</p><p style="font-size:11.5px;color:var(--text-2);margin-top:4px;">انتظر اكتشاف الجهاز القريب عبر البلوتوث/Wi-Fi أو أضف صديقاً عبر رمز QR أولاً.</p></div>`;
+    const isEn = document.documentElement.lang === 'en';
+    listEl.innerHTML = isEn
+      ? `<div class="empty-list" style="padding:20px 10px;"><p style="font-size:13px;">No discovered devices or contacts yet.</p><p style="font-size:11.5px;color:var(--text-2);margin-top:4px;">Wait for nearby discovery via Bluetooth/Wi-Fi, or add a friend via QR code first.</p></div>`
+      : `<div class="empty-list" style="padding:20px 10px;"><p style="font-size:13px;">لا توجد أجهزة مكتشفة أو جهات اتصال حالياً.</p><p style="font-size:11.5px;color:var(--text-2);margin-top:4px;">انتظر اكتشاف الجهاز القريب عبر البلوتوث/Wi-Fi أو أضف صديقاً عبر رمز QR أولاً.</p></div>`;
     return;
   }
   listEl.innerHTML = peers.map(c => {
@@ -7738,7 +8601,7 @@ function cleanupTransientUI(opts) {
         window.KnitNative.setActiveConversationVisible(state.activeConversationId);
       }
     });
-function closeChatOnMobile() { const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); cancelActiveVoiceRecordingIfNeeded(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (activeEl) activeEl.hidden = true; if (emptyEl) emptyEl.hidden = false; const msgsEl = $('#messages'); if (msgsEl) msgsEl.dataset.renderedConvId = ''; if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer(); $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
+function closeChatOnMobile() { if (typeof setPrivacyMode === 'function') setPrivacyMode(false); const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); cancelActiveVoiceRecordingIfNeeded(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (activeEl) activeEl.hidden = true; if (emptyEl) emptyEl.hidden = false; const msgsEl = $('#messages'); if (msgsEl) msgsEl.dataset.renderedConvId = ''; if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer(); $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
    VIEWPORT
@@ -7747,16 +8610,13 @@ function updateViewportMetrics() {
   const vv = window.visualViewport;
   const h = vv ? vv.height : window.innerHeight;
   document.documentElement.style.setProperty('--app-h', h + 'px');
-  positionPrivacyCharacter();
+  const isKeyboardOpen = (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT'));
+  if (!window._privacyFullH || (!isKeyboardOpen && h > window._privacyFullH * 0.88)) {
+    window._privacyFullH = Math.max(window._privacyFullH || 0, h, window.innerHeight);
+    document.documentElement.style.setProperty('--privacy-full-h', window._privacyFullH + 'px');
+  }
 }
-function positionPrivacyCharacter() {
-  const char = $('#privacyCharacter');
-  if (!char) return;
-  const vv = window.visualViewport;
-  const h = vv ? vv.height : window.innerHeight;
-  const top = vv ? vv.offsetTop : 0;
-  char.style.top = (top + h * 0.35) + 'px';
-}
+function positionPrivacyCharacter() {}
 function initViewportListeners() {
   updateViewportMetrics();
   const vv = window.visualViewport;
@@ -8650,25 +9510,23 @@ function stopPupilTracking() {
   clearTimeout(blinkTimeoutId);
   document.removeEventListener('mousemove', onPrivacyMouseMove);
 }
-function togglePrivacy() {
-  uiState.privacyOn = !uiState.privacyOn;
-  $('#privacyOverlay').classList.toggle('active', uiState.privacyOn);
-  document.body.classList.toggle('privacy-mode', uiState.privacyOn);
-  const btn = $('#privacyBtn');
-  btn.classList.toggle('active', uiState.privacyOn);
-  const iconHost = btn.querySelector('.tool-icon-wrap') || btn;
-  iconHost.innerHTML = uiState.privacyOn
-    ? '<svg><use href="#i-eye-off"/></svg>'
-    : '<svg><use href="#i-eye"/></svg>';
-  btn.title = uiState.privacyOn ? 'إيقاف وضع الخصوصية' : 'وضع الخصوصية';
-  if (typeof window._syncComposerMoreIndicator === 'function') window._syncComposerMoreIndicator();
-  if (uiState.privacyOn) {
-    pupilTargetX = 0; pupilTargetY = 0;
-    positionPrivacyCharacter();
-    startPupilTracking();
-  } else {
-    stopPupilTracking();
+function setPrivacyMode(on) {
+  const next = !!on;
+  if (next && !state.activeConversationId) return;
+  uiState.privacyOn = next;
+  const ov = $('#privacyOverlay');
+  if (ov) {
+    ov.classList.toggle('active', next);
+    ov.setAttribute('aria-hidden', next ? 'false' : 'true');
   }
+  document.body.classList.toggle('privacy-mode', next);
+  if (next && typeof window._syncPrivacyPhraseDisplay === 'function') {
+    window._syncPrivacyPhraseDisplay();
+  }
+  if (next) hideContextMenu();
+}
+function togglePrivacy() {
+  setPrivacyMode(!uiState.privacyOn);
 }
 
 /* ============================================================
@@ -9022,7 +9880,7 @@ function bindEvents() {
       cancelRecording();
     }
   });
-  $('#privacyBtn').addEventListener('click', togglePrivacy);
+  if ($('#privacyBtn')) $('#privacyBtn').addEventListener('click', togglePrivacy);
 
   $('#tinyBtn').addEventListener('click', () => {
     if (uiState.pendingAttachment) {
@@ -10297,14 +11155,7 @@ function showMsgContextMenu(msgId, x, y) {
   menu.innerHTML = html;
   menu.classList.add('active');
 
-  const rect = menu.getBoundingClientRect();
-  let px = x, py = y; const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth; const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight; const bubbleEl = (document.elementsFromPoint ? document.elementsFromPoint(x, y) : []).map(el => el.closest && el.closest('.msg-bubble, .msg-row')).find(Boolean); const bRect = bubbleEl ? bubbleEl.getBoundingClientRect() : null;
-  if (bRect) { py = (bRect.bottom + 8 + rect.height <= vh - 12) ? (bRect.bottom + 8) : (bRect.top - 8 - rect.height >= 12 ? bRect.top - 8 - rect.height : vh - rect.height - 12); } else if (py + rect.height > vh - 12) { py = y - rect.height; }
-  px = Math.max(12, Math.min(px, vw - rect.width - 12)); py = Math.max(12, Math.min(py, vh - rect.height - 12));
-  if (px < 8) px = 8;
-  if (py < 8) py = 8;
-  menu.style.left = px + 'px';
-  menu.style.top = py + 'px';
+  positionContextMenuSafely(menu, x, y, msgId);
 
   renderTwemoji(menu);
 
@@ -10347,8 +11198,8 @@ document.addEventListener('DOMContentLoaded', () => {
     'إعدادات النظام المتقدمة والبطارية': 'Advanced System & Battery Settings',
     'توفير الطاقة، الأذونات، وإعدادات المكالمات': 'Battery optimization, permissions, and call settings',
     'المظهر والمحادثة': 'Appearance & Chat',
-    '☀️ الوضع العادي': '☀️ Light Mode',
-    '🌙 الوضع الليلي': '🌙 Dark Mode',
+    'الوضع العادي': 'Light Mode',
+    'الوضع الليلي': 'Dark Mode',
     'أصوات الإشعارات داخل المحادثة': 'In-chat Notification Sounds',
     'تشغيل نغمة عند وصول رسالة': 'Play a tone when a message arrives',
     'الإرسال بمفتاح Enter': 'Send with Enter Key',
@@ -10387,8 +11238,29 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-i18n-ar]').forEach(el => {
       el.textContent = isEn ? el.dataset.i18nEn : el.dataset.i18nAr;
     });
+    document.querySelectorAll('[data-i18n-placeholder-ar]').forEach(el => {
+      el.placeholder = isEn ? el.dataset.i18nPlaceholderEn : el.dataset.i18nPlaceholderAr;
+    });
+    document.querySelectorAll('[data-i18n-title-ar]').forEach(el => {
+      el.title = isEn ? el.dataset.i18nTitleEn : el.dataset.i18nTitleAr;
+    });
+    if (typeof window._syncPrivacyPhraseDisplay === 'function') window._syncPrivacyPhraseDisplay();
+    const mySt = document.getElementById('myStatus');
+    if (mySt) {
+      const curSt = (mySt.textContent || '').trim();
+      if (curSt === 'البحث عن أجهزة قريبة...' || curSt === 'Searching for nearby devices...') {
+        mySt.textContent = isEn ? 'Searching for nearby devices...' : 'البحث عن أجهزة قريبة...';
+      }
+    }
+    if (typeof renderConversations === 'function' && typeof state !== 'undefined' && Array.isArray(state.conversations) && state.conversations.length) {
+      try { renderConversations(); } catch (_) {}
+    }
+    if (typeof renderMessages === 'function' && typeof state !== 'undefined' && state.activeConversationId) {
+      try { renderMessages(false); } catch (_) {}
+    }
     const map = isEn ? EN_MAP : AR_MAP;
     document.querySelectorAll('#settingsModal h2, #settingsModal .setting-label, #settingsModal .setting-desc, #settingsModal .setting-title, #settingsModal .modal-title, #settingsModal .theme-mode-tab, #settingsModal button, #settingsModal div[style*="font-weight:700"], #imageViewerSave span, #imageViewerReply span').forEach(el => {
+      if (el.querySelector('svg, [data-i18n-ar]')) return;
       const t = (el.textContent || '').trim();
       if (map[t]) el.textContent = map[t];
     });
@@ -10900,12 +11772,21 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('peerProfileModal')?.classList.remove('active');
     if (activePeerProfileId && typeof openOrCreateChat === 'function') openOrCreateChat(activePeerProfileId);
   });
-  document.getElementById('peerProfileNativeBtn')?.addEventListener('click', () => {
+  function openActivePeerSecurityDetails() {
     document.getElementById('peerProfileModal')?.classList.remove('active');
     if (activePeerProfileId && window.KnitNative && window.KnitNative.navigateToNativeScreen) {
       window.KnitNative.navigateToNativeScreen('profileDetails', activePeerProfileId);
     }
-  });
+  }
+  document.getElementById('peerProfileNativeBtn')?.addEventListener('click', openActivePeerSecurityDetails);
+  const _peerHero = document.getElementById('peerProfileHero');
+  if (_peerHero) {
+    _peerHero.classList.add('clickable-security');
+    _peerHero.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      openActivePeerSecurityDetails();
+    });
+  }
 
   window._playProfileEntranceOnLayer = function(layerId, effect, fx) {
     const layer = document.getElementById(layerId);
@@ -12320,6 +13201,555 @@ document.addEventListener('DOMContentLoaded', () => {
       .observe(tinyEl, { attributes: true, attributeFilter: ['class'] });
   }
 })();
+</script>
+
+
+<script>
+/* ============================================================
+   PHASE 19: WAVON PRIVACY SCREEN (3-TAP ZERO-COOLDOWN),
+             WHATSAPP-STYLE BILINGUAL DATE DIVIDERS,
+             CONTEXT MENU SAFE POSITIONING + CLOSE ON SCROLL
+   ============================================================ */
+(function initPhase19Features() {
+  const PRIVACY_ENABLED_KEY = 'wavon_privacy_screen_enabled_v1';
+  const PRIVACY_PHRASE_KEY = 'wavon_privacy_screen_phrase_v1';
+  const DEFAULT_PHRASE_AR = 'ممكن تشوف شوية لهيه عفاك';
+  const DEFAULT_PHRASE_EN = 'Could you look away for a sec, please?';
+
+  function isEnLang() {
+    return (document.documentElement.lang || '').toLowerCase().startsWith('en');
+  }
+
+  window.formatMessageDateKey = function(ts) {
+    const d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+
+  window.formatChatDateDivider = function(ts, nowOverride) {
+    const d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return '';
+    const now = nowOverride ? new Date(nowOverride) : new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfMsg = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((startOfToday - startOfMsg) / 86400000);
+    const en = isEnLang();
+
+    if (diffDays === 0) return en ? 'Today' : 'اليوم';
+    if (diffDays === 1) return en ? 'Yesterday' : 'الأمس';
+
+    const arDays = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const arMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const enDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const enMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    const sameYear = (d.getFullYear() === now.getFullYear());
+    if (en) {
+      return sameYear
+        ? `${enDays[d.getDay()]}, ${enMonths[d.getMonth()]} ${d.getDate()}`
+        : `${enDays[d.getDay()]}, ${enMonths[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+    } else {
+      return sameYear
+        ? `${arDays[d.getDay()]}، ${d.getDate()} ${arMonths[d.getMonth()]}`
+        : `${arDays[d.getDay()]}، ${d.getDate()} ${arMonths[d.getMonth()]} ${d.getFullYear()}`;
+    }
+  };
+
+  window.positionContextMenuSafely = function(menu, x, y, msgId) {
+    if (!menu) return;
+    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const headerEl = document.querySelector('.chat-header');
+    const composerEl = document.querySelector('.composer');
+    const topSafe = (headerEl && headerEl.offsetHeight ? headerEl.getBoundingClientRect().bottom : 56) + 8;
+    const bottomSafe = (composerEl && composerEl.offsetHeight ? composerEl.getBoundingClientRect().top : vh - 64) - 8;
+    const usableBottom = Math.max(topSafe + 120, Math.min(vh - 12, bottomSafe));
+
+    const mw = menu.offsetWidth || menu.getBoundingClientRect().width || 220;
+    const mh = menu.offsetHeight || menu.getBoundingClientRect().height || 200;
+
+    let bubbleEl = null;
+    if (msgId) {
+      const safeId = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(msgId)) : String(msgId).replace(/"/g, '\"');
+      const msgWrap = document.querySelector(`.msg[data-msg-id="${safeId}"]`);
+      bubbleEl = msgWrap ? (msgWrap.querySelector('.msg-bubble') || msgWrap) : null;
+    }
+    if (!bubbleEl && document.elementsFromPoint) {
+      bubbleEl = document.elementsFromPoint(x, y).map(el => el.closest && el.closest('.msg-bubble, .msg')).find(Boolean) || null;
+    }
+
+    let px, py;
+    if (bubbleEl) {
+      const bRect = bubbleEl.getBoundingClientRect();
+      px = bRect.left + (bRect.width / 2) - (mw / 2);
+      if (bRect.bottom + 8 + mh <= usableBottom) {
+        py = bRect.bottom + 8;
+      } else if (bRect.top - 8 - mh >= topSafe) {
+        py = bRect.top - 8 - mh;
+      } else {
+        py = Math.max(topSafe, Math.min(usableBottom - mh, topSafe + ((usableBottom - topSafe - mh) / 2)));
+      }
+    } else {
+      px = x - mw / 2;
+      py = (y + mh <= usableBottom) ? y : Math.max(topSafe, y - mh);
+    }
+
+    px = Math.max(12, Math.min(px, vw - mw - 12));
+    py = Math.max(topSafe, Math.min(py, vh - mh - 12));
+    menu.style.left = Math.round(px) + 'px';
+    menu.style.top = Math.round(py) + 'px';
+  };
+
+  const msgsEl = document.getElementById('messages');
+  if (msgsEl) {
+    let lastScrollTop = msgsEl.scrollTop;
+    msgsEl.addEventListener('scroll', () => {
+      const cur = msgsEl.scrollTop;
+      if (Math.abs(cur - lastScrollTop) > 2) {
+        const menu = document.getElementById('contextMenu');
+        if (menu && menu.classList.contains('active') && typeof hideContextMenu === 'function') {
+          hideContextMenu();
+        }
+      }
+      lastScrollTop = cur;
+    }, { passive: true });
+  }
+
+  function isPrivacyFeatureEnabled() {
+    try { return localStorage.getItem(PRIVACY_ENABLED_KEY) === '1'; } catch (_) { return false; }
+  }
+  function setPrivacyFeatureEnabled(on) {
+    try { localStorage.setItem(PRIVACY_ENABLED_KEY, on ? '1' : '0'); } catch (_) {}
+    syncPrivacySettingsUI();
+    if (!on && typeof setPrivacyMode === 'function') setPrivacyMode(false);
+  }
+  function getCustomPrivacyPhrase() {
+    try { return (localStorage.getItem(PRIVACY_PHRASE_KEY) || '').trim(); } catch (_) { return ''; }
+  }
+  function setCustomPrivacyPhrase(val) {
+    try { localStorage.setItem(PRIVACY_PHRASE_KEY, String(val || '').slice(0, 90)); } catch (_) {}
+    window._syncPrivacyPhraseDisplay();
+  }
+
+  window._syncPrivacyPhraseDisplay = function() {
+    const bubble = document.getElementById('privacyBubbleText');
+    if (!bubble) return;
+    const custom = getCustomPrivacyPhrase();
+    bubble.textContent = custom || (isEnLang() ? DEFAULT_PHRASE_EN : DEFAULT_PHRASE_AR);
+  };
+
+  function syncPrivacySettingsUI() {
+    const enabled = isPrivacyFeatureEnabled();
+    const tog = document.getElementById('privacyScreenToggle');
+    const wrap = document.getElementById('privacyPhraseWrap');
+    const inp = document.getElementById('privacyPhraseInput');
+    if (tog) {
+      tog.classList.toggle('on', enabled);
+      tog.setAttribute('aria-checked', enabled ? 'true' : 'false');
+    }
+    if (wrap) wrap.hidden = !enabled;
+    if (inp && document.activeElement !== inp) {
+      inp.value = getCustomPrivacyPhrase();
+    }
+    window._syncPrivacyPhraseDisplay();
+  }
+
+  const privToggle = document.getElementById('privacyScreenToggle');
+  if (privToggle) {
+    privToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setPrivacyFeatureEnabled(!isPrivacyFeatureEnabled());
+    });
+  }
+  const privInput = document.getElementById('privacyPhraseInput');
+  if (privInput) {
+    privInput.addEventListener('input', (e) => setCustomPrivacyPhrase(e.target.value));
+  }
+  syncPrivacySettingsUI();
+
+  let tapCount = 0;
+  let lastTapTime = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
+  const TAP_WINDOW_MS = 480;
+  const TAP_MAX_DIST = 68;
+
+  function registerPrivacyTap(e) {
+    if (!isPrivacyFeatureEnabled()) return;
+    if (!state || !state.activeConversationId) return;
+    const now = Date.now();
+    const cx = e.clientX || 0;
+    const cy = e.clientY || 0;
+    const dist = Math.hypot(cx - lastTapX, cy - lastTapY);
+    if (now - lastTapTime <= TAP_WINDOW_MS && dist <= TAP_MAX_DIST) {
+      tapCount += 1;
+    } else {
+      tapCount = 1;
+    }
+    lastTapTime = now;
+    lastTapX = cx;
+    lastTapY = cy;
+    if (tapCount >= 3) {
+      tapCount = 0;
+      lastTapTime = 0;
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+      if (typeof togglePrivacy === 'function') togglePrivacy();
+    }
+  }
+
+  let downX = 0, downY = 0, downValid = false;
+  function markPointerDown(e) {
+    if (e.button && e.button !== 0) { downValid = false; return; }
+    downX = e.clientX || 0;
+    downY = e.clientY || 0;
+    downValid = true;
+  }
+  function isStationaryTap(e) {
+    if (!downValid) return false;
+    downValid = false;
+    return Math.hypot((e.clientX || 0) - downX, (e.clientY || 0) - downY) < 14;
+  }
+
+  if (msgsEl) {
+    msgsEl.addEventListener('pointerdown', markPointerDown, { passive: true });
+    msgsEl.addEventListener('pointerup', (e) => {
+      if (uiState && uiState.privacyOn) return;
+      if (!isStationaryTap(e)) { tapCount = 0; return; }
+      if (e.target.closest('.msg-bubble, .msg-meta, .msg-reactions, .msg-sender-header, button, a, input, textarea, .history-load-banner')) {
+        tapCount = 0;
+        return;
+      }
+      registerPrivacyTap(e);
+    }, { passive: true });
+  }
+
+  const privOverlay = document.getElementById('privacyOverlay');
+  if (privOverlay) {
+    privOverlay.addEventListener('pointerdown', markPointerDown, { passive: true });
+    privOverlay.addEventListener('pointerup', (e) => {
+      if (!uiState || !uiState.privacyOn) return;
+      if (!isStationaryTap(e)) { tapCount = 0; return; }
+      if (e.target.closest('#privacyExitBtn')) return;
+      registerPrivacyTap(e);
+    }, { passive: true });
+  }
+
+  if (typeof window.selectConversation === 'function') {
+    const _origSelectConv = window.selectConversation;
+    window.selectConversation = function(...args) {
+      if (typeof setPrivacyMode === 'function') setPrivacyMode(false);
+      return _origSelectConv.apply(this, args);
+    };
+  }
+})();
+</script>
+
+
+<script>
+/* ============================================================
+   PHASE 20: APPLE-STYLE PRESS -> DRAG -> RELEASE CONTEXT MENU
+             & EMOJI REACTION BAR SCRUBBER + HAPTIC TICKS
+   ============================================================ */
+(function initContextMenuScrubber() {
+  const menu = document.getElementById('contextMenu');
+  if (!menu) return;
+
+  let isFingerDown = false;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+  let scrub = {
+    armed: false,
+    startX: 0,
+    startY: 0,
+    moved: false,
+    enteredMenu: false,
+    hoveredItem: null,
+    hoveredEmoji: null,
+    suppressNextClickUntil: 0,
+  };
+
+  function hapticTick() {
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(10);
+      }
+    } catch (_) {}
+  }
+
+  function ensureScrubPill() {
+    let pill = menu.querySelector('.ctx-scrub-pill');
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.className = 'ctx-scrub-pill';
+      pill.setAttribute('aria-hidden', 'true');
+      menu.insertBefore(pill, menu.firstChild);
+    }
+    return pill;
+  }
+
+  function clearScrubVisuals() {
+    const pill = menu.querySelector('.ctx-scrub-pill');
+    if (pill) pill.classList.remove('visible', 'danger');
+    menu.querySelectorAll('.context-item.scrub-hover').forEach(el => el.classList.remove('scrub-hover'));
+    menu.querySelectorAll('.reaction-btn.scrub-hover, .reaction-btn.scrub-neighbor').forEach(el => {
+      el.classList.remove('scrub-hover', 'scrub-neighbor');
+    });
+    scrub.hoveredItem = null;
+    scrub.hoveredEmoji = null;
+  }
+
+  function armScrubIfFingerDown() {
+    ensureScrubPill();
+    clearScrubVisuals();
+    if (isFingerDown) {
+      scrub.armed = true;
+      scrub.startX = lastPointerX;
+      scrub.startY = lastPointerY;
+      scrub.moved = false;
+      scrub.enteredMenu = false;
+    } else {
+      scrub.armed = false;
+    }
+  }
+
+  function updateScrubAt(clientX, clientY) {
+    if (!menu.classList.contains('active')) return;
+    const dx = clientX - scrub.startX;
+    const dy = clientY - scrub.startY;
+    if (!scrub.moved && Math.hypot(dx, dy) >= 8) {
+      scrub.moved = true;
+    }
+
+    const mRect = menu.getBoundingClientRect();
+    // Generous horizontal forgiveness (+14px) when gliding vertically along items
+    const insideMenu = (
+      clientX >= mRect.left - 14 &&
+      clientX <= mRect.right + 14 &&
+      clientY >= mRect.top - 12 &&
+      clientY <= mRect.bottom + 12
+    );
+
+    if (!insideMenu) {
+      if (scrub.hoveredItem || scrub.hoveredEmoji) clearScrubVisuals();
+      return;
+    }
+
+    scrub.enteredMenu = true;
+    const pill = ensureScrubPill();
+
+    // 1) Check Emoji Reaction Row first
+    const reactRow = menu.querySelector('.reaction-row');
+    if (reactRow) {
+      const rRect = reactRow.getBoundingClientRect();
+      if (clientY >= rRect.top - 12 && clientY <= rRect.bottom + 8) {
+        const btns = Array.from(reactRow.querySelectorAll('.reaction-btn'));
+        let bestBtn = null;
+        let bestDist = Infinity;
+        btns.forEach(b => {
+          const br = b.getBoundingClientRect();
+          const cx = br.left + br.width / 2;
+          const d = Math.abs(clientX - cx);
+          if (d < bestDist) { bestDist = d; bestBtn = b; }
+        });
+        if (bestBtn && bestDist <= 38) {
+          if (scrub.hoveredEmoji !== bestBtn) {
+            clearScrubVisuals();
+            scrub.hoveredEmoji = bestBtn;
+            bestBtn.classList.add('scrub-hover');
+            const idx = btns.indexOf(bestBtn);
+            if (idx > 0) btns[idx - 1].classList.add('scrub-neighbor');
+            if (idx < btns.length - 1) btns[idx + 1].classList.add('scrub-neighbor');
+            hapticTick();
+          }
+          return;
+        }
+      }
+    }
+
+    // 2) Check Vertical Menu Items
+    const items = Array.from(menu.querySelectorAll('.context-item'));
+    let matchedItem = null;
+    for (const it of items) {
+      const ir = it.getBoundingClientRect();
+      if (clientY >= ir.top - 2 && clientY <= ir.bottom + 2) {
+        matchedItem = it;
+        break;
+      }
+    }
+
+    if (matchedItem) {
+      if (scrub.hoveredItem !== matchedItem) {
+        menu.querySelectorAll('.context-item.scrub-hover').forEach(el => el.classList.remove('scrub-hover'));
+        menu.querySelectorAll('.reaction-btn.scrub-hover, .reaction-btn.scrub-neighbor').forEach(el => el.classList.remove('scrub-hover', 'scrub-neighbor'));
+        scrub.hoveredEmoji = null;
+        scrub.hoveredItem = matchedItem;
+        matchedItem.classList.add('scrub-hover');
+        pill.style.height = matchedItem.offsetHeight + 'px';
+        pill.style.transform = `translate3d(0, ${matchedItem.offsetTop}px, 0) scale(1.015)`;
+        pill.classList.toggle('danger', matchedItem.classList.contains('danger'));
+        pill.classList.add('visible');
+        hapticTick();
+      }
+    } else if (scrub.hoveredItem || scrub.hoveredEmoji) {
+      clearScrubVisuals();
+    }
+  }
+
+  function finishScrub() {
+    if (!scrub.armed) return;
+    const chosenEmoji = scrub.hoveredEmoji;
+    const chosenItem = scrub.hoveredItem;
+    const didMove = scrub.moved;
+    const hadEntered = scrub.enteredMenu;
+    scrub.armed = false;
+    clearScrubVisuals();
+
+    if (chosenEmoji) {
+      scrub.suppressNextClickUntil = Date.now() + 380;
+      hapticTick();
+      chosenEmoji.click();
+    } else if (chosenItem) {
+      scrub.suppressNextClickUntil = Date.now() + 380;
+      hapticTick();
+      chosenItem.click();
+    } else if (didMove && (hadEntered || Math.hypot(lastPointerX - scrub.startX, lastPointerY - scrub.startY) > 26)) {
+      // Apple-style cancel: user dragged away from options and released -> dismiss menu cleanly
+      scrub.suppressNextClickUntil = Date.now() + 320;
+      if (typeof hideContextMenu === 'function') hideContextMenu();
+    }
+    // Otherwise: user simply lifted finger right after long-press opened the menu -> keep menu open for normal tap!
+  }
+
+  // Track global finger state across touch + pointer events
+  document.addEventListener('touchstart', (e) => {
+    isFingerDown = true;
+    const t = e.touches && e.touches[0];
+    if (t) { lastPointerX = t.clientX; lastPointerY = t.clientY; }
+    // Also allow scrubbing if user presses directly on an already-open context menu and drags
+    if (menu.classList.contains('active') && menu.contains(e.target)) {
+      scrub.armed = true;
+      scrub.startX = lastPointerX;
+      scrub.startY = lastPointerY;
+      scrub.moved = false;
+      scrub.enteredMenu = true;
+      updateScrubAt(lastPointerX, lastPointerY);
+    }
+  }, { capture: true, passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    lastPointerX = t.clientX;
+    lastPointerY = t.clientY;
+    if (scrub.armed && menu.classList.contains('active')) {
+      e.preventDefault();
+      e.stopPropagation();
+      updateScrubAt(t.clientX, t.clientY);
+    }
+  }, { capture: true, passive: false });
+
+  document.addEventListener('touchend', () => {
+    isFingerDown = false;
+    finishScrub();
+  }, { capture: true, passive: true });
+
+  document.addEventListener('touchcancel', () => {
+    isFingerDown = false;
+    scrub.armed = false;
+    clearScrubVisuals();
+  }, { capture: true, passive: true });
+
+  // Pointer fallback (desktop mouse / stylus)
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
+    isFingerDown = true;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+  }, { capture: true, passive: true });
+
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    if (scrub.armed && menu.classList.contains('active')) {
+      e.stopPropagation();
+      updateScrubAt(e.clientX, e.clientY);
+    }
+  }, { capture: true, passive: true });
+
+  document.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch') return;
+    isFingerDown = false;
+    finishScrub();
+  }, { capture: true, passive: true });
+
+  // Suppress duplicate ghost click right after scrub-release triggers an item
+  document.addEventListener('click', (e) => {
+    if (Date.now() < scrub.suppressNextClickUntil && !e.isTrusted) return;
+    if (Date.now() < scrub.suppressNextClickUntil && e.isTrusted) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, { capture: true });
+
+  // Observe #contextMenu becoming active so ANY context menu anywhere in the app gets scrubbing automatically!
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => {
+      if (menu.classList.contains('active')) {
+        armScrubIfFingerDown();
+      } else {
+        scrub.armed = false;
+        clearScrubVisuals();
+      }
+    }).observe(menu, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  // Expose helper for automated testing
+  window._ctxScrubTestApi = {
+    arm: (x, y) => { isFingerDown = true; lastPointerX = x; lastPointerY = y; armScrubIfFingerDown(); },
+    move: (x, y) => { lastPointerX = x; lastPointerY = y; updateScrubAt(x, y); },
+    release: () => { isFingerDown = false; finishScrub(); },
+    getState: () => ({ ...scrub }),
+  };
+})();
+
+/* === PHASE 21: AMOLED TRUE BLACK CONTROLLER === */
+(function initWavonAmoledMode() {
+  const AMOLED_KEY = 'wavon_amoled_black_v1';
+  function isAmoledOn() {
+    try { return localStorage.getItem(AMOLED_KEY) === '1'; } catch (_) { return false; }
+  }
+  function setAmoledOn(on) {
+    try { localStorage.setItem(AMOLED_KEY, on ? '1' : '0'); } catch (_) {}
+    window._syncAmoledModeUI();
+  }
+  window._syncAmoledModeUI = function(explicitMode) {
+    const mode = explicitMode || document.documentElement.getAttribute('data-theme') || 'light';
+    const isDark = (mode === 'dark');
+    const on = isAmoledOn();
+    if (isDark && on) {
+      document.documentElement.setAttribute('data-amoled', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-amoled');
+    }
+    const row = document.getElementById('amoledModeRow');
+    const tog = document.getElementById('amoledModeToggle');
+    if (row) row.hidden = !isDark;
+    if (tog) {
+      tog.classList.toggle('on', on);
+      tog.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+  };
+  const tog = document.getElementById('amoledModeToggle');
+  if (tog) {
+    tog.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setAmoledOn(!isAmoledOn());
+    });
+  }
+  window._syncAmoledModeUI();
+})();
+
 </script>
 
 </body>

@@ -35,7 +35,7 @@ test('1. Existing + attachment menu preserves all 4 original tiles and adds Came
   assert.ok(sheet.includes('id="photoBtn"') && sheet.includes('data-tool="photo"'), 'photoBtn must be preserved');
   assert.ok(sheet.includes('id="attachBtn"') && sheet.includes('data-tool="file"'), 'attachBtn must be preserved');
   assert.ok(sheet.includes('id="tinyBtn"') && sheet.includes('data-tool="tiny"'), 'tinyBtn must be preserved');
-  assert.ok(sheet.includes('id="privacyBtn"') && sheet.includes('data-tool="privacy"'), 'privacyBtn must be preserved');
+  assert.ok(!sheet.includes('id="privacyBtn"'), 'old privacyBtn must be removed from + sheet per Phase 19');
   assert.ok(indexHtml.includes('<symbol id="i-camera"'), '#i-camera SVG symbol must exist');
   assert.ok(indexHtml.includes('id="cameraInput"'), 'web fallback cameraInput must exist');
   assert.ok(indexHtml.includes('window.KnitNative.openInAppCamera()'), 'cameraBtn must invoke native openInAppCamera');
