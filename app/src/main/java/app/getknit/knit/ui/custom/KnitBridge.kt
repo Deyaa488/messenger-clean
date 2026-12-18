@@ -1373,7 +1373,6 @@ class KnitBridge(
                     }
                     "openToChat" -> {
                         settingsStore.setOpenToChat(value.toBoolean())
-                        pushFullStateToJs()
                     }
                     "avatarVisibility" -> {
                         settingsStore.setAvatarVisibility(value)

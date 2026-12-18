@@ -1168,7 +1168,7 @@ class SettingsStore(
     /** Dynamic per-conversation read-watermark key, e.g. "last_read_nearby" / "last_read_<nodeId>". */
     private fun lastReadKey(conversationId: String) = longPreferencesKey(LAST_READ_PREFIX + conversationId)
 
-    private companion object {
+    companion object {
         const val LAST_READ_PREFIX = "last_read_"
 
         val KEY_NAME = stringPreferencesKey("display_name")
