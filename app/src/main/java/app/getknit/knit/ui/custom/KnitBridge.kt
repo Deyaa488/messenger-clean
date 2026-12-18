@@ -45,6 +45,7 @@ import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.data.ModerationSnapshot
 import app.getknit.knit.data.SharedPrefsModerationStorage
 import app.getknit.knit.ui.theme.AppLocaleManager
+import app.getknit.knit.ui.theme.StartupThemeSync
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.getknit.knit.BuildConfig
@@ -136,6 +137,7 @@ data class UiUserProfile(
     val bio: String,
     val avatar: String? = null,
     val openToChat: Boolean = false,
+    val avatarVisibility: String = SettingsStore.AVATAR_VISIBILITY_CONTACTS,
     val cosmetics: DevCosmetics? = null,
     val accountCreatedAt: Long? = null,
 )
@@ -768,6 +770,7 @@ class KnitBridge(
                 val myName = displayNameFor(storedName, myNodeId)
                 val myStatus = withContext(Dispatchers.IO) { settingsStore.status.first() }
                 val openToChat = withContext(Dispatchers.IO) { settingsStore.openToChat.first() }
+                val avatarVisibility = withContext(Dispatchers.IO) { settingsStore.avatarVisibility.first() }
                 val myAvatarHash = withContext(Dispatchers.IO) { settingsStore.ownAvatarHash.first() }
                 val myCreatedAt = withContext(Dispatchers.IO) { settingsStore.accountCreatedAt.first() }?.takeIf { it > 0L }
                 val myAvatarB64 = cachedAvatarB64(myAvatarHash)
@@ -781,6 +784,7 @@ class KnitBridge(
                         bio = decodedMyStatus.cleanText,
                         avatar = myAvatarB64,
                         openToChat = openToChat,
+                        avatarVisibility = avatarVisibility,
                         cosmetics = decodedMyStatus.cosmetics,
                         accountCreatedAt = myCreatedAt,
                     )
@@ -848,7 +852,8 @@ class KnitBridge(
                             verifiedNodeIds = verifiedIds,
                             authoredConversationIds = authoredConvs,
                             groupSenders = groupSenders[cid].orEmpty(),
-                        ) || (kind == ConversationKind.DM && cid in onlineNeighbors)
+                            allowDirectFromAnyone = openToChat,
+                        )
                     if (accepted) {
                         visibleConvIds.add(cid)
                     } else if (cid in allDbConvs || cid in groupsById) {
@@ -864,12 +869,12 @@ class KnitBridge(
                         val grp = groupsById[explicitOpenId]
                         if (grp != null) {
                             val memberIds = GroupMembersStore.decode(grp.members)
-                            val title = groupTitle(grp.name, memberIds, myNodeId, "مجموعة") { id -> dir.label(id).text }
+                            val title = groupTitle(grp.name, memberIds, myNodeId, tr("مجموعة", "Group")) { id -> dir.label(id).text }
                             uiContacts.add(
                                 UiPeer(
                                     id = grp.groupId,
                                     name = title,
-                                    status = "مجموعة (${memberIds.size} أعضاء)",
+                                    status = tr("مجموعة (${memberIds.size} أعضاء)", "Group (${memberIds.size} members)"),
                                     online = true,
                                     isGroup = true,
                                 ),
@@ -972,11 +977,11 @@ class KnitBridge(
                     val kind = Conversations.kindFor(convId)
                     val title =
                         when (kind) {
-                            ConversationKind.NEARBY -> "المجتمع"
+                            ConversationKind.NEARBY -> tr("المجتمع", "Community")
                             ConversationKind.GROUP -> {
                                 val g = groupsById[convId]
                                 val memberIds = g?.let { GroupMembersStore.decode(it.members) }.orEmpty()
-                                groupTitle(g?.name.orEmpty(), memberIds, myNodeId, "مجموعة") { id -> dir.label(id).text }
+                                groupTitle(g?.name.orEmpty(), memberIds, myNodeId, tr("مجموعة", "Group")) { id -> dir.label(id).text }
                             }
                             else -> dir.label(convId).text.ifBlank { Alias.aliasFor(convId) }
                         }
@@ -1023,6 +1028,7 @@ class KnitBridge(
                         "typingIndicators" to typingEnabled.toString(),
                         "contentFiltering" to contentFiltering.toString(),
                         "openToChat" to openToChat.toString(),
+                        "avatarVisibility" to avatarVisibility,
                         "devUnlocked" to devLocalPrefs.getBoolean("unlocked", false).toString(),
                     )
 
@@ -1074,8 +1080,8 @@ class KnitBridge(
         uiContacts.add(
             UiPeer(
                 id = Conversations.NEARBY,
-                name = "غرفة الأجهزة المجاورة (Nearby)",
-                status = "البث العام لجميع الأجهزة المجاورة",
+                name = tr("غرفة الأجهزة المجاورة (Nearby)", "Nearby Community"),
+                status = tr("البث العام لجميع الأجهزة المجاورة", "Public broadcast to nearby devices"),
                 online = true,
                 isRoom = true,
             ),
@@ -1098,7 +1104,7 @@ class KnitBridge(
                         storedName = g.name,
                         memberIds = memberIds,
                         selfId = myNodeId,
-                        fallback = "مجموعة (${memberIds.size})",
+                        fallback = tr("مجموعة (${memberIds.size})", "Group (${memberIds.size})"),
                     ) { id -> dir.label(id).text }
                 val groupAvatarB64 =
                     g.photoShownHash?.let { h ->
@@ -1107,12 +1113,12 @@ class KnitBridge(
                         }
                     }
                 val onlineInGroup = memberIds.count { it != myNodeId && it in onlineNeighbors }
-                val statusSuffix = if (onlineInGroup > 0) " • $onlineInGroup متصل" else ""
+                val statusSuffix = if (onlineInGroup > 0) tr(" • $onlineInGroup متصل", " • $onlineInGroup online") else ""
                 uiContacts.add(
                     UiPeer(
                         id = g.groupId,
                         name = title,
-                        status = "مجموعة (${memberIds.size} أعضاء$statusSuffix)",
+                        status = tr("مجموعة (${memberIds.size} أعضاء$statusSuffix)", "Group (${memberIds.size} members$statusSuffix)"),
                         online = onlineInGroup > 0,
                         avatar = groupAvatarB64,
                         isGroup = true,
@@ -1239,7 +1245,7 @@ class KnitBridge(
                         .decodeFromString<List<String>>(memberIdsJson)
                         .filter { it.isNotBlank() && it != Conversations.NEARBY && !it.startsWith("g-") }
                 if (selectedIds.isEmpty()) {
-                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('اختر عضواً واحداً على الأقل لإنشاء المجموعة');")
+                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("اختر عضواً واحداً على الأقل لإنشاء المجموعة", "Select at least one member to create a group"))}');")
                     return@launch
                 }
                 val me = identity.nodeId()
@@ -1291,7 +1297,7 @@ class KnitBridge(
                     )
                 }
             } catch (e: Exception) {
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر إنشاء المجموعة: ${escapeJs(e.message ?: "")}');")
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تعذر إنشاء المجموعة", "Could not create group"))}: ${escapeJs(e.message ?: "")}');")
             }
         }
     }
@@ -1344,10 +1350,16 @@ class KnitBridge(
             try {
                 when (key) {
                     "theme" -> {
-                        val mode = if (value == "dark") ThemeMode.Dark else ThemeMode.Light
+                        val isDark = value == "dark"
+                        val mode = if (isDark) ThemeMode.Dark else ThemeMode.Light
+                        StartupThemeSync.saveTheme(context, isDark)
                         settingsStore.setThemeMode(mode)
                         mainHandler.post {
-                            val isDark = value == "dark"
+                            val bg = StartupThemeSync.resolveSurfaceColor(context)
+                            webView.setBackgroundColor(bg)
+                            (context as? android.app.Activity)?.window?.setBackgroundDrawable(
+                                android.graphics.drawable.ColorDrawable(bg),
+                            )
                             (context as? android.app.Activity)?.window?.let { win ->
                                 val barColor = if (isDark) android.graphics.Color.parseColor("#0F172A") else android.graphics.Color.WHITE
                                 win.statusBarColor = barColor
@@ -1361,6 +1373,10 @@ class KnitBridge(
                     }
                     "openToChat" -> {
                         settingsStore.setOpenToChat(value.toBoolean())
+                        pushFullStateToJs()
+                    }
+                    "avatarVisibility" -> {
+                        settingsStore.setAvatarVisibility(value)
                     }
                     "meshEnabled" -> {
                         val enable = value.toBoolean()
@@ -1455,7 +1471,7 @@ class KnitBridge(
                         val mute = moderationEngine.activeMuteFor(myId)
                         if (mute != null) {
                             val minsLeft = ((mute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
-                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onMessageSendFailed('nearby', 'تم تقييد كتابتك في المجتمع (المتبقي ~$minsLeft دقيقة)');")
+                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onMessageSendFailed('nearby', '${escapeJs(tr("تم تقييد كتابتك في المجتمع (المتبقي ~$minsLeft دقيقة)", "You are muted in Community (~$minsLeft min left)"))}');")
                             return@launch
                         }
                     }
@@ -1542,7 +1558,7 @@ class KnitBridge(
                     debugLog("[KT->JS] File rejected (>8MB): size=$size name=$name")
                     evaluateJs(
                         "if (window.KnitBridge) window.KnitBridge.onAttachmentError(" +
-                            "'حجم الملف (${size / (1024 * 1024)}MB) يتجاوز الحد الأقصى المسموح به لشبكة الراديو في Knit (8MB)');",
+                            "'${escapeJs(tr("حجم الملف (${size / (1024 * 1024)}MB) يتجاوز الحد الأقصى المسموح به لشبكة الراديو في Wavon (8MB)", "File size (${size / (1024 * 1024)}MB) exceeds Wavon mesh limit (8MB)"))}');",
                     )
                     return@launch
                 }
@@ -1578,7 +1594,7 @@ class KnitBridge(
             try {
                 val bmp = decodeOrientedBounded(context, uri, 1280)
                 if (bmp == null) {
-                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر قراءة الصورة المختارة للخلفية');")
+                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تعذر قراءة الصورة المختارة للخلفية", "Could not read selected wallpaper image"))}');")
                     return@launch
                 }
                 val out = ByteArrayOutputStream()
@@ -1788,7 +1804,7 @@ class KnitBridge(
     fun pushAutoDownloadUpdatesState(enabled: Boolean) {
         if (!pageLoaded) return
         val js = "window.KnitBridge && window.KnitBridge.onAutoDownloadUpdatesChanged && window.KnitBridge.onAutoDownloadUpdatesChanged($enabled);"
-        mainHandler.post { webView.evaluateJavascript(js, null) }
+        evaluateJs(js)
     }
 
     fun pushP2pUpdateState(state: P2pUpdateState) {
@@ -1796,7 +1812,7 @@ class KnitBridge(
         val encoded = json.encodeToString(P2pUpdateState.serializer(), state)
         val escaped = org.json.JSONObject.quote(encoded)
         val js = "window.KnitBridge && window.KnitBridge.onP2pUpdateState && window.KnitBridge.onP2pUpdateState($escaped);"
-        mainHandler.post { webView.evaluateJavascript(js, null) }
+        evaluateJs(js)
     }
 
     fun pushLiquidGlassState(enabled: Boolean) {
@@ -1884,7 +1900,7 @@ class KnitBridge(
         debugLog("[JS->KT] sendStagedAttachment(conv=$conversationId, token=$token, viewOnce=$viewOnce)")
         val staged =
             stagedAttachments.remove(token) ?: run {
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('المرفق غير متوفر أو تم إلغاؤه');")
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("المرفق غير متوفر أو تم إلغاؤه", "Attachment is unavailable or was cancelled"))}');")
                 return
             }
 
@@ -1919,7 +1935,7 @@ class KnitBridge(
                 if (kind == ConversationKind.NEARBY && !staged.mime.startsWith("image/")) {
                     evaluateJs(
                         "if (window.KnitBridge) window.KnitBridge.onAttachmentError(" +
-                            "'غرفة Nearby العامة تدعم إرسال الصور والرسائل النصية فقط؛ أرسل الملفات في محادثة خاصة أو مجموعة');",
+                            "'${escapeJs(tr("غرفة Nearby العامة تدعم إرسال الصور والرسائل النصية فقط؛ أرسل الملفات في محادثة خاصة أو مجموعة", "Nearby room supports text and photos only; send files in a private chat or group"))}');",
                     )
                     return@launch
                 }
@@ -1957,9 +1973,9 @@ class KnitBridge(
                 } else if (ingestResult is AttachmentStore.IngestResult.Failed) {
                     val err =
                         when (ingestResult.reason) {
-                            AttachmentStore.IngestResult.Reason.TooLarge -> "حجم الملف يتجاوز الحد المسموح به لشبكة الراديو (8MB)"
-                            AttachmentStore.IngestResult.Reason.Installable -> "ملفات التثبيت (APK) محظورة في بروتوكول Knit لأسباب أمنية"
-                            AttachmentStore.IngestResult.Reason.Unreadable -> "تعذر قراءة الملف من وحدة التخزين"
+                            AttachmentStore.IngestResult.Reason.TooLarge -> tr("حجم الملف يتجاوز الحد المسموح به لشبكة الراديو (8MB)", "File size exceeds mesh radio limit (8MB)")
+                            AttachmentStore.IngestResult.Reason.Installable -> tr("ملفات التثبيت (APK) محظورة في بروتوكول Wavon لأسباب أمنية", "Installable APK files are blocked by Wavon protocol for security")
+                            AttachmentStore.IngestResult.Reason.Unreadable -> tr("تعذر قراءة الملف من وحدة التخزين", "Could not read file from storage")
                             else -> "فشل استيراد الملف: ${ingestResult.reason}"
                         }
                     evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(err)}');")
@@ -1980,7 +1996,7 @@ class KnitBridge(
             mainHandler.post { onRequestAudioPermission?.invoke() }
             evaluateJs(
                 "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
-                    "window.KnitBridge.onVoiceRecordingState(false, 0, 'يرجى السماح بإذن الميكروفون ثم الضغط للتسجيل مرة أخرى');",
+                    "window.KnitBridge.onVoiceRecordingState(false, 0, '${escapeJs(tr("يرجى السماح بإذن الميكروفون ثم الضغط للتسجيل مرة أخرى", "Please grant microphone permission and tap to record again"))}');",
             )
             return
         }
@@ -1995,7 +2011,7 @@ class KnitBridge(
             } else {
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
-                        "window.KnitBridge.onVoiceRecordingState(false, 0, 'تعذر فتح الميكروفون (قد يكون قيد الاستخدام)');",
+                        "window.KnitBridge.onVoiceRecordingState(false, 0, '${escapeJs(tr("تعذر فتح الميكروفون (قد يكون قيد الاستخدام)", "Could not open microphone (it may be in use)"))}');",
                 )
             }
         }
@@ -2010,7 +2026,7 @@ class KnitBridge(
             debugLog("[KT->VOICE] Recording too short (${elapsedMs}ms < ${MIN_VOICE_RECORD_MS}ms); cancelled")
             evaluateJs(
                 "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
-                    "window.KnitBridge.onVoiceRecordingState(false, 0, 'التسجيل قصير جداً — تحدث لمدة ثانية على الأقل');",
+                    "window.KnitBridge.onVoiceRecordingState(false, 0, '${escapeJs(tr("التسجيل قصير جداً — تحدث لمدة ثانية على الأقل", "Recording is too short — speak for at least 1 second"))}');",
             )
             return
         }
@@ -2021,7 +2037,7 @@ class KnitBridge(
             if (bytes == null || durationMs == null || durationMs < MIN_VOICE_RECORD_MS) {
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
-                        "window.KnitBridge.onVoiceRecordingState(false, 0, 'تعذر حفظ التسجيل الصوتي');",
+                        "window.KnitBridge.onVoiceRecordingState(false, 0, '${escapeJs(tr("تعذر حفظ التسجيل الصوتي", "Could not save voice recording"))}');",
                 )
                 return@launch
             }
@@ -2331,7 +2347,15 @@ class KnitBridge(
     @JavascriptInterface
     fun setAmoledMode(enabled: Boolean) {
         devLocalPrefs.edit().putBoolean("amoled_true_black", enabled).apply()
+        StartupThemeSync.saveAmoled(context, enabled)
         _amoledMode.value = enabled
+        mainHandler.post {
+            val bg = StartupThemeSync.resolveSurfaceColor(context)
+            webView.setBackgroundColor(bg)
+            (context as? android.app.Activity)?.window?.setBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(bg),
+            )
+        }
     }
 
     @JavascriptInterface
@@ -2340,6 +2364,8 @@ class KnitBridge(
         allowVoDownload: Boolean,
         ghostRead: Boolean,
     ) {
+        val enablingAny = allowVoReopen || allowVoDownload || ghostRead
+        if (enablingAny && !devLocalPrefs.getBoolean("unlocked", false)) return
         debugLog("[JS->KT] setDevLocalPrefs(voReopen=$allowVoReopen, voDownload=$allowVoDownload, ghostRead=$ghostRead)")
         devLocalPrefs
             .edit()
@@ -2351,6 +2377,8 @@ class KnitBridge(
 
     @JavascriptInterface
     fun setDevCosmetics(cosmeticsJson: String) {
+        val isClearing = cosmeticsJson.isBlank() || cosmeticsJson == "null"
+        if (!isClearing && !devLocalPrefs.getBoolean("unlocked", false)) return
         debugLog("[JS->KT] setDevCosmetics(len=${cosmeticsJson.length})")
         scope.launch(Dispatchers.IO) {
             try {
@@ -2730,6 +2758,7 @@ class KnitBridge(
         // Security gate: JS can lock developer mode, but can NEVER unlock it without passing unlockDeveloperWithSecret().
         if (unlocked) return
         devLocalPrefs.edit().putBoolean("unlocked", false).apply()
+        context.getSharedPreferences("knit_dev_prefs_v1", Context.MODE_PRIVATE).edit().putBoolean("unlocked", false).apply()
         pushModerationUpdateToJs()
     }
 
@@ -3726,6 +3755,9 @@ class KnitBridge(
         scope.cancel()
     }
 
+    private fun tr(ar: String, en: String): String =
+        if (AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN) en else ar
+
     private fun escapeJs(str: String): String =
         str
             .replace("\\", "\\\\")
@@ -3733,6 +3765,8 @@ class KnitBridge(
             .replace("\"", "\\\"")
             .replace("\n", "\\n")
             .replace("\r", "\\r")
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029")
 
     private fun sanitizeJsonForJs(rawJson: String): String =
         rawJson

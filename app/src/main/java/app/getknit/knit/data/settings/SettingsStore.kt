@@ -192,7 +192,13 @@ class SettingsStore(
      * (`MeshManager.watchProfileChanges`), and while on, the presence cue (`presence/OpenToChatWatch`) nudges
      * the user when someone nearby declares the same.
      */
-    val openToChat: Flow<Boolean> = dataStore.data.map { it[KEY_OPEN_TO_CHAT] ?: false }
+    override val openToChat: Flow<Boolean> = dataStore.data.map { it[KEY_OPEN_TO_CHAT] ?: false }
+
+    /**
+     * Who can see this device's profile photo: [AVATAR_VISIBILITY_CONTACTS] (default — accepted contacts only)
+     * or [AVATAR_VISIBILITY_EVERYONE] (including strangers and the Nearby community).
+     */
+    val avatarVisibility: Flow<String> = dataStore.data.map { normalizeAvatarVisibility(it[KEY_AVATAR_VISIBILITY]) }
 
     /**
      * Whether to colour the app from the system wallpaper (Material You) instead of the Knit coral.
@@ -254,6 +260,12 @@ class SettingsStore(
      * says otherwise. Sign-out and a restore stop the service *without* writing it, on purpose.
      */
     val meshEnabled: Flow<Boolean> = dataStore.data.map { it[KEY_MESH_ENABLED] ?: true }
+
+    /**
+     * Whether user-facing alerts are muted while the mesh continues relaying packets silently
+     * in the background. Automatically restored to false when the user opens the app.
+     */
+    val alertsMuted: Flow<Boolean> = dataStore.data.map { it[KEY_ALERTS_MUTED] ?: false }
 
     /**
      * Wall-clock deadline (epoch ms) of a mesh pause the user asked for from the ongoing notification, or null.
@@ -783,6 +795,11 @@ class SettingsStore(
 
     suspend fun setOpenToChat(value: Boolean) = dataStore.edit { it[KEY_OPEN_TO_CHAT] = value }
 
+    suspend fun setAvatarVisibility(value: String) =
+        dataStore.edit { it[KEY_AVATAR_VISIBILITY] = normalizeAvatarVisibility(value) }
+
+    suspend fun setAlertsMuted(value: Boolean) = dataStore.edit { it[KEY_ALERTS_MUTED] = value }
+
     suspend fun setDynamicColor(value: Boolean) = dataStore.edit { it[KEY_DYNAMIC_COLOR] = value }
 
     suspend fun setLiquidGlass(value: Boolean) = dataStore.edit { it[KEY_LIQUID_GLASS] = value }
@@ -1176,7 +1193,18 @@ class SettingsStore(
         val KEY_TRANSLATION_ENABLED = booleanPreferencesKey("translation_enabled")
         val KEY_CALLS_RELAY_ALL = booleanPreferencesKey("calls_relay_all")
         val KEY_FIELD_LOG = booleanPreferencesKey("field_log_enabled")
+        const val AVATAR_VISIBILITY_CONTACTS = "contacts"
+        const val AVATAR_VISIBILITY_EVERYONE = "everyone"
+
+        fun normalizeAvatarVisibility(raw: String?): String =
+            if (raw?.trim()?.lowercase() == AVATAR_VISIBILITY_EVERYONE) {
+                AVATAR_VISIBILITY_EVERYONE
+            } else {
+                AVATAR_VISIBILITY_CONTACTS
+            }
+
         val KEY_OPEN_TO_CHAT = booleanPreferencesKey("open_to_chat")
+        val KEY_AVATAR_VISIBILITY = stringPreferencesKey("avatar_visibility")
         val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val KEY_LIQUID_GLASS = booleanPreferencesKey("liquid_glass")
         val KEY_AUTO_DOWNLOAD_UPDATES = booleanPreferencesKey("auto_download_updates")
@@ -1185,6 +1213,7 @@ class SettingsStore(
         val KEY_OPEN_TO_CHAT_NAMED = stringSetPreferencesKey("open_to_chat_named")
         val KEY_OPEN_TO_CHAT_LAST_POST_AT = longPreferencesKey("open_to_chat_last_post_at")
         val KEY_MESH_ENABLED = booleanPreferencesKey("mesh_enabled")
+        val KEY_ALERTS_MUTED = booleanPreferencesKey("alerts_muted")
         val KEY_MESH_PAUSED_UNTIL = longPreferencesKey("mesh_pause_until")
         val KEY_CONTRIB_PASSED_ALONG = longPreferencesKey("contrib_passed_along")
         val KEY_CONTRIB_HANDED_DIRECT = longPreferencesKey("contrib_handed_direct")

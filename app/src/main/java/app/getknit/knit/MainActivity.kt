@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.getknit.knit.ui.theme.AppLocaleManager
+import app.getknit.knit.ui.theme.StartupThemeSync
 
 import android.content.Intent
 import android.net.Uri
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity() {
         // The trailer director's scene for this launch (`--es demo_scene call-out`); a no-op seam in every build but
         // the director's, which is the only one that reads the extra.
         if (BuildConfig.DEMO_DIRECTOR) demoSceneRequested(intent?.getStringExtra(EXTRA_DEMO_SCENE))
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(StartupThemeSync.resolveSurfaceColor(this)))
         storageGate.open()
         retryStorageOnResume()
         setContent {
@@ -133,7 +135,7 @@ class MainActivity : ComponentActivity() {
             val appLang by AppLocaleManager.languageFlow.collectAsStateWithLifecycle()
             val localizedContext = remember(appLang) { AppLocaleManager.wrapContext(this@MainActivity, appLang) }
             val localizedConfig = remember(localizedContext) { localizedContext.resources.configuration }
-            val layoutDirection = if (appLang == AppLocaleManager.LANG_EN) LayoutDirection.Ltr else LayoutDirection.Rtl
+            val layoutDirection = if (appLang == AppLocaleManager.LANG_AR) LayoutDirection.Rtl else LayoutDirection.Ltr
             val storage by storageGate.state.collectAsStateWithLifecycle()
             CompositionLocalProvider(
                 LocalContext provides localizedContext,

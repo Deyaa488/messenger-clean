@@ -94,10 +94,12 @@ class AcceptanceSnapshot(
     private val verifiedIds: suspend () -> Set<String>,
     private val authoredIds: suspend () -> Set<String>,
     private val sendersIn: suspend (groupId: String) -> Collection<String>,
+    private val allowDirectFromAnyone: suspend () -> Boolean = { false },
 ) {
     private var accepted: Set<String>? = null
     private var verified: Set<String>? = null
     private var authored: Set<String>? = null
+    private var openToChat: Boolean? = null
     private val senders = HashMap<String, Set<String>>()
 
     /**
@@ -118,6 +120,7 @@ class AcceptanceSnapshot(
             verified ?: verifiedIds().also { verified = it },
             authored ?: authoredIds().also { authored = it },
             groupSenders,
+            allowDirectFromAnyone = openToChat ?: allowDirectFromAnyone().also { openToChat = it },
         )
     }
 
@@ -138,6 +141,7 @@ class AcceptanceSnapshot(
                 verifiedIds = { peers.verifiedNodeIds().toSet() },
                 authoredIds = { messages.conversationsIAuthoredIn(me).toSet() },
                 sendersIn = messages::sendersIn,
+                allowDirectFromAnyone = { settings.openToChat.first() },
             )
     }
 }

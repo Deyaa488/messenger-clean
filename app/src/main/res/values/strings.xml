@@ -26,6 +26,9 @@
         <item quantity="other">Connected to %d nearby devices</item>
     </plurals>
     <string name="mesh_notification_stop">Stop</string>
+    <string name="mesh_notification_mute_alerts">Mute alerts</string>
+    <string name="mesh_notification_unmute_alerts">Unmute alerts</string>
+    <string name="mesh_notification_silent_relay">Silent relay active — alerts muted</string>
     <!-- The two pause spans name MeshPause.SHORT_MINUTES / LONG_MINUTES; the shade shows three actions at most,
          so Pause, Pause, Stop is the whole running set. -->
     <string name="mesh_notification_pause_short">Pause 15 min</string>
@@ -816,7 +819,7 @@
     <!-- Install offline (offline APK share) -->
     <string name="share_app_menu">Install offline</string>
     <string name="share_app_dialog_title">Install offline</string>
-    <string name="share_app_dialog_body">Send Wavon to a nearby phone, even with no internet. Pick Quick Share or Bluetooth next. On the other phone, open the received file and allow installing it to finish. Wavon is free software under the GPL-3.0-or-later; the source is at github.com/getknit/knit.</string>
+    <string name="share_app_dialog_body">Send Wavon to a nearby phone, even with no internet. Pick Quick Share or Bluetooth next. On the other phone, open the received file and allow installing it to finish. Wavon is free software under the GPL-3.0-or-later; the source is at github.com/Deyaa488/messenger-clean.</string>
     <string name="share_app_dialog_confirm">Share</string>
     <string name="share_app_chooser_title">Install offline</string>
     <!-- Shown while a Play (App Bundle / split) install is merged into one shareable APK — several seconds. -->
@@ -868,7 +871,7 @@
     <string name="whats_new_card_open">See what\'s new</string>
     <string name="whats_new_card_dismiss">Dismiss what\'s new</string>
     <string name="whats_new_version">Wavon %1$s</string>
-    <string name="whats_new_full_changelog">Full %1$s changelog on whatsnew.fyi</string>
+    <string name="whats_new_full_changelog">Full %1$s changelog on GitHub</string>
     <string name="whats_new_2_10_headline">Calls, and short videos</string>
     <string name="whats_new_2_10_summary">Call your contacts, nearby or far away, and send short videos in any chat.</string>
     <string name="whats_new_2_10_calls_title">Call your contacts</string>
@@ -977,8 +980,8 @@
     <string name="profile_remove_photo_desc">Remove profile photo</string>
     <string name="profile_photo_updated">Profile photo updated</string>
     <string name="profile_photo_removed">Profile photo removed</string>
-    <string name="profile_open_to_chat_title">Open to chat</string>
-    <string name="profile_open_to_chat_subtitle">Let people nearby know you\'re up for a conversation. You\'ll both get a nudge when you\'re near each other.</string>
+    <string name="profile_open_to_chat_title">Direct messages from anyone</string>
+    <string name="profile_open_to_chat_subtitle">When off, messages from people you haven\'t chatted with go silently to Message Requests for you to accept or decline.</string>
     <!-- Section headings and bare row labels. `profile_node_id` / `profile_alias` above keep their
          "Label: %s" sentence form for the surfaces that still draw one line (Settings' header row,
          Add contact, Diagnostics); the two Profile screens use these labels in a label/value row. -->
@@ -1508,11 +1511,11 @@
     <string name="about_copyright">Copyright © 2026 %1$s</string>
     <string name="about_license_notice">Wavon is free software. You can redistribute it and change it under the GNU General Public License, version 3 or any later version, and it comes with no warranty. The License row below has the full text.</string>
     <string name="about_source_code">Source code</string>
-    <string name="about_source_code_subtitle">github.com/getknit/knit</string>
+    <string name="about_source_code_subtitle">github.com/Deyaa488/messenger-clean</string>
     <string name="about_report_problem">Report a problem</string>
     <string name="about_report_problem_subtitle">Open an issue on GitHub</string>
     <string name="about_website">Website</string>
-    <string name="about_website_subtitle">getknit.app</string>
+    <string name="about_website_subtitle">github.com/Deyaa488/messenger-clean</string>
     <string name="about_license">License</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_subtitle">The libraries and models Wavon is built from</string>
@@ -1725,7 +1728,7 @@
     <string name="lora_custom_primary_warning">This board\'s main channel has been renamed, which puts its radio on a different frequency. Other Wavon boards won\'t hear it. Set the main channel back to the default in the Meshtastic app.</string>
     <string name="lora_preset_mismatch_notice">This board is set to %1$s rather than this region\'s usual %2$s. Radios on different presets can\'t hear each other, so every other Wavon board you want to reach has to be set to %1$s too.</string>
     <string name="lora_setup_confirm_title">Set this board up for Wavon?</string>
-    <string name="lora_setup_confirm_body">This adds the Wavon channel to your board and changes a few of its settings: it renames the board \u201CKnit\u201D so you can pick it out on the mesh, stops broadcasting its position and node info, and stops relaying other radios\' traffic to save battery.\n\nIt also marks the board \u201Cunmonitored\u201D. Wavon only reads Wavon\'s own messages, so an ordinary Meshtastic message sent to this board would never reach you \u2014 the mark tells other people\'s apps that, instead of letting them write to a board nobody is reading.\n\nYour board\'s own main channel is left alone and it stays on the public Meshtastic frequency, so other radios can still pass your messages along.\n\nYou can undo this at any time.</string>
+    <string name="lora_setup_confirm_body">This adds the Wavon channel to your board and changes a few of its settings: it renames the board \u201CWavon\u201D so you can pick it out on the mesh, stops broadcasting its position and node info, and stops relaying other radios\' traffic to save battery.\n\nIt also marks the board \u201Cunmonitored\u201D. Wavon only reads Wavon\'s own messages, so an ordinary Meshtastic message sent to this board would never reach you \u2014 the mark tells other people\'s apps that, instead of letting them write to a board nobody is reading.\n\nYour board\'s own main channel is left alone and it stays on the public Meshtastic frequency, so other radios can still pass your messages along.\n\nYou can undo this at any time.</string>
     <string name="lora_setup_confirm_action">Set up</string>
     <string name="lora_provision_running">Configuring board…</string>
     <string name="lora_provisioned">Board set up for Wavon. It may reboot to apply this — it will reconnect on its own.</string>

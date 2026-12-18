@@ -62,6 +62,18 @@ class MessageNotifier internal constructor(
     @Volatile
     private var requestsVisible = false
 
+    /** Whether user-facing alerts are muted while the mesh continues silent background relaying. */
+    @Volatile
+    private var alertsMuted = false
+
+    override fun setAlertsMuted(muted: Boolean) {
+        alertsMuted = muted
+        if (muted) {
+            runCatching { manager.cancel(ID_OPEN_TO_CHAT) }
+            runCatching { manager.cancel(ID_REQUESTS) }
+        }
+    }
+
     /** Last "me" identity seen on a post, so a Mark-read-driven summary refresh can rebuild. */
     @Volatile
     private var lastSelf: Self? = null
@@ -142,6 +154,7 @@ class MessageNotifier internal constructor(
         selfName: String,
         selfAvatarBytes: ByteArray?,
     ) {
+        if (alertsMuted) return
         if (NotificationTextFormatter.isControlMessage(incoming.body)) return
         if (conversation.kind == ConversationKind.NEARBY &&
             app.getknit.knit.data.CommunityModerationEngine.shouldHideCommunityMessageInPrefs(
@@ -265,7 +278,7 @@ class MessageNotifier internal constructor(
     ) {
         // Already in the room the cue points at: nothing to say. (The policy still counts the peers as
         // named — the cue was moot, not missed.)
-        if (names.isEmpty() || visibleConversationId == Conversations.NEARBY) {
+        if (alertsMuted || names.isEmpty() || visibleConversationId == Conversations.NEARBY) {
             runCatching { manager.cancel(ID_OPEN_TO_CHAT) }
             return
         }
@@ -323,7 +336,7 @@ class MessageNotifier internal constructor(
         sizeBytes: Long?,
     ) {
         // Reading the thread already: the card is on screen with Accept and Decline on it.
-        if (peerId == visibleConversationId) return
+        if (alertsMuted || peerId == visibleConversationId) return
         val size = sizeBytes?.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }
         val text =
             if (size == null) {
@@ -417,7 +430,7 @@ class MessageNotifier internal constructor(
     override fun notifyMessageRequests(count: Int) {
         // Coalesced: one HIGH-importance heads-up, refreshed in place. A Sybil flood only updates the
         // count, never re-alerts (setOnlyAlertOnce). count <= 0 — or the inbox being on screen — cancels it.
-        if (count <= 0 || requestsVisible) {
+        if (alertsMuted || count <= 0 || requestsVisible) {
             runCatching { manager.cancel(ID_REQUESTS) }
             return
         }

@@ -30,6 +30,10 @@ interface InboundSettings {
     /** Whether a typing cue this phone receives is shown at all ([SettingsStore.typingIndicatorsEnabled]). */
     val typingIndicatorsEnabled: Flow<Boolean>
 
+    /** Whether strangers' direct messages bypass Message Requests and land directly in the main chat list. */
+    val openToChat: Flow<Boolean>
+        get() = kotlinx.coroutines.flow.flowOf(false)
+
     /** Blocks [nodeId]; also records the peer's [deviceTag] (when known) so the block survives a key reset. */
     suspend fun block(
         nodeId: String,

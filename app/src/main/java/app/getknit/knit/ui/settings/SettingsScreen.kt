@@ -28,7 +28,16 @@ import androidx.compose.material.icons.filled.PhonelinkErase
 import android.widget.Toast
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.BatterySaver
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -380,106 +389,146 @@ internal fun SettingsScreenContent(
                 CloneNoticeRow(onClick = onSignOut)
             }
 
-            // What a chat sends, shows and lets in — typing, link previews, content filtering, large Bluetooth downloads —
-            // on its own screen, so this column keeps to the app, its planes and the phone.
-            NavigatingRow(
-                title = stringResource(R.string.settings_chats_title),
-                subtitle = stringResource(R.string.settings_chats_subtitle),
-                onClick = onOpenChats,
-                modifier = Modifier.testTag("settings_chats"),
-            )
-
-            // Both appearance controls are hidden rather than disabled below API 31, matching the two plane
-            // rows: a control that can never move needs a reason next to it, and there is nowhere here to
-            // put one. They sit together because they answer the same question about how the app looks.
-            if (showThemeMode) {
-                ThemeModeRow(
-                    selected = form.themeMode,
-                    onSelect = onSelectThemeMode,
-                    modifier = Modifier.testTag("settings_theme_mode"),
+            // Card 1: Chats & Appearance
+            SettingsSectionCard {
+                NavigatingRow(
+                    title = stringResource(R.string.settings_chats_title),
+                    subtitle = stringResource(R.string.settings_chats_subtitle),
+                    onClick = onOpenChats,
+                    modifier = Modifier.testTag("settings_chats"),
+                    leadingIcon = Icons.Outlined.ChatBubbleOutline,
                 )
-            }
 
-            if (showDynamicColor) {
+                if (showThemeMode) {
+                    SettingsCardDivider()
+                    ThemeModeRow(
+                        selected = form.themeMode,
+                        onSelect = onSelectThemeMode,
+                        modifier = Modifier.testTag("settings_theme_mode"),
+                    )
+                }
+
+                if (showDynamicColor) {
+                    SettingsCardDivider()
+                    ToggleRow(
+                        title = stringResource(R.string.settings_dynamic_color_title),
+                        subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
+                        enabled = form.dynamicColor,
+                        onToggle = onToggleDynamicColor,
+                        modifier = Modifier.testTag("settings_dynamic_color"),
+                        leadingIcon = Icons.Outlined.Palette,
+                    )
+                }
+
+                SettingsCardDivider()
                 ToggleRow(
-                    title = stringResource(R.string.settings_dynamic_color_title),
-                    subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
-                    enabled = form.dynamicColor,
-                    onToggle = onToggleDynamicColor,
-                    modifier = Modifier.testTag("settings_dynamic_color"),
+                    title = stringResource(R.string.settings_liquid_glass_title),
+                    subtitle = stringResource(R.string.settings_liquid_glass_subtitle),
+                    enabled = form.liquidGlass,
+                    onToggle = onToggleLiquidGlass,
+                    modifier = Modifier.testTag("settings_liquid_glass"),
+                    leadingIcon = Icons.Outlined.AutoAwesome,
                 )
-            }
-
-            ToggleRow(
-                title = stringResource(R.string.settings_liquid_glass_title),
-                subtitle = stringResource(R.string.settings_liquid_glass_subtitle),
-                enabled = form.liquidGlass,
-                onToggle = onToggleLiquidGlass,
-                modifier = Modifier.testTag("settings_liquid_glass"),
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_auto_download_updates_title),
-                subtitle = stringResource(R.string.settings_auto_download_updates_subtitle),
-                enabled = form.autoDownloadUpdates,
-                onToggle = onToggleAutoDownloadUpdates,
-                modifier = Modifier.testTag("settings_auto_download_updates"),
-            )
-
-            if (form.p2pUpdateState.phase != P2pUpdatePhase.IDLE && form.p2pUpdateState.phase != P2pUpdatePhase.FAILED) {
-                P2pUpdateProgressRow(
-                    state = form.p2pUpdateState,
-                    onInstallClick = onInstallReadyUpdate,
-                )
-            }
-
-            // Not under the Internet plane's flag: the person's own TURN server relays a call without any relay.
-            if (showCalls) CallsRow(summary = form.calls, onClick = onOpenCalls)
-
-            if (showInternetRelays) InternetRelayRow(summary = form.relay, onClick = onOpenRelays)
-
-            if (showLoraRadio) LoraRadioRow(summary = form.lora, onClick = onOpenLora)
-
-            NavigatingRow(
-                title = stringResource(R.string.settings_backup_title),
-                subtitle = stringResource(R.string.settings_backup_subtitle),
-                onClick = onOpenBackup,
-                modifier = Modifier.testTag("settings_backup"),
-            )
-
-            ShareKnitRow(
-                preparing = preparingShare,
-                onClick = onShareApp,
-                modifier = Modifier.testTag("settings_share_app"),
-            )
-
-            // The Wi-Fi Aware switch sits with the battery rows, where low-power mode was: what Knit asks of this phone's
-            // radios, above what Android lets it do. The subtitle states the trade (GitHub #44).
-            if (wifiAware) {
+                SettingsCardDivider()
                 ToggleRow(
-                    title = stringResource(R.string.settings_wifi_aware_title),
-                    subtitle =
-                        stringResource(
-                            if (form.wifiAwareOn) R.string.settings_wifi_aware_subtitle_on else R.string.settings_wifi_aware_subtitle_off,
-                        ),
-                    enabled = form.wifiAwareOn,
-                    onToggle = onToggleWifiAware,
-                    modifier = Modifier.testTag("settings_wifi_aware"),
+                    title = stringResource(R.string.settings_auto_download_updates_title),
+                    subtitle = stringResource(R.string.settings_auto_download_updates_subtitle),
+                    enabled = form.autoDownloadUpdates,
+                    onToggle = onToggleAutoDownloadUpdates,
+                    modifier = Modifier.testTag("settings_auto_download_updates"),
+                    leadingIcon = Icons.Outlined.SystemUpdate,
+                )
+
+                if (form.p2pUpdateState.phase != P2pUpdatePhase.IDLE && form.p2pUpdateState.phase != P2pUpdatePhase.FAILED) {
+                    SettingsCardDivider()
+                    P2pUpdateProgressRow(
+                        state = form.p2pUpdateState,
+                        onInstallClick = onInstallReadyUpdate,
+                    )
+                }
+            }
+
+            // Card 2: Connectivity & Radios
+            if (showCalls || showInternetRelays || showLoraRadio || wifiAware || showLowPower) {
+                SettingsSectionCard {
+                    var hasPrev = false
+                    if (showCalls) {
+                        CallsRow(summary = form.calls, onClick = onOpenCalls)
+                        hasPrev = true
+                    }
+                    if (showInternetRelays) {
+                        if (hasPrev) SettingsCardDivider()
+                        InternetRelayRow(summary = form.relay, onClick = onOpenRelays)
+                        hasPrev = true
+                    }
+                    if (showLoraRadio) {
+                        if (hasPrev) SettingsCardDivider()
+                        LoraRadioRow(summary = form.lora, onClick = onOpenLora)
+                        hasPrev = true
+                    }
+                    if (wifiAware) {
+                        if (hasPrev) SettingsCardDivider()
+                        ToggleRow(
+                            title = stringResource(R.string.settings_wifi_aware_title),
+                            subtitle =
+                                stringResource(
+                                    if (form.wifiAwareOn) R.string.settings_wifi_aware_subtitle_on else R.string.settings_wifi_aware_subtitle_off,
+                                ),
+                            enabled = form.wifiAwareOn,
+                            onToggle = onToggleWifiAware,
+                            modifier = Modifier.testTag("settings_wifi_aware"),
+                            leadingIcon = Icons.Outlined.Wifi,
+                        )
+                        hasPrev = true
+                    }
+                    if (showLowPower) {
+                        if (hasPrev) SettingsCardDivider()
+                        ToggleRow(
+                            title = stringResource(R.string.settings_low_power_title),
+                            subtitle = lowPowerSubtitle(form.lowPower),
+                            enabled = form.lowPower.switchOn,
+                            onToggle = onToggleLowPower,
+                            modifier = Modifier.testTag("settings_low_power"),
+                            leadingIcon = Icons.Outlined.BatterySaver,
+                        )
+                    }
+                }
+            }
+
+            // Card 3: Data & Sharing
+            SettingsSectionCard {
+                NavigatingRow(
+                    title = stringResource(R.string.settings_backup_title),
+                    subtitle = stringResource(R.string.settings_backup_subtitle),
+                    onClick = onOpenBackup,
+                    modifier = Modifier.testTag("settings_backup"),
+                    leadingIcon = Icons.Outlined.Backup,
+                )
+                SettingsCardDivider()
+                ShareKnitRow(
+                    preparing = preparingShare,
+                    onClick = onShareApp,
+                    modifier = Modifier.testTag("settings_share_app"),
                 )
             }
 
-            if (showLowPower) {
-                ToggleRow(
-                    title = stringResource(R.string.settings_low_power_title),
-                    subtitle = lowPowerSubtitle(form.lowPower),
-                    enabled = form.lowPower.switchOn,
-                    onToggle = onToggleLowPower,
-                    modifier = Modifier.testTag("settings_low_power"),
-                )
+            // Card 4: Battery & Device Health
+            SettingsSectionCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BatteryOptimizationRow(battery = battery, onAllow = onAllowBattery, onOpenSettings = onOpenBatterySettings)
+                    if (unusedPause != null) {
+                        SettingsCardDivider()
+                        UnusedAppPauseRow(unusedPause = unusedPause, onOpenSettings = onOpenUnusedPauseSettings)
+                    }
+                    if (supervision != DeviceSupervision.None) {
+                        SettingsCardDivider()
+                        SupervisionRow(supervision = supervision)
+                    }
+                }
             }
-
-            BatteryOptimizationRow(battery = battery, onAllow = onAllowBattery, onOpenSettings = onOpenBatterySettings)
-            UnusedAppPauseRow(unusedPause = unusedPause, onOpenSettings = onOpenUnusedPauseSettings)
-            SupervisionRow(supervision = supervision)
         }
     }
 }
@@ -494,16 +543,12 @@ private fun ShareKnitRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable(enabled = !preparing, onClick = onClick, role = Role.Button),
+                .clickable(enabled = !preparing, onClick = onClick, role = Role.Button)
+                .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Share,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(16.dp))
+        SettingsLeadingIconBadge(icon = Icons.Outlined.Share)
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.settings_share_app_title),
@@ -539,11 +584,18 @@ private fun ProfileHeaderRow(
     header: ProfileHeader,
     onClick: () -> Unit,
 ) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+    ) {
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick, role = Role.Button)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
                 .testTag("settings_profile_row"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -579,6 +631,7 @@ private fun ProfileHeaderRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    }
 }
 
 /** The light/dark choice: the theme's [ChoiceRow]. */
@@ -594,6 +647,7 @@ private fun ThemeModeRow(
     selected = selected,
     onSelect = onSelect,
     modifier = modifier,
+    leadingIcon = Icons.Outlined.DarkMode,
 )
 
 /** The three choices in the order they read, each with the string that names it. */

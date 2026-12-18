@@ -10,8 +10,8 @@
     <string name="profile_section_device">هذا الجهاز</string>
     <string name="profile_node_id_label">معرّف الجهاز</string>
     <string name="profile_alias_label">الاسم المستعار</string>
-    <string name="profile_open_to_chat_title">متاح للدردشة</string>
-    <string name="profile_open_to_chat_subtitle">أعلم الأشخاص القريبين أنك متاح للمحادثة.</string>
+    <string name="profile_open_to_chat_title">الرسائل المباشرة من الجميع</string>
+    <string name="profile_open_to_chat_subtitle">عند الإيقاف، تصل رسائل الأشخاص الجدد إلى «طلبات المراسلة» بصمت لتقبلها أو ترفضها.</string>
     <string name="profile_change_photo_desc">تغيير الصورة الشخصية</string>
     <string name="profile_remove_photo_desc">إزالة الصورة الشخصية</string>
     <string name="profile_photo_updated">تم تحديث الصورة الشخصية</string>
@@ -99,6 +99,9 @@
     <string name="mesh_notification_searching">الشبكة نشطة وتبحث عن أجهزة قريبة</string>
     <string name="mesh_notification_foreground_only">افتح Wavon للاستمرار في البحث عن الهواتف عبر Wi-Fi</string>
     <string name="mesh_notification_stop">إيقاف</string>
+    <string name="mesh_notification_mute_alerts">كتم التنبيهات</string>
+    <string name="mesh_notification_unmute_alerts">تشغيل التنبيهات</string>
+    <string name="mesh_notification_silent_relay">الترحيل الصامت نشط — التنبيهات مكتومة</string>
     <string name="mesh_notification_pause_short">إيقاف مؤقت 15 دقيقة</string>
     <string name="mesh_notification_pause_long">إيقاف مؤقت ساعة</string>
     <string name="mesh_notification_resume">استئناف</string>
@@ -309,11 +312,11 @@
     <string name="about_copyright">حقوق النشر © 2026 %1$s</string>
     <string name="about_license_notice">Wavon برنامج حر ومفتوح المصدر بموجب رخصة GNU GPL الإصدار 3 أو أحدث، ويُقدّم دون أي ضمان.</string>
     <string name="about_source_code">الكود المصدري</string>
-    <string name="about_source_code_subtitle">github.com/getknit/knit</string>
+    <string name="about_source_code_subtitle">github.com/Deyaa488/messenger-clean</string>
     <string name="about_report_problem">الإبلاغ عن مشكلة</string>
     <string name="about_report_problem_subtitle">فتح تذكرة مشكلة على GitHub</string>
     <string name="about_website">الموقع الإلكتروني</string>
-    <string name="about_website_subtitle">getknit.app</string>
+    <string name="about_website_subtitle">github.com/Deyaa488/messenger-clean</string>
     <string name="about_license">الرخصة</string>
     <string name="about_licenses">تراخيص المصادر المفتوحة</string>
     <string name="about_licenses_subtitle">المكتبات والنماذج التي بُني منها Wavon</string>
@@ -1292,7 +1295,7 @@
     <string name="donate_github_sponsors">GitHub Sponsors</string>
     <string name="share_app_menu">تثبيت دون إنترنت</string>
     <string name="share_app_dialog_title">تثبيت دون إنترنت</string>
-    <string name="share_app_dialog_body">أرسل Wavon إلى هاتف قريب حتى بدون إنترنت. اختر Quick Share أو البلوتوث في الخطوة التالية. على الهاتف الآخر، افتح الملف المستلم واسمح بتثبيته للإكمال. تطبيق Wavon برمجية حرة تحت رخصة GPL-3.0 أو أحدث؛ الكود المصدري متاح على github.com/getknit/knit.</string>
+    <string name="share_app_dialog_body">أرسل Wavon إلى هاتف قريب حتى بدون إنترنت. اختر Quick Share أو البلوتوث في الخطوة التالية. على الهاتف الآخر، افتح الملف المستلم واسمح بتثبيته للإكمال. تطبيق Wavon برمجية حرة تحت رخصة GPL-3.0 أو أحدث؛ الكود المصدري متاح على github.com/Deyaa488/messenger-clean.</string>
     <string name="share_app_dialog_confirm">مشاركة</string>
     <string name="share_app_chooser_title">تثبيت دون إنترنت</string>
     <string name="share_app_preparing">جارٍ تجهيز Wavon للمشاركة…</string>
@@ -1323,7 +1326,7 @@
     <string name="whats_new_card_open">عرض ما الجديد</string>
     <string name="whats_new_card_dismiss">تجاهل ما الجديد</string>
     <string name="whats_new_version">Wavon %1$s</string>
-    <string name="whats_new_full_changelog">سجل التغييرات الكامل لـ %1$s على whatsnew.fyi</string>
+    <string name="whats_new_full_changelog">سجل التغييرات الكامل لـ %1$s على GitHub</string>
     <string name="whats_new_2_10_headline">المكالمات، ومقاطع الفيديو القصيرة</string>
     <string name="whats_new_2_10_summary">اتصل بجهات اتصالك قريباً أو بعيداً، وأرسل مقاطع فيديو قصيرة في أي محادثة.</string>
     <string name="whats_new_2_10_calls_title">الاتصال بجهات اتصالك</string>

@@ -233,9 +233,14 @@ fun KnitApp(startRoute: String? = null) {
                     val pastOnboarding = route != null && route != Routes.ONBOARDING
                     if (event == Lifecycle.Event.ON_START) {
                         appScope.launch {
+                            if (settings.alertsMuted.first()) settings.setAlertsMuted(false)
+                            if (settings.meshPausedUntil.first() != null) settings.setMeshPausedUntil(null)
                             val enabled = settings.meshEnabled.first()
                             if (shouldRestoreMeshOnAppOpen(pastOnboarding, hasRadioPermissions(context), enabled)) {
                                 settings.setMeshEnabled(true)
+                                startGate.record(MeshService.start(context))
+                                meshManager.heal()
+                            } else if (shouldStartMeshFromUi(pastOnboarding, enabled)) {
                                 startGate.record(MeshService.start(context))
                                 meshManager.heal()
                             }
@@ -245,6 +250,7 @@ fun KnitApp(startRoute: String? = null) {
                     if (event != Lifecycle.Event.ON_RESUME) return@LifecycleEventObserver
                     appScope.launch { textModel.warmUp() }
                     appScope.launch {
+                        if (settings.alertsMuted.first()) settings.setAlertsMuted(false)
                         if (shouldStartMeshFromUi(pastOnboarding, settings.meshEnabled.first())) {
                             startGate.record(MeshService.start(context))
                         }

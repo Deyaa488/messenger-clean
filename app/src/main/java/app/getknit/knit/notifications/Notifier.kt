@@ -257,6 +257,12 @@ interface Notifier {
 
     /** Cancels the open-to-chat cue — the user switched their own flag off. */
     fun clearOpenToChat()
+
+    /**
+     * Silences all user-facing message/request/transfer/presence alerts while keeping the mesh
+     * foreground service relaying frames in the background (Silent Relay mode).
+     */
+    fun setAlertsMuted(muted: Boolean) = Unit
 }
 
 /** How many people the open-to-chat cue names before folding the rest into "and N others". */

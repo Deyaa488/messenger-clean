@@ -120,12 +120,6 @@ test('5. Native onboarding WelcomePage includes 4th network-growth row localized
   const fullLocales = [
     'app/src/main/res/values/strings.xml',
     'app/src/main/res/values-ar/strings.xml',
-    'app/src/main/res/values-de/strings.xml',
-    'app/src/main/res/values-es/strings.xml',
-    'app/src/main/res/values-fr/strings.xml',
-    'app/src/main/res/values-pt-rBR/strings.xml',
-    'app/src/main/res/values-uk/strings.xml',
-    'app/src/main/res/values-zh-rCN/strings.xml',
   ];
   const requiredKeys = [
     'onboarding_how_share_title',

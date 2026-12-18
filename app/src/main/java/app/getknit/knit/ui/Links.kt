@@ -9,7 +9,7 @@ import app.getknit.knit.location.GeoPoint
 import app.getknit.knit.location.GeoUri
 
 /** Knit's Play Store listing — the "Share Knit" link, and the rate target when Play installed the app. */
-const val PLAY_LISTING_URL = "https://play.google.com/store/apps/details?id=app.getknit.knit"
+const val PLAY_LISTING_URL = "https://github.com/Deyaa488/messenger-clean"
 
 /** The public source repository — the rate target for non-Play installs (F-Droid / sideload: a GitHub star). */
 const val REPO_URL = "https://github.com/Deyaa488/messenger-clean"

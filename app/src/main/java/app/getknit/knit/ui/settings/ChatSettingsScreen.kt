@@ -13,6 +13,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -123,66 +128,74 @@ internal fun ChatSettingsScreenContent(
                     .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // What a chat tells the other side while you write. Not under the Internet plane's flag: the radios carry
-            // typing cues in every build, and the switch stops them there too.
-            ToggleRow(
-                title = stringResource(R.string.settings_typing_indicators_title),
-                subtitle = stringResource(R.string.settings_typing_indicators_subtitle),
-                enabled = form.typingIndicatorsEnabled,
-                onToggle = onToggleTypingIndicators,
-                modifier = Modifier.testTag("settings_typing_indicators"),
-            )
-
-            // The subtitle carries the disclosure that would otherwise need a sheet.
-            if (showLinkPreviews) {
+            // Card 1: Messaging & Privacy
+            SettingsSectionCard {
                 ToggleRow(
-                    title = stringResource(R.string.settings_link_previews_title),
-                    subtitle = stringResource(R.string.settings_link_previews_subtitle),
-                    enabled = form.linkPreviewsEnabled,
-                    onToggle = onToggleLinkPreviews,
-                    modifier = Modifier.testTag("settings_link_previews"),
+                    title = stringResource(R.string.settings_typing_indicators_title),
+                    subtitle = stringResource(R.string.settings_typing_indicators_subtitle),
+                    enabled = form.typingIndicatorsEnabled,
+                    onToggle = onToggleTypingIndicators,
+                    modifier = Modifier.testTag("settings_typing_indicators"),
+                    leadingIcon = Icons.Outlined.Edit,
+                )
+
+                if (showLinkPreviews) {
+                    SettingsCardDivider()
+                    ToggleRow(
+                        title = stringResource(R.string.settings_link_previews_title),
+                        subtitle = stringResource(R.string.settings_link_previews_subtitle),
+                        enabled = form.linkPreviewsEnabled,
+                        onToggle = onToggleLinkPreviews,
+                        modifier = Modifier.testTag("settings_link_previews"),
+                        leadingIcon = Icons.Outlined.Link,
+                    )
+                }
+
+                SettingsCardDivider()
+                ToggleRow(
+                    title = stringResource(R.string.settings_content_filtering_title),
+                    subtitle = stringResource(R.string.settings_content_filtering_subtitle),
+                    enabled = form.contentFilteringEnabled,
+                    onToggle = onToggleContentFiltering,
+                    modifier = Modifier.testTag("settings_content_filtering"),
+                    leadingIcon = Icons.Outlined.Shield,
                 )
             }
 
-            // The two below decide what reaches this phone from others; the two above, what it sends.
-            ToggleRow(
-                title = stringResource(R.string.settings_content_filtering_title),
-                subtitle = stringResource(R.string.settings_content_filtering_subtitle),
-                enabled = form.contentFilteringEnabled,
-                onToggle = onToggleContentFiltering,
-                modifier = Modifier.testTag("settings_content_filtering"),
-            )
-
-            // How a large attachment only Bluetooth could bring arrives (ADR 2026-10.js2p).
-            ChoiceRow(
-                title = stringResource(R.string.settings_bt_download_title),
-                subtitle =
-                    stringResource(
-                        if (wifiAware) R.string.settings_bt_download_subtitle else R.string.settings_bt_download_subtitle_bluetooth_only,
-                    ),
-                choices = BT_DOWNLOAD_LIMITS,
-                selected = form.bluetoothDownloadLimit,
-                onSelect = onSelectBluetoothDownloadLimit,
-                modifier = Modifier.testTag("settings_bt_download"),
-            )
-
-            // Offline translation (ADR 2026-10.t2h6), only where it is wired. The subtitle discloses what goes on the wire:
-            // off, no message declares a language. The language it translates into shows only while it is on.
-            form.translationEnabled?.let { on ->
-                ToggleRow(
-                    title = stringResource(R.string.settings_translation_title),
-                    subtitle = stringResource(R.string.settings_translation_subtitle),
-                    enabled = on,
-                    onToggle = onToggleTranslation,
-                    modifier = Modifier.testTag("settings_translation"),
+            // Card 2: Media & Translation
+            SettingsSectionCard {
+                ChoiceRow(
+                    title = stringResource(R.string.settings_bt_download_title),
+                    subtitle =
+                        stringResource(
+                            if (wifiAware) R.string.settings_bt_download_subtitle else R.string.settings_bt_download_subtitle_bluetooth_only,
+                        ),
+                    choices = BT_DOWNLOAD_LIMITS,
+                    selected = form.bluetoothDownloadLimit,
+                    onSelect = onSelectBluetoothDownloadLimit,
+                    modifier = Modifier.testTag("settings_bt_download"),
+                    leadingIcon = Icons.Outlined.Bluetooth,
                 )
-                if (on) {
-                    form.translateInto?.let { into ->
-                        TranslateIntoRow(
-                            form = into,
-                            onSelect = onSelectTranslateInto,
-                            modifier = Modifier.testTag("settings_translate_into"),
-                        )
+
+                form.translationEnabled?.let { on ->
+                    SettingsCardDivider()
+                    ToggleRow(
+                        title = stringResource(R.string.settings_translation_title),
+                        subtitle = stringResource(R.string.settings_translation_subtitle),
+                        enabled = on,
+                        onToggle = onToggleTranslation,
+                        modifier = Modifier.testTag("settings_translation"),
+                        leadingIcon = Icons.Outlined.Translate,
+                    )
+                    if (on) {
+                        form.translateInto?.let { into ->
+                            SettingsCardDivider()
+                            TranslateIntoRow(
+                                form = into,
+                                onSelect = onSelectTranslateInto,
+                                modifier = Modifier.testTag("settings_translate_into"),
+                            )
+                        }
                     }
                 }
             }

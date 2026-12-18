@@ -19,12 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -131,21 +128,7 @@ private data class DonationPlatform(
     val url: String,
 )
 
-private val DONATION_PLATFORMS =
-    listOf(
-        DonationPlatform(R.string.donate_kofi, Icons.Filled.Coffee, "https://ko-fi.com/knit"),
-        DonationPlatform(
-            R.string.donate_liberapay,
-            Icons.Filled.VolunteerActivism,
-            "https://liberapay.com/zaventh/",
-        ),
-        DonationPlatform(
-            R.string.donate_github_sponsors,
-            Icons.Filled.Code,
-            "https://github.com/sponsors/getknit",
-        ),
-        // Add Buy Me a Coffee etc. here later — nothing else changes.
-    )
+private val DONATION_PLATFORMS: List<DonationPlatform> = emptyList()
 
 @Composable
 private fun PlatformRow(
@@ -195,8 +178,7 @@ private fun PlatformRow(
 @Composable
 fun PlatformRowPreview() =
     KnitPreview {
-        val platform = DONATION_PLATFORMS.first()
-        PlatformRow(nameRes = platform.nameRes, icon = platform.icon, onClick = {})
+        PlatformRow(nameRes = R.string.review_menu, icon = Icons.Filled.Star, onClick = {})
     }
 
 // DonateScreen takes no ViewModel (LocalContext is only touched inside a click lambda), so the whole

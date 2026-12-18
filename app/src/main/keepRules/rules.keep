@@ -5,7 +5,6 @@
 
 -keepclassmembers class app.getknit.knit.ui.custom.KnitBridge {
     @android.webkit.JavascriptInterface <methods>;
-    public *;
 }
 
 -keep class app.getknit.knit.ui.custom.UiUserProfile { *; }

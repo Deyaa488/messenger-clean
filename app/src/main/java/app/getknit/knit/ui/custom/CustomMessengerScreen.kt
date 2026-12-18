@@ -56,6 +56,7 @@ import app.getknit.knit.data.ReactionRepository
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.di.CALLS_WIRED
 import app.getknit.knit.ui.theme.AppLocaleManager
+import app.getknit.knit.ui.theme.StartupThemeSync
 import app.getknit.knit.ui.theme.ThemeMode
 import app.getknit.knit.identity.Identity
 import app.getknit.knit.mesh.MeshController
@@ -190,6 +191,7 @@ fun CustomMessengerScreen(
             } else {
                 logUi("Creating WebView instance (initialConversationId=$initialConversationId)")
                 WebView(hostActivity ?: context).apply {
+                    setBackgroundColor(StartupThemeSync.resolveSurfaceColor(context))
                     overScrollMode = View.OVER_SCROLL_NEVER
                     isVerticalScrollBarEnabled = false
                     isHorizontalScrollBarEnabled = false
@@ -205,6 +207,7 @@ fun CustomMessengerScreen(
                         allowFileAccess = true
                         allowContentAccess = true
                         mediaPlaybackRequiresUserGesture = false
+                        setSupportMultipleWindows(false)
                         cacheMode = WebSettings.LOAD_NO_CACHE
                         // Keep mobile CSS pixel width accurate (do not force 980px desktop wide viewport)
                         useWideViewPort = false
@@ -259,9 +262,20 @@ fun CustomMessengerScreen(
     DisposableEffect(lifecycleOwner, bridge) {
         val observer =
             LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
+                if (event == Lifecycle.Event.ON_START) {
+                    appScope.launch {
+                        if (settingsStore.alertsMuted.first()) settingsStore.setAlertsMuted(false)
+                        if (settingsStore.meshPausedUntil.first() != null) settingsStore.setMeshPausedUntil(null)
+                        val enabled = settingsStore.meshEnabled.first()
+                        if (hasRadioPermissions(context) && shouldStartMeshFromUi(pastOnboarding = true, meshEnabled = enabled)) {
+                            startGate.record(MeshService.start(context))
+                            meshController.heal()
+                        }
+                    }
+                } else if (event == Lifecycle.Event.ON_RESUME) {
                     logUi("Lifecycle ON_RESUME -> healing mesh and refreshing bridge")
                     appScope.launch {
+                        if (settingsStore.alertsMuted.first()) settingsStore.setAlertsMuted(false)
                         if (hasRadioPermissions(context) &&
                             shouldStartMeshFromUi(pastOnboarding = true, meshEnabled = settingsStore.meshEnabled.first())
                         ) {
@@ -395,28 +409,42 @@ fun CustomMessengerScreen(
                    else devSheet.classList.remove('active');
                    return true;
                }
-               var langPage = document.getElementById('languagePageModal');
-               if (langPage && langPage.classList.contains('active')) {
-                   langPage.classList.remove('active');
+               if (document.body.classList.contains('privacy-mode')) {
+                   if (typeof togglePrivacy === 'function') togglePrivacy();
                    return true;
                }
-               var activeModal = document.querySelector('.modal-overlay.active');
-                if (activeModal) {
-                    if (typeof closeAllModals === 'function') closeAllModals();
-                    else activeModal.classList.remove('active');
-                    return true;
-                }
-                var toolsSheet = document.getElementById('composerToolsSheet');
-                if (toolsSheet && !toolsSheet.hidden) {
-                    toolsSheet.hidden = true;
-                    var moreBtn = document.getElementById('composerMoreBtn');
-                    if (moreBtn) { moreBtn.classList.remove('open'); moreBtn.setAttribute('aria-expanded', 'false'); }
-                    return true;
-                }
-                var ep = document.querySelector('#emojiPicker.active'); if (ep) { ep.classList.remove('active'); return true; } if (typeof closeChatOnMobile === 'function' && document.getElementById('sidebar') && document.getElementById('sidebar').classList.contains('hidden')) {
-                    closeChatOnMobile();
-                    return true;
-                }
+               var activeModals = Array.prototype.slice.call(document.querySelectorAll('.modal-overlay.active'));
+               if (activeModals.length > 0) {
+                   activeModals.sort(function(a, b) {
+                       var za = parseInt(window.getComputedStyle(a).zIndex, 10) || 0;
+                       var zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
+                       return za - zb;
+                   });
+                   var topModal = activeModals[activeModals.length - 1];
+                   if (typeof closeModal === 'function' && topModal.id) closeModal(topModal.id);
+                   else topModal.classList.remove('active');
+                   return true;
+               }
+               var chatSearch = document.getElementById('chatSearchWrap');
+               if (chatSearch && chatSearch.classList.contains('active')) {
+                   chatSearch.classList.remove('active');
+                   var csi = document.getElementById('chatSearchInput');
+                   if (csi) csi.value = '';
+                   return true;
+               }
+               var toolsSheet = document.getElementById('composerToolsSheet');
+               if (toolsSheet && !toolsSheet.hidden) {
+                   toolsSheet.hidden = true;
+                   var moreBtn = document.getElementById('composerMoreBtn');
+                   if (moreBtn) { moreBtn.classList.remove('open'); moreBtn.setAttribute('aria-expanded', 'false'); }
+                   return true;
+               }
+               var ep = document.querySelector('#emojiPicker.active');
+               if (ep) { ep.classList.remove('active'); return true; }
+               if (typeof closeChatOnMobile === 'function' && document.getElementById('sidebar') && document.getElementById('sidebar').classList.contains('hidden')) {
+                   closeChatOnMobile();
+                   return true;
+               }
                 return false;
             })();
             """.trimIndent(),

@@ -171,19 +171,19 @@ test('P6.1: Admin-only composer (+) tile #devBubbleStyleBtn exists, hidden by de
   assert.ok(html.includes("if (val === './' || /(?:^|\\s)\\.\\/$/.test(val)) openDevColorSheet();"));
 });
 
-test('P6.2: Redesigned #devColorSheet uses opaque var(--modal-bg), removes hex codes, and pins at exactly 3000ms', () => {
+test('P6.2: Redesigned #devColorSheet uses opaque var(--modal-bg), removes hex codes, and pins at exactly 2000ms', () => {
   assert.match(html, /\.dev-color-sheet-panel \{[^}]*background: var\(--modal-bg\);/);
-  assert.match(html, /transition: width 3s linear;/);
+  assert.match(html, /transition: stroke-dashoffset 2s linear;/);
   assert.doesNotMatch(html, /transition: width 5s linear;/);
   const rsIdx = html.indexOf('function renderDevColorSheet()');
   const sheetFn = html.slice(rsIdx, html.indexOf('syncDevChipBar();', rsIdx));
   assert.doesNotMatch(sheetFn, /dev-color-hex/);
   assert.doesNotMatch(sheetFn, />RESET</);
   assert.doesNotMatch(sheetFn, />FX</);
-  assert.match(sheetFn, /Press & hold 3s/);
-  assert.match(sheetFn, /3 ثوانٍ/);
-  const pinFn = html.slice(html.indexOf('function wireDevColorSheet3sPin()'), html.indexOf("document.getElementById('devColorSheetClose')"));
-  assert.match(pinFn, /\}, 3000\);/);
+  assert.match(html, /Press & hold 2s/);
+  assert.match(html, /ثانيتين/);
+  const pinFn = html.slice(html.indexOf('function wireDevColorSheet2sPin()'), html.indexOf("document.getElementById('devColorSheetClose')"));
+  assert.match(pinFn, /\}, 2000\);/);
   assert.doesNotMatch(pinFn, /\}, 5000\);/);
 });
 

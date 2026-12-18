@@ -38,6 +38,7 @@ import app.getknit.knit.mesh.power.LowPowerSource
 import app.getknit.knit.mesh.power.PowerMonitor
 import app.getknit.knit.moderation.MlTextModerator
 import app.getknit.knit.notifications.NotificationChannels
+import app.getknit.knit.notifications.Notifier
 import app.getknit.knit.notifications.StorageAlert
 import app.getknit.knit.ui.isIgnoringBatteryOptimizations
 import app.getknit.knit.ui.requiredRadioPermissions
@@ -122,6 +123,14 @@ class MeshService : LifecycleService() {
 
     /** The store collector ([observePause]); cancelled by Stop so its own null write cannot restart the mesh. */
     private var pauseJob: Job? = null
+
+    /** Optional notifier resolved off-main-thread in [resolveGraph] to mirror [alertsMuted]. */
+    private var notifier: Notifier? = null
+
+    /** Whether user alerts are currently muted while the mesh relays silently in the background. */
+    @Volatile
+    private var alertsMuted = false
+    private var muteJob: Job? = null
 
     /** The service's last write to the pause key, joined by the next so two of ours cannot land out of order. */
     private var lastPauseWrite: Job? = null
@@ -292,6 +301,7 @@ class MeshService : LifecycleService() {
         p2pUpdateEngine = getKoin().getOrNull()
         callManager = getKoin().getOrNull()
         lowPower = getKoin().getOrNull()
+        notifier = getKoin().getOrNull()
         Log.i(TAG, "mesh graph resolved in ${SystemClock.elapsedRealtime() - began} ms on ${Thread.currentThread().name}")
         return roots
     }
@@ -317,6 +327,7 @@ class MeshService : LifecycleService() {
         scheduleHeartbeat()
         observeLowPower()
         observePause()
+        observeAlertsMuted()
         wearStatus?.start()
         p2pUpdateEngine?.let { engine -> engine.start() }
         val modEngine = CommunityModerationEngine.shared(this@MeshService)
@@ -432,6 +443,18 @@ class MeshService : LifecycleService() {
             }
     }
 
+    private fun observeAlertsMuted() {
+        muteJob =
+            lifecycleScope.launch {
+                settings.alertsMuted.collect { muted ->
+                    val changed = alertsMuted != muted
+                    alertsMuted = muted
+                    notifier?.setAlertsMuted(muted)
+                    if (changed) refreshNotification()
+                }
+            }
+    }
+
     /**
      * Low-power mode gives up the motion heal (ADR 2026-10.d44b): while the posture is on the significant-motion sensor
      * is left unarmed, so a carried phone takes neither the sensor's wake nor the heal's radio work, and the heartbeat's
@@ -516,6 +539,7 @@ class MeshService : LifecycleService() {
             explicitlyStopped = true
             preserveReviveOnDestroy = false
             pauseJob?.cancel()
+            muteJob?.cancel()
             scope.launch { settings.setMeshEnabled(false) }
             writePause(null)
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -538,6 +562,14 @@ class MeshService : LifecycleService() {
 
             ACTION_RESUME -> {
                 resumeNow()
+            }
+
+            ACTION_TOGGLE_MUTE -> {
+                val nextMuted = !alertsMuted
+                alertsMuted = nextMuted
+                notifier?.setAlertsMuted(nextMuted)
+                scope.launch { settings.setAlertsMuted(nextMuted) }
+                refreshNotification()
             }
 
             // A plain start — KnitApp on every navigation and resume, a sticky restart's first command.
@@ -732,7 +764,11 @@ class MeshService : LifecycleService() {
         )
 
     private fun armRevive() {
-        alarms.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + HEARTBEAT_INTERVAL_MS, reviveIntent())
+        alarms.setAndAllowWhileIdle(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + HEARTBEAT_INTERVAL_MS,
+            reviveIntent(),
+        )
     }
 
     private fun cancelRevive() = alarms.cancel(reviveIntent())
@@ -874,6 +910,14 @@ class MeshService : LifecycleService() {
             PendingIntent.FLAG_IMMUTABLE,
         )
 
+    private fun toggleMuteIntent(): PendingIntent =
+        PendingIntent.getService(
+            this,
+            REQUEST_TOGGLE_MUTE,
+            Intent(this, MeshService::class.java).setAction(ACTION_TOGGLE_MUTE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
     /**
      * One token per offered span: `PendingIntent` identity ignores extras, so two of these on one request
      * code would be the same token and both buttons would pause for whichever was minted first.
@@ -899,7 +943,11 @@ class MeshService : LifecycleService() {
             .setContentText(contentText(count, health))
             .addAction(0, getString(R.string.mesh_notification_pause_short), pauseIntent(REQUEST_PAUSE_SHORT, MeshPause.SHORT_MINUTES))
             .addAction(0, getString(R.string.mesh_notification_pause_long), pauseIntent(REQUEST_PAUSE_LONG, MeshPause.LONG_MINUTES))
-            .addAction(0, getString(R.string.mesh_notification_stop), stopIntent())
+            .addAction(
+                0,
+                getString(if (alertsMuted) R.string.mesh_notification_unmute_alerts else R.string.mesh_notification_mute_alerts),
+                toggleMuteIntent(),
+            )
             .build()
 
     private fun pausedNotification(until: Long): Notification =
@@ -917,8 +965,9 @@ class MeshService : LifecycleService() {
     private fun contentText(
         count: Int,
         health: TransportHealth?,
-    ): CharSequence =
-        when (health) {
+    ): CharSequence {
+        if (alertsMuted) return getString(R.string.mesh_notification_silent_relay)
+        return when (health) {
             // Pre-graph seed from [startForeground] — the transport hasn't reported yet, so "searching" is the
             // only honest line (and it needs no Settings.Global read, unlike the Unavailable branch).
             null -> {
@@ -951,6 +1000,7 @@ class MeshService : LifecycleService() {
                 }
             }
         }
+    }
 
     private fun isAirplaneModeOn(): Boolean = Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0
 
@@ -988,6 +1038,7 @@ class MeshService : LifecycleService() {
         internal const val ACTION_HEAL = "app.getknit.knit.HEAL_MESH"
         internal const val ACTION_PAUSE = "app.getknit.knit.PAUSE_MESH"
         internal const val ACTION_RESUME = "app.getknit.knit.RESUME_MESH"
+        internal const val ACTION_TOGGLE_MUTE = "app.getknit.knit.TOGGLE_MUTE_ALERTS"
         internal const val EXTRA_PAUSE_MINUTES = "minutes"
 
         // PendingIntent request codes: 0 is the open-app activity, 2 the revive (the heartbeat's before ADR
@@ -1001,6 +1052,7 @@ class MeshService : LifecycleService() {
         // The windowed resume alarm's token before it became a listener (ADR 2026-11.82s7). Only cancelled, so an
         // alarm a pre-82s7 build armed across an update cannot start the running service.
         private const val REQUEST_RESUME_WINDOW = 6
+        private const val REQUEST_TOGGLE_MUTE = 7
 
         /** The windowed resume alarm's window: the floor the platform applies to a non-exact `setWindow` anyway. */
         private const val RESUME_WINDOW_MS = 10 * 60_000L

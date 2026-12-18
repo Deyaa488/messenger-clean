@@ -134,7 +134,7 @@ internal class DmAutoReplyPolicy(
          */
         const val TEXT =
             "Auto-reply: this node is unmonitored. Nobody reads messages sent here. " +
-                "It's part of a Knit mesh, an offline messenger for phones. https://getknit.app"
+                "It's part of a Wavon mesh, an offline messenger for phones."
 
         /**
          * One reply per sender per day. Long enough that a conversation's worth of messages — or a bot that

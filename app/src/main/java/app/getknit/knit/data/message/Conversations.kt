@@ -137,8 +137,10 @@ object Conversations {
         verifiedNodeIds: Set<String>,
         authoredConversationIds: Set<String>,
         groupSenders: Set<String> = emptySet(),
+        allowDirectFromAnyone: Boolean = false,
     ): Boolean =
         isPublicRoom(conversationId) ||
+            (allowDirectFromAnyone && kindFor(conversationId) == ConversationKind.DM) ||
             conversationId in accepted ||
             conversationId in verifiedNodeIds ||
             conversationId in authoredConversationIds ||

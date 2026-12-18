@@ -4279,11 +4279,11 @@ class MeshManager(
             combine(
                 settings.displayName,
                 settings.status,
-                settings.avatarUpdatedAt,
+                combine(settings.avatarUpdatedAt, settings.avatarVisibility, ::Pair),
                 settings.openToChat,
                 combine(settings.loraBoard, settings.loraEnabled, settings.loraDmEnabled, ::ownLora),
-            ) { name, status, avatarAt, openToChat, lora ->
-                OwnPresentation(name, status, avatarAt, openToChat, lora)
+            ) { name, status, avatarPair, openToChat, lora ->
+                OwnPresentation(name, status, avatarPair.first, openToChat, lora, avatarPair.second)
             }
                 // No distinctUntilChanged: every value is judged against custody below, which is what tells a change
                 // from none. Every one of the five flows is a projection of the one DataStore, which re-emits on a
@@ -4319,6 +4319,13 @@ class MeshManager(
     }
 
     /** The own-profile fields as the settings hold them now: what [watchProfileChanges] judges a change by. */
+    private suspend fun publicAvatarHash(): String? =
+        if (settings.avatarVisibility.first() == SettingsStore.AVATAR_VISIBILITY_EVERYONE) {
+            settings.ownAvatarHash.first()
+        } else {
+            null
+        }
+
     private suspend fun currentPresentation(): OwnPresentation =
         OwnPresentation(
             name = settings.displayName.first(),
@@ -4326,6 +4333,7 @@ class MeshManager(
             avatarUpdatedAt = settings.avatarUpdatedAt.first(),
             openToChat = settings.openToChat.first(),
             lora = currentLora(),
+            avatarVisibility = settings.avatarVisibility.first(),
         )
 
     /**
@@ -4345,7 +4353,7 @@ class MeshManager(
         val held = WireCodec.decodePayload<ProfileContent>(row.envelope.payload) ?: return true
         return held.name != normalizeSingleLine(live.name).clampToUtf16(TextLimits.DISPLAY_NAME) ||
             held.status != normalizeSingleLine(live.status).clampToUtf16(TextLimits.STATUS) ||
-            held.avatarHash != settings.ownAvatarHash.first() ||
+            held.avatarHash != publicAvatarHash() ||
             held.openToChat != live.openToChat ||
             held.loraNode != live.lora.board?.node ||
             held.loraKey != live.lora.board?.key ||
@@ -5236,7 +5244,7 @@ class MeshManager(
                 // the rare process-death-before-the-blur-commit case, so peers never receive an oversized name.
                 name = normalizeSingleLine(settings.displayName.first()).clampToUtf16(TextLimits.DISPLAY_NAME),
                 status = normalizeSingleLine(settings.status.first()).clampToUtf16(TextLimits.STATUS),
-                avatarHash = settings.ownAvatarHash.first(),
+                avatarHash = publicAvatarHash(),
                 pubKey = identity.publicKeyBundle(),
                 deviceTag = identity.deviceTag(),
                 protoVersion = Protocol.VERSION,
@@ -6180,6 +6188,7 @@ private data class OwnPresentation(
     val avatarUpdatedAt: Long,
     val openToChat: Boolean,
     val lora: OwnLora,
+    val avatarVisibility: String = SettingsStore.AVATAR_VISIBILITY_CONTACTS,
 )
 
 /** What our profile says about LoRa: the board it names, if any, and whether it claims the compact door (`MeshManager.ownLora`). */
