@@ -3509,10 +3509,10 @@ body.privacy-mode .composer {
 }
 .privacy-char-img {
   position: absolute;
-  left: -8px;
-  bottom: 78px;
-  width: min(54vw, 245px);
-  max-height: 46%;
+  left: -10px;
+  bottom: 72px;
+  width: min(64vw, 295px);
+  max-height: 54%;
   object-fit: contain;
   object-position: left bottom;
   pointer-events: none;
@@ -3522,18 +3522,18 @@ body.privacy-mode .composer {
 }
 .privacy-speech-bubble {
   position: absolute;
-  top: 86px;
-  right: 16px;
-  max-width: min(74vw, 310px);
-  min-width: 175px;
+  top: 72px;
+  right: 14px;
+  max-width: min(84vw, 350px);
+  min-width: 205px;
   background: #ffffff;
   color: #111418;
-  padding: 18px 22px;
+  padding: 20px 26px;
   border-radius: 26px 26px 26px 8px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.1);
-  font-size: clamp(19px, 5.2vw, 25px);
+  font-size: clamp(23px, 6.4vw, 31px);
   font-weight: 800;
-  line-height: 1.4;
+  line-height: 1.38;
   text-align: center;
   word-wrap: break-word;
   pointer-events: none;
@@ -3667,8 +3667,8 @@ body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header::befor
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(to bottom, var(--lg-header-fade-top) 0%, var(--lg-header-fade-mid) 56%, transparent 100%);
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, 0.48) 74%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, 0.48) 74%, transparent 100%);
 }
@@ -3695,8 +3695,11 @@ body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header > .ico
 body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header > .icon-btn:active {
   transform: scale(0.92);
 }
-/* Glass ring on chat avatar + rounded glass pill for contact name & status */
+/* Glass ring on chat avatar + compact rounded glass pill matching 39px action capsules */
 body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header #chatAvatar {
+  width: 37px !important;
+  height: 37px !important;
+  min-width: 37px !important;
   box-shadow:
     0 0 0 1.5px var(--lg-border),
     var(--lg-shadow) !important;
@@ -3707,8 +3710,14 @@ body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-
   -webkit-backdrop-filter: var(--lg-blur) !important;
   border: 1px solid var(--lg-border) !important;
   border-radius: 999px !important;
-  padding: 4px 13px !important;
-  min-height: 39px;
+  padding: 0 12px !important;
+  height: 39px !important;
+  min-height: 39px !important;
+  max-height: 39px !important;
+  box-sizing: border-box !important;
+  flex: 0 1 auto !important;
+  margin-inline-end: auto !important;
+  max-width: min(56vw, 220px) !important;
   min-width: 0;
   overflow: hidden;
   display: flex;
@@ -3719,6 +3728,32 @@ body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-
     inset 0 -1px 0.5px var(--lg-specular-bottom),
     0 0 0 0.75px var(--lg-border-outer),
     var(--lg-shadow) !important;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-header-name {
+  font-size: 13.5px !important;
+  line-height: 1.15 !important;
+  padding-block: 0 !important;
+  gap: 4px !important;
+}
+body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-header-status {
+  font-size: 10.5px !important;
+  line-height: 1.15 !important;
+  margin-top: 1px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+/* 120Hz Keyboard/IME smoothness: isolate layout and pause expensive glass blur during keyboard slide animation */
+.messages { contain: layout style; }
+.chat-item, .conv-item { contain: layout style; }
+body.ime-transitioning.liquid-glass .chat-header::before,
+body.ime-transitioning.liquid-glass .chat-header > .icon-btn,
+body.ime-transitioning.liquid-glass .chat-header .chat-header-info,
+body.ime-transitioning.liquid-glass .composer,
+body.ime-transitioning.liquid-glass .composer-pill {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
 }
 body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-search-wrap.active {
   background: var(--lg-surface-strong) !important;
@@ -4564,7 +4599,7 @@ body.liquid-glass #imageViewerReply {
         <div class="setting-row" id="privacyScreenSettingRow">
           <div class="setting-info">
             <div class="setting-label" data-i18n-ar="شاشة الخصوصية" data-i18n-en="Privacy Screen">شاشة الخصوصية</div>
-            <div class="setting-desc" data-i18n-ar="اضغط 3 مرات في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها" data-i18n-en="Triple-tap an empty area in chat to hide or reveal messages">اضغط 3 مرات في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها</div>
+            <div class="setting-desc" data-i18n-ar="اضغط مرتين متتاليتين في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها" data-i18n-en="Double-tap an empty area in chat to hide or reveal messages">اضغط مرتين متتاليتين في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها</div>
           </div>
           <div class="toggle" id="privacyScreenToggle" role="switch" aria-checked="false"></div>
         </div>
@@ -5445,8 +5480,16 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
           const resolvedHasMore = hadLoadedOlder
             ? (prev.hasMoreHistory !== false)
             : (typeof c.hasMoreHistory === 'boolean' ? c.hasMoreHistory : (typeof c.totalMessages === 'number' ? c.totalMessages > mergedMsgs.length : false));
+          const _lastVisibleMsg = (() => {
+            for (let i = mergedMsgs.length - 1; i >= 0; i--) {
+              if (mergedMsgs[i] && !mergedMsgs[i].deletedForMe) return mergedMsgs[i];
+            }
+            return null;
+          })();
+          const _lastIsMine = !!(_lastVisibleMsg && (_lastVisibleMsg.senderId === 'me' || _lastVisibleMsg.isMine === true));
           return {
             ...c,
+            unread: _lastIsMine ? 0 : (Number(c.unread) || 0),
             messages: mergedMsgs,
             hasMoreHistory: resolvedHasMore,
             oldestCursorSentAt: oldestMerged ? (Number(oldestMerged.sentAt || oldestMerged.ts) || c.oldestCursorSentAt || 0) : (c.oldestCursorSentAt || 0),
@@ -5813,17 +5856,30 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         }
       } else {
         conv.messages.push(msg);
-        if (!chatVisibleNow && msg.senderId !== 'me') {
+        const isOwnMsg = msg.senderId === 'me' || msg.isMine === true || (state.currentUser && state.currentUser.nodeId && msg.senderId === state.currentUser.nodeId);
+        if (!chatVisibleNow && !isOwnMsg) {
           conv.unread = (conv.unread || 0) + 1;
-        } else if (chatVisibleNow && msg.senderId !== 'me' && typeof scrollBottomTracker !== 'undefined') {
+        } else if (chatVisibleNow && !isOwnMsg && typeof scrollBottomTracker !== 'undefined') {
           scrollBottomTracker.onIncomingMessage(msg);
           syncScrollToBottomButtonUI();
+        } else if (isOwnMsg) {
+          conv.unread = 0;
+          if (chatVisibleNow && typeof scrollBottomTracker !== 'undefined') {
+            scrollBottomTracker.reset();
+            syncScrollToBottomButtonUI();
+          }
         }
       }
       conv.messages = sortMessagesCausally(conv.messages);
       if (uiState.typingConvs) uiState.typingConvs.delete(conv.id);
       if (chatVisibleNow) { showTypingIndicator(false); checkVisibleMessagesAndMarkRead(); }
-      renderAll();
+      const _isOwnSentNow = msg.senderId === 'me' || msg.isMine === true || (state.currentUser && state.currentUser.nodeId && msg.senderId === state.currentUser.nodeId);
+      if (chatVisibleNow && _isOwnSentNow && isBrandNew) {
+        renderConversations();
+        renderMessages(true);
+      } else {
+        renderAll();
+      }
       if (chatVisibleNow && msg.senderId !== 'me') {
         setTimeout(checkVisibleMessagesAndMarkRead, 50);
         if (isBrandNew && msg.bubbleColor === 'FX:stars_burst' && window.playDevIncomingMessageBurst) {
@@ -5857,20 +5913,38 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   },
 
   onTypingChanged: function(activeConvs) { try { const list = typeof activeConvs === 'string' ? JSON.parse(activeConvs) : (Array.isArray(activeConvs) ? activeConvs : []); uiState.typingConvs = new Set(list); clearTimeout(uiState._typingSafetyTimer); if (uiState.typingConvs.size > 0) { uiState._typingSafetyTimer = setTimeout(() => { uiState.typingConvs.clear(); if (state.activeConversationId) showTypingIndicator(false); }, 4500); } const activeId = state.activeConversationId; if (activeId) { const isTyping = uiState.typingConvs.has(activeId); showTypingIndicator(isTyping); const statusEl = $('#chatStatus'); if (statusEl) { if (isTyping) { statusEl.textContent = 'يكتب الآن...'; statusEl.className = 'chat-header-status online'; } else { const conv = getActiveConv(); const contact = conv ? getContact(conv.contactId) : null; if (conv && (conv.id === 'nearby' || conv.isRoom)) { statusEl.textContent = (contact && contact.status) || 'الأجهزة المتصلة قريباً منك'; statusEl.className = 'chat-header-status online'; } else if (conv && contact) { statusEl.textContent = contact.status || ''; statusEl.className = 'chat-header-status' + (contact.online ? ' online' : ''); } } } } } catch (e) {} }, onAttachmentSaved: function(msgId, ok, msg) { showToast(msg || (ok ? 'تم حفظ الصورة في المعرض' : 'تعذر حفظ الصورة')); }, onTransferProgress: function(msgId, percent, bytesTransferred, totalBytes) {
-    const conv = getActiveConv();
-    if (!conv) return;
-    const msg = conv.messages.find(m => m.id === msgId || m.attachmentHash === msgId);
-    if (!msg) return;
-    msg.transferProgress = percent;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    let matchedConv = null;
+    let msg = null;
+    const activeConv = getActiveConv();
+    if (activeConv) {
+      msg = (activeConv.messages || []).find(m => m.id === msgId || m.attachmentHash === msgId || m.blobHash === msgId);
+      if (msg) matchedConv = activeConv;
+    }
+    if (!msg) {
+      for (const c of (state.conversations || [])) {
+        const found = (c.messages || []).find(m => m.id === msgId || m.attachmentHash === msgId || m.blobHash === msgId);
+        if (found) { msg = found; matchedConv = c; break; }
+      }
+    }
+    if (!msg || !matchedConv) return;
+    msg.transferProgress = pct;
     msg.bytesTransferred = bytesTransferred;
     msg.totalBytes = totalBytes;
-    if (state.activeConversationId === conv.id) {
-      const key = msg.attachmentHash || msg.id;
-      const p = document.querySelector('[data-progress-val="' + key + '"]');
-      const b = document.querySelector('[data-progress-bar="' + key + '"]');
+    if (state.activeConversationId === matchedConv.id) {
+      const key = msg.attachmentHash || msg.blobHash || msg.id;
+      const escKey = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(key)) : String(key);
+      const wrap = document.querySelector('[data-progress-wrap="' + escKey + '"]');
+      const p = document.querySelector('[data-progress-val="' + escKey + '"]');
+      const b = document.querySelector('[data-progress-bar="' + escKey + '"]');
+      const sub = document.querySelector('[data-progress-sub="' + escKey + '"]');
       if (p && b) {
-        p.textContent = percent + '%';
-        b.style.width = percent + '%';
+        if (wrap) wrap.style.display = (pct < 100) ? 'block' : 'none';
+        p.textContent = pct + '%' + (totalBytes > 0 ? (' · ' + formatFileSize(bytesTransferred || 0) + ' / ' + formatFileSize(totalBytes)) : '');
+        b.style.width = pct + '%';
+        if (sub && pct < 100) {
+          sub.textContent = window._t ? window._t('جارٍ التنزيل عبر الشبكة...', 'Downloading over mesh...') : 'جارٍ التنزيل عبر الشبكة...';
+        }
       } else {
         renderMessages();
       }
@@ -6368,7 +6442,8 @@ function renderConversations() {
     const preview = last
       ? (last.senderId === 'me' ? (window._t ? window._t('أنت: ', 'You: ') : 'أنت: ') : '') + ((last.isTiny || /^\u2063TINY:/.test(last.text || '')) ? '⤓ ' : '') + previewText(last)
       : (window._t ? window._t('لا توجد رسائل بعد', 'No messages yet') : 'لا توجد رسائل بعد');
-    const showBadge = c.unread > 0 && !c.muted;
+    const lastIsMine = !!(last && (last.senderId === 'me' || last.isMine === true));
+    const showBadge = c.unread > 0 && !c.muted && !lastIsMine;
     const time = last ? formatConvTime(last.ts) : '';
     const isCommunity = (c.id === 'nearby' || c.isRoom); const finalDisplayName = isCommunity ? (window._t ? window._t('\u0627\u0644\u0645\u062C\u062A\u0645\u0639', 'Community') : '\u0627\u0644\u0645\u062C\u062A\u0645\u0639') : convDisplayName; const peerFx = (!isCommunity && !c.isGroup && window._getPeerCosmetics) ? window._getPeerCosmetics(contact) : null; const frameCls = (peerFx && peerFx.frame && peerFx.frame !== 'none') ? ('frame-' + peerFx.frame) : 'frame-none'; const badgeHtml = (peerFx && peerFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(peerFx, false) : ''; const userBadgeHtml = (!isCommunity && !c.isGroup && window._renderUserVerifiedBadgeHtml) ? window._renderUserVerifiedBadgeHtml(contact.id) : ''; const [c1, c2] = isCommunity ? ['#0ea5e9', '#6366f1'] : getAvatarGradient(finalDisplayName);
     const avatarStyle = isCommunity ? 'background:linear-gradient(135deg, #0ea5e9, #6366f1);' : (contact.avatar ? 'background:#eee;' : `background:linear-gradient(135deg,${c1},${c2});`);
@@ -6509,6 +6584,8 @@ function setLastActiveConv(convId) {
 function recordConvScroll(convId, container) {
   if (!convId || !container) return;
   if (container.clientHeight <= 0 || container.scrollHeight <= 0) return;
+  if (container.offsetParent === null || document.body.classList.contains('ime-transitioning')) return;
+  if (typeof isChatActuallyVisible === 'function' && !isChatActuallyVisible(convId)) return;
   const distFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
   const atBottom = distFromBottom < 80;
   let anchorMsgId = null;
@@ -6714,7 +6791,14 @@ function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!
   const pendingOpen = (uiState.pendingOpenTarget && String(uiState.pendingOpenTarget.convId) === String(conv.id)) ? uiState.pendingOpenTarget : null;
   const hasUnreadTarget = !!(pendingOpen && pendingOpen.firstUnreadMsgId && visibleMessages.some(m => String(m.id) === String(pendingOpen.firstUnreadMsgId)));
   const isOpeningConv = convChanged || !!pendingOpen || (prevScrollHeight === 0 && visibleMessages.length > 0);
-  const savedScroll = loadScrollState().byConv[String(conv.id)] || null;
+  let savedScroll = loadScrollState().byConv[String(conv.id)] || null;
+  if (isOpeningConv && savedScroll && !savedScroll.atBottom) {
+    const newestMsgTs = visibleMessages.length > 0 ? (Number(visibleMessages[visibleMessages.length - 1].ts || visibleMessages[visibleMessages.length - 1].sentAt) || 0) : 0;
+    const savedAt = Number(savedScroll.updatedAt) || 0;
+    if ((newestMsgTs > 0 && savedAt > 0 && newestMsgTs > savedAt) || (Number(savedScroll.scrollTop) || 0) <= 2) {
+      savedScroll = null;
+    }
+  }
   const plan = resolveConversationScrollPlan({
     isOpeningConv,
     unreadCount: pendingOpen ? pendingOpen.unreadCount : 0,
@@ -6768,6 +6852,21 @@ function checkVisibleMessagesAndMarkRead() { const conv = getActiveConv(); if (!
     layoutTinyTexts(container);
     if (plan.action === 'bottom') {
       container.scrollTop = container.scrollHeight;
+      const _lockConvId = String(conv.id);
+      let _userInterruptedScroll = false;
+      const _onUserScroll = () => { _userInterruptedScroll = true; };
+      container.addEventListener('touchstart', _onUserScroll, { passive: true, once: true });
+      container.addEventListener('wheel', _onUserScroll, { passive: true, once: true });
+      const _repinBottom = () => {
+        if (_userInterruptedScroll || String(state.activeConversationId) !== _lockConvId) return;
+        container.scrollTop = container.scrollHeight;
+        if (typeof syncScrollToBottomFromContainer === 'function') syncScrollToBottomFromContainer(container);
+      };
+      requestAnimationFrame(_repinBottom);
+      setTimeout(_repinBottom, 120);
+      container.querySelectorAll('img').forEach(img => {
+        if (!img.complete) img.addEventListener('load', _repinBottom, { once: true });
+      });
     } else if (plan.action === 'unread') {
       const targetEl = container.querySelector('#unreadBoundary') || container.querySelector(`[data-msg-id="${plan.targetMsgId}"]`);
       if (targetEl) {
@@ -6895,23 +6994,41 @@ function messageHtml(m, conv, searchQ) {
     } else if (m.data) {
       bodyContent += `<div class="msg-image" data-view-image="${m.data}" data-msg-id="${m.id}"><img src="${m.data}" alt="" loading="lazy" draggable="false"/></div>`;
     } else {
+      const _imgTitle = window._t ? window._t('📷 صورة مشفرة', '📷 Encrypted photo') : '📷 صورة مشفرة';
+      const _imgTapTip = window._t ? window._t('اضغط لتنزيل الصورة عبر الشبكة', 'Tap to download photo over mesh') : 'اضغط لتنزيل الصورة عبر الشبكة';
+      const _isDownloadingImg = (m.transferProgress !== undefined && m.transferProgress > 0 && m.transferProgress < 100);
+      const _imgSub = _isDownloadingImg
+        ? (window._t ? window._t('جارٍ التنزيل عبر الشبكة...', 'Downloading over mesh...') : 'جارٍ التنزيل عبر الشبكة...')
+        : (window._t ? window._t('اضغط للتنزيل عبر الشبكة', 'Tap to download over mesh') : 'اضغط للتنزيل عبر الشبكة');
+      const _imgProgKey = escapeHtml(m.attachmentHash || m.blobHash || m.id);
+      const _imgPct = _isDownloadingImg ? Math.max(0, Math.min(100, Math.round(Number(m.transferProgress) || 0))) : 0;
       bodyContent += `
-        <div class="msg-file" data-save-attachment="${m.id}" style="cursor:pointer;" title="اضغط لتنزيل الصورة عبر الشبكة">
+        <div class="msg-file" data-save-attachment="${m.id}" style="cursor:pointer;" title="${escapeHtml(_imgTapTip)}">
           <div class="file-icon"><svg><use href="#i-image"/></svg></div>
           <div class="file-info">
-            <div class="file-name">📷 صورة مشفرة</div>
-            <div class="file-size">${m.fileSize ? escapeHtml(formatFileSize(m.fileSize)) + ' • ' : ''}اضغط للتنزيل عبر الشبكة</div>
+            <div class="file-name">${escapeHtml(_imgTitle)}</div>
+            <div class="file-size">${m.fileSize ? escapeHtml(formatFileSize(m.fileSize)) + ' • ' : ''}<span data-progress-sub="${_imgProgKey}">${escapeHtml(_imgSub)}</span></div>
+            <div class="msg-transfer-progress" data-progress-wrap="${_imgProgKey}" style="width:100%;margin:5px 0 1px;display:${_isDownloadingImg ? 'block' : 'none'};">
+              <div style="background:rgba(128,128,128,0.22);height:4px;border-radius:2px;overflow:hidden;">
+                <div data-progress-bar="${_imgProgKey}" style="width:${_imgPct}%;background:var(--accent);height:100%;transition:width 0.2s;"></div>
+              </div>
+              <div style="font-size:10px;color:var(--text-2);margin-top:2px;" data-progress-val="${_imgProgKey}">${_imgPct}%</div>
+            </div>
           </div>
         </div>`;
     }
     if (m.text) bodyContent += `<div style="padding: 4px 0;">${highlightText(m.text, searchQ)}</div>`;
   } else if (m.type === 'file' || m.type === 'video') {
+    const _fileTapTip = window._t ? window._t('اضغط لحفظ أو تنزيل الملف', 'Tap to save or download file') : 'اضغط لحفظ أو تنزيل الملف';
+    const _fileActionLbl = m.blobAvailable
+      ? (window._t ? window._t('اضغط للحفظ في الهاتف', 'Tap to save to device') : 'اضغط للحفظ في الهاتف')
+      : (window._t ? window._t('اضغط للتنزيل والحفظ', 'Tap to download & save') : 'اضغط للتنزيل والحفظ');
     bodyContent += `
-      <div class="msg-file" data-save-attachment="${m.id}" style="cursor:pointer;" title="اضغط لحفظ أو تنزيل الملف">
+      <div class="msg-file" data-save-attachment="${m.id}" style="cursor:pointer;" title="${escapeHtml(_fileTapTip)}">
         <div class="file-icon"><svg><use href="#i-file"/></svg></div>
         <div class="file-info">
-          <div class="file-name">${escapeHtml(m.fileName || (m.type === 'video' ? 'مقطع فيديو' : 'ملف'))}</div>
-          <div class="file-size">${escapeHtml(formatFileSize(m.fileSize || 0))} • ${m.blobAvailable ? 'اضغط للحفظ في الهاتف' : 'اضغط للتنزيل والحفظ'}</div>
+          <div class="file-name">${escapeHtml(m.fileName || (m.type === 'video' ? (window._t ? window._t('مقطع فيديو', 'Video') : 'مقطع فيديو') : (window._t ? window._t('ملف', 'File') : 'ملف')))}</div>
+          <div class="file-size">${escapeHtml(formatFileSize(m.fileSize || 0))} • ${escapeHtml(_fileActionLbl)}</div>
         </div>
       </div>`;
     if (m.text) bodyContent += `<div style="padding: 4px 0;">${highlightText(m.text, searchQ)}</div>`;
@@ -6953,9 +7070,10 @@ function messageHtml(m, conv, searchQ) {
   let reactionsHtml = '';
   reactionsHtml = buildReactionsHtml(m);
 
-  const progKey = escapeHtml(m.attachmentHash || m.id);
-  const progressHtml = (m.transferProgress !== undefined && m.transferProgress < 100)
-    ? `<div class="msg-transfer-progress" style="width:100%;margin:4px 0 2px;"><div style="background:rgba(0,0,0,0.12);height:4px;border-radius:2px;overflow:hidden;"><div data-progress-bar="${progKey}" style="width:${m.transferProgress}%;background:var(--accent);height:100%;transition:width 0.2s;"></div></div><div style="font-size:10px;color:var(--text-2);margin-top:2px;" data-progress-val="${progKey}">${m.transferProgress}%</div></div>`
+  const progKey = escapeHtml(m.attachmentHash || m.blobHash || m.id);
+  const hasInlineImgProg = (m.type === 'image' && !m.viewOnce && !m.data);
+  const progressHtml = (!hasInlineImgProg && m.transferProgress !== undefined && m.transferProgress < 100)
+    ? `<div class="msg-transfer-progress" data-progress-wrap="${progKey}" style="width:100%;margin:4px 0 2px;"><div style="background:rgba(128,128,128,0.22);height:4px;border-radius:2px;overflow:hidden;"><div data-progress-bar="${progKey}" style="width:${m.transferProgress}%;background:var(--accent);height:100%;transition:width 0.2s;"></div></div><div style="font-size:10px;color:var(--text-2);margin-top:2px;" data-progress-val="${progKey}">${m.transferProgress}%</div></div>`
     : '';
 
   const rawBubbleToken = (typeof m.bubbleColor === 'string') ? m.bubbleColor.trim() : '';
@@ -7155,8 +7273,16 @@ function sendMessage() {
       bubbleColor: (!attachment && !isTiny && window._devPendingBubbleColor) ? window._devPendingBubbleColor : null
     };
     conv.messages.push(tempMsg);
-    renderMessages();
+    conv.unread = 0;
+    if (typeof scrollBottomTracker !== 'undefined') {
+      scrollBottomTracker.reset();
+      syncScrollToBottomButtonUI();
+    }
+    renderMessages(true);
     renderConversations();
+    if (window.KnitNative && typeof window.KnitNative.markConversationRead === 'function') {
+      try { window.KnitNative.markConversationRead(conv.id); } catch (_) {}
+    }
 
     if (attachment && attachment.token) {
       window.KnitNative.sendStagedAttachment(conv.id, attachment.token, replyTo || '', viewOnce);
@@ -7187,8 +7313,14 @@ function sendMessage() {
       if (isTiny) { msg.isTiny = true; msg.tinyScale = state.settings.tinyScale; }
     }
     conv.messages.push(msg);
+    conv.unread = 0;
+    if (typeof scrollBottomTracker !== 'undefined') {
+      scrollBottomTracker.reset();
+      syncScrollToBottomButtonUI();
+    }
     save();
-    renderAll();
+    renderConversations();
+    renderMessages(true);
     runDeliveryFlow(conv, msg);
   }
 }
@@ -9572,9 +9704,10 @@ function updateUserUI() {
   }
   const myFx = window._getMyDevCosmetics ? window._getMyDevCosmetics() : (user.cosmetics || null);
   const myNameEl = $('#myName');
+  const myResolvedNodeId = user && (user.nodeId || user.id);
+  const myUserBadgeHtml = (window._renderUserVerifiedBadgeHtml && myResolvedNodeId) ? window._renderUserVerifiedBadgeHtml(myResolvedNodeId) : '';
   if (myNameEl) {
     const myBadgeHtml = (myFx && myFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(myFx, false) : '';
-    const myUserBadgeHtml = (window._renderUserVerifiedBadgeHtml && user && user.id) ? window._renderUserVerifiedBadgeHtml(user.id) : '';
     myNameEl.innerHTML = escapeHtml(user.name) + myBadgeHtml + myUserBadgeHtml;
   }
   const myAvEl = $('#myAvatar');
@@ -11357,6 +11490,24 @@ document.addEventListener('DOMContentLoaded', () => {
       let label = '';
       if (st.phase === 'READY_TO_INSTALL') {
         label = isEn ? 'Update ready — tap to install (' + ver + ')' : 'التحديث جاهز — اضغط للتثبيت (' + ver + ')';
+        const notifPayload = {
+          id: 'p2p_update_ready_' + (ver || 'latest'),
+          dedupKey: 'p2p_update_ready',
+          category: 'update',
+          persistent: true,
+          dismissible: false,
+          action: 'install_p2p_update',
+          titleAr: 'تحديث Wavon جاهز للتثبيت' + (ver ? ' (' + ver + ')' : ''),
+          titleEn: 'Wavon update ready to install' + (ver ? ' (' + ver + ')' : ''),
+          bodyAr: 'اكتمل استقبال التحديث عبر الشبكة القريبة والتحقق من توقيعه بنجاح. يمكنك تثبيته الآن في أي وقت.',
+          bodyEn: 'Nearby mesh update downloaded and signature-verified. You can install it anytime.',
+          timestampMs: Date.now(),
+        };
+        if (window.SystemNotifications && typeof window.SystemNotifications.add === 'function') {
+          window.SystemNotifications.add(notifPayload);
+        } else {
+          window._pendingP2pReadyNotif = notifPayload;
+        }
       } else if (st.phase === 'VERIFYING') {
         label = isEn ? 'Verifying update signature…' : 'جارٍ التحقق من توقيع التحديث…';
       } else if (st.phase === 'PAUSED_AUTO_OFF') {
@@ -12946,6 +13097,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const dismissHtml = (it.dismissible !== false && !it.persistent)
           ? `<button type="button" class="sys-notif-dismiss" data-sys-dismiss="${escapeHtml(it.id)}" aria-label="${escapeHtml(t('إخفاء', 'Dismiss'))}">✕</button>`
           : '';
+        const actionHtml = it.action === 'install_p2p_update'
+          ? `<button type="button" class="sys-notif-action-btn" data-sys-action="install_p2p_update" style="margin-top:6px;align-self:flex-start;padding:6px 12px;border-radius:10px;background:var(--green,#30d158);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer;">${escapeHtml(t('تثبيت التحديث الآن', 'Install Update Now'))}</button>`
+          : '';
         return `<div class="sys-notif-card${it.read ? '' : ' unread'}" data-sys-id="${escapeHtml(it.id)}">
           <div class="sys-notif-card-top">
             <div class="sys-notif-card-title-row">
@@ -12955,6 +13109,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${dismissHtml}
           </div>
           <div class="sys-notif-card-body">${escapeHtml(body)}</div>
+          ${actionHtml}
           <div class="sys-notif-card-foot">
             <span class="sys-notif-cat-pill cat-${escapeHtml(cat)}">${escapeHtml(categoryLabel(cat))}</span>
             <span dir="ltr">${escapeHtml(formatNotifTime(it.timestampMs))}</span>
@@ -12979,6 +13134,7 @@ document.addEventListener('DOMContentLoaded', () => {
         timestampMs: Number(payload.timestampMs) || Date.now(),
         persistent: !!payload.persistent,
         dismissible: payload.dismissible !== false && !payload.persistent,
+        action: payload.action ? String(payload.action) : '',
         read: false,
       };
       if (existsIdx >= 0) {
@@ -13031,6 +13187,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.target && e.target.id === 'systemNotifModal') close();
     });
     document.getElementById('systemNotifList')?.addEventListener('click', (e) => {
+      const actBtn = e.target.closest('[data-sys-action]');
+      if (actBtn) {
+        e.stopPropagation();
+        const act = actBtn.getAttribute('data-sys-action');
+        if (act === 'install_p2p_update' && window.KnitNative && typeof window.KnitNative.installReadyUpdate === 'function') {
+          window.KnitNative.installReadyUpdate();
+        }
+        return;
+      }
       const disBtn = e.target.closest('[data-sys-dismiss]');
       if (disBtn) {
         e.stopPropagation();
@@ -13055,6 +13220,10 @@ document.addEventListener('DOMContentLoaded', () => {
           console.warn('onSystemNotification parse error', e);
         }
       };
+    }
+    if (window._pendingP2pReadyNotif) {
+      add(window._pendingP2pReadyNotif);
+      window._pendingP2pReadyNotif = null;
     }
     syncBadge();
   })();
@@ -13408,7 +13577,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lastTapTime = now;
     lastTapX = cx;
     lastTapY = cy;
-    if (tapCount >= 3) {
+    if (tapCount >= 2) {
       tapCount = 0;
       lastTapTime = 0;
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
@@ -13751,6 +13920,11 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       document.documentElement.removeAttribute('data-amoled');
     }
+    try {
+      if (window.KnitNative && typeof window.KnitNative.setAmoledMode === 'function') {
+        window.KnitNative.setAmoledMode(Boolean(isDark && on));
+      }
+    } catch (_) {}
     const row = document.getElementById('amoledModeRow');
     const tog = document.getElementById('amoledModeToggle');
     if (row) row.hidden = !isDark;
@@ -13767,6 +13941,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   window._syncAmoledModeUI();
+
+  // 120Hz Keyboard/IME smoothness: pause heavy glass blur only during the ~260ms keyboard open/close slide
+  let imeTimer = null;
+  function pulseImeTransition() {
+    document.body.classList.add('ime-transitioning');
+    clearTimeout(imeTimer);
+    imeTimer = setTimeout(() => {
+      document.body.classList.remove('ime-transitioning');
+    }, 280);
+  }
+  document.addEventListener('focusin', (e) => {
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) pulseImeTransition();
+  }, { passive: true });
+  document.addEventListener('focusout', (e) => {
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) pulseImeTransition();
+  }, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', pulseImeTransition, { passive: true });
+  }
 })();
 
 </script>

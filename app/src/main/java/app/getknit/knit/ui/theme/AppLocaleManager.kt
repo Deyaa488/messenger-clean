@@ -80,7 +80,7 @@ object AppLocaleManager {
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LANG, normalized)
-            .commit()
+            .apply()
         val locale = Locale.forLanguageTag(normalized)
         Locale.setDefault(locale)
         _languageFlow.value = normalized

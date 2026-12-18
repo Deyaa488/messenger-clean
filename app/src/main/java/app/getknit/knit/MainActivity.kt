@@ -13,6 +13,7 @@ import app.getknit.knit.ui.theme.AppLocaleManager
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -46,6 +47,7 @@ import app.getknit.knit.ui.share.SharedContent
 import app.getknit.knit.ui.signout.SignOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
 import app.getknit.knit.ui.theme.KnitTheme
 import app.getknit.knit.ui.theme.ThemeMode
@@ -84,6 +86,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        requestHighRefreshRate()
         disableContentCapture()
         watchForUndrawnWindow()
         // A cold-start share: stage the payload before composition so KnitApp opens the picker.
@@ -121,10 +124,7 @@ class MainActivity : ComponentActivity() {
                     ThemeMode.Light -> false
                     ThemeMode.System -> isSystemDark
                 }
-            LaunchedEffect(darkTheme) {
-                val barColor = if (darkTheme) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-                window.statusBarColor = barColor
-                window.navigationBarColor = barColor
+            SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !darkTheme
                     isAppearanceLightNavigationBars = !darkTheme
@@ -298,10 +298,35 @@ class MainActivity : ComponentActivity() {
         if (link != null) relayInviteInbox.offer(link)
     }
 
+    /** Request highest supported display refresh rate (e.g. 120Hz) so OEMs do not throttle WebView/IME to 60Hz. */
+    private fun requestHighRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        runCatching {
+            val currentDisplay = display ?: return
+            val currentMode = currentDisplay.mode
+            val bestMode =
+                currentDisplay.supportedModes
+                    .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
+                    .maxByOrNull { it.refreshRate }
+                    ?: return
+            if (bestMode.modeId != currentMode.modeId && bestMode.refreshRate > currentMode.refreshRate) {
+                window.attributes = window.attributes.apply { preferredDisplayModeId = bestMode.modeId }
+            }
+        }
+    }
+
     /** Stage a notification deep-link route ([EXTRA_ROUTE], e.g. "chat/<id>") into the [RouteInbox]. */
     private fun handleRouteIntent(intent: Intent?) {
-        intent?.getStringExtra(EXTRA_ROUTE)?.let { routeInbox.offer(it) }
+        val raw = intent?.getStringExtra(EXTRA_ROUTE)?.trim() ?: return
+        if (isAllowedNotificationRoute(raw)) {
+            routeInbox.offer(raw)
+        } else {
+            Log.w(TAG, "Blocked disallowed EXTRA_ROUTE from external intent")
+        }
     }
+
+    private fun isAllowedNotificationRoute(route: String): Boolean =
+        route == "requests" || (route.startsWith("chat/") && route.length > 5 && !route.contains(".."))
 
     /** Parse an ACTION_SEND intent into the [ShareInbox]. Other intents (incl. the launcher) are ignored. */
     private fun handleShareIntent(intent: Intent?) {

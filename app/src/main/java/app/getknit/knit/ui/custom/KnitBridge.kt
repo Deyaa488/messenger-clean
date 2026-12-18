@@ -101,6 +101,7 @@ import app.getknit.knit.ui.signout.SignOut
 import app.getknit.knit.ui.voice.VoicePlayer
 import app.getknit.knit.ui.voice.VoiceRecorder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +111,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -248,7 +252,11 @@ class KnitBridge(
     private val initialConversationId: String? = null,
 ) {
     private val ackedReadMessageIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val bridgeExceptionHandler =
+        CoroutineExceptionHandler { _, throwable ->
+            Log.e(KNIT_UI_TAG, "Unhandled KnitBridge coroutine error", throwable)
+        }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + bridgeExceptionHandler)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val json =
         Json {
@@ -261,6 +269,8 @@ class KnitBridge(
     private val viewOncePrefs = context.getSharedPreferences("knit_view_once_consumed", Context.MODE_PRIVATE)
     private val pinStore = ConversationPinStore(context.getSharedPreferences("knit_conv_prefs", Context.MODE_PRIVATE))
     private val devLocalPrefs = context.getSharedPreferences("knit_dev_local", Context.MODE_PRIVATE)
+    private val _amoledMode = MutableStateFlow(devLocalPrefs.getBoolean("amoled_true_black", false))
+    val amoledMode: StateFlow<Boolean> = _amoledMode.asStateFlow()
     private val moderationEngine by lazy { CommunityModerationEngine.shared(context) }
     private val updateAnnouncementValidator by lazy {
         UpdateAnnouncementValidator(currentVersionCode = BuildConfig.VERSION_CODE)
@@ -1481,6 +1491,12 @@ class KnitBridge(
                         replyTo = replyRef,
                     )
                 debugLog("[KT->ENGINE] meshController.sendChat(conv=$conversationId) -> sent=$sent")
+                if (sent) {
+                    runCatching {
+                        val newest = messageRepository.newestSentAt(conversationId) ?: System.currentTimeMillis()
+                        settingsStore.setLastReadAt(conversationId, maxOf(newest, System.currentTimeMillis()))
+                    }
+                }
                 if (!sent) {
                     evaluateJs(
                         "if (window.KnitBridge) window.KnitBridge.onMessageSendFailed(" +
@@ -2310,6 +2326,12 @@ class KnitBridge(
         if (convId.isBlank()) return
         debugLog("[JS->KT] setConversationPinned(convId=$convId, pinned=$pinned)")
         pinStore.setPinned(convId, pinned)
+    }
+
+    @JavascriptInterface
+    fun setAmoledMode(enabled: Boolean) {
+        devLocalPrefs.edit().putBoolean("amoled_true_black", enabled).apply()
+        _amoledMode.value = enabled
     }
 
     @JavascriptInterface

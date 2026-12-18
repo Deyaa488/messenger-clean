@@ -282,7 +282,7 @@ fun KnitApp(startRoute: String? = null) {
             appScope.launch { settings.accept(conversation) }
             navController.openChatInMainList(conversation)
         } else {
-            navController.navigate(route) { popUpTo(Routes.CHAT_LIST) }
+            runCatching { navController.navigate(route) { popUpTo(Routes.CHAT_LIST) } }
         }
         routeInbox.consume()
     }

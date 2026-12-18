@@ -27,6 +27,6 @@ class ConversationPinStore(
         conversationId: String,
         pinned: Boolean,
     ) {
-        prefs.edit().putBoolean(keyFor(conversationId), pinned).commit()
+        prefs.edit().putBoolean(keyFor(conversationId), pinned).apply()
     }
 }

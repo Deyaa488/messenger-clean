@@ -11,6 +11,7 @@ import android.webkit.ConsoleMessage
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -434,6 +436,27 @@ fun CustomMessengerScreen(
         if (!wasReused) webView.addJavascriptInterface(bridge, "KnitNative")
         webView.webViewClient =
             object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): Boolean {
+                    val uri = request?.url ?: return true
+                    val urlStr = uri.toString()
+                    if (urlStr.startsWith("file:///android_asset/") || urlStr == "about:blank") {
+                        return false
+                    }
+                    if (uri.scheme == "https" || uri.scheme == "http") {
+                        runCatching {
+                            val external = android.content.Intent(android.content.Intent.ACTION_VIEW, uri).apply {
+                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(external)
+                        }
+                    }
+                    logUi("Blocked WebView navigation to non-asset URL: ${uri.scheme}")
+                    return true
+                }
+
                 override fun onPageFinished(
                     view: WebView?,
                     url: String?,
@@ -474,14 +497,22 @@ fun CustomMessengerScreen(
 
                 override fun onPermissionRequest(request: PermissionRequest?) {
                     if (request == null) return
-                    val needsAudio = request.resources.any { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
-                    if (needsAudio &&
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
-                    ) {
+                    val originStr = request.origin?.toString().orEmpty()
+                    val isLocalOrigin = originStr.isEmpty() || originStr == "null" || originStr.startsWith("file://")
+                    if (!isLocalOrigin) {
+                        request.deny()
+                        return
+                    }
+                    val allowed = request.resources.filter { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }.toTypedArray()
+                    if (allowed.isEmpty()) {
+                        request.deny()
+                        return
+                    }
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                         pendingWebPermissionRequest = request
                         audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     } else {
-                        request.grant(request.resources)
+                        request.grant(allowed)
                     }
                 }
             }
@@ -519,6 +550,7 @@ fun CustomMessengerScreen(
     }
     val themeMode = settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.System).value
     val liquidGlass = settingsStore.liquidGlass.collectAsStateWithLifecycle(initialValue = false).value
+    val amoledMode by bridge.amoledMode.collectAsStateWithLifecycle()
     LaunchedEffect(bridge, liquidGlass) {
         bridge.pushLiquidGlassState(liquidGlass)
     }
@@ -529,10 +561,18 @@ fun CustomMessengerScreen(
             ThemeMode.Light -> false
             ThemeMode.System -> systemDark
         }
-    LaunchedEffect(isDark) {
-        (context as? android.app.Activity)?.window?.let { win ->
-            val barColor = if (isDark) android.graphics.Color.parseColor("#0F172A") else android.graphics.Color.WHITE
+    val isAmoledActive = isDark && amoledMode
+    SideEffect {
+        (hostActivity ?: AppLocaleManager.findComponentActivity(context))?.window?.let { win ->
+            val barColor =
+                when {
+                    isAmoledActive -> android.graphics.Color.BLACK
+                    isDark -> android.graphics.Color.parseColor("#0F172A")
+                    else -> android.graphics.Color.WHITE
+                }
+            @Suppress("DEPRECATION")
             win.statusBarColor = barColor
+            @Suppress("DEPRECATION")
             win.navigationBarColor = barColor
             androidx.core.view.WindowCompat.getInsetsController(win, win.decorView).apply {
                 isAppearanceLightStatusBars = !isDark
@@ -544,10 +584,16 @@ fun CustomMessengerScreen(
         showInAppCamera = false
         bridge.handlePickerCancelled()
     }
+    val rootBgColor =
+        when {
+            isAmoledActive -> androidx.compose.ui.graphics.Color.Black
+            isDark -> androidx.compose.ui.graphics.Color(0xFF0F172A)
+            else -> androidx.compose.ui.graphics.Color.White
+        }
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
             factory = { webView },
-            modifier = Modifier.fillMaxSize().background(if (isDark) androidx.compose.ui.graphics.Color(0xFF0F172A) else androidx.compose.ui.graphics.Color.White).systemBarsPadding().imePadding(),
+            modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding().imePadding(),
         )
         if (showInAppCamera) {
             PhotoCapture(
