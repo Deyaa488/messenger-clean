@@ -29,296 +29,7 @@
   } catch (_) {}
 })();
 </script>
-<style>html[data-i18n-pending="1"] body { opacity: 0 !important; }
-/* === PHASE 21: AMOLED TRUE BLACK + APP-WIDE LIQUID GLASS + RICH DENSE FROSTED MODALS === */
-
-/* 1) AMOLED True Black Mode (strictly under [data-theme="dark"][data-amoled="true"]) */
-[data-theme="dark"][data-amoled="true"] {
-  --bg: #000000;
-  --bg-2: #0a0a0c;
-  --sidebar-bg: #000000;
-  --chat-bg: #000000;
-  --surface: #0b0b0d;
-  --modal-bg: #0b0b0d;
-  --modal-card-bg: #141416;
-  --surface-2: #141416;
-  --surface-3: #1e1e22;
-  --border: rgba(255, 255, 255, 0.09);
-  --border-2: rgba(255, 255, 255, 0.05);
-  --hover: rgba(255, 255, 255, 0.07);
-  --bubble-received: #141416;
-  --bubble-received-text: #f5f5f7;
-}
-[data-theme="dark"][data-amoled="true"] body {
-  background: #000000 !important;
-}
-[data-theme="dark"][data-amoled="true"] .app,
-[data-theme="dark"][data-amoled="true"] .sidebar,
-[data-theme="dark"][data-amoled="true"] .chat-area,
-[data-theme="dark"][data-amoled="true"] .messages {
-  background-color: #000000;
-}
-[data-theme="dark"][data-amoled="true"] .sidebar-header,
-[data-theme="dark"][data-amoled="true"] .chat-header,
-[data-theme="dark"][data-amoled="true"] .composer {
-  background-color: #000000;
-}
-[data-theme="dark"][data-amoled="true"] .msg.received .msg-bubble {
-  background: #141416;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
-[data-theme="dark"][data-amoled="true"] .settings-card {
-  background: #141416 !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-}
-[data-theme="dark"][data-amoled="true"] .chat-item.active {
-  background: #141416;
-}
-[data-theme="dark"][data-amoled="true"] .search-input {
-  background: #141416;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/* Liquid Glass tokens refined for Light, Dark, and AMOLED */
-body.liquid-glass {
-  --lg-modal-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 249, 255, 0.84) 55%, rgba(255, 255, 255, 0.88) 100%);
-  --lg-modal-blur: blur(34px) saturate(210%) brightness(1.04);
-  --lg-modal-shadow: 0 24px 64px rgba(15, 23, 42, 0.24), 0 4px 16px rgba(15, 23, 42, 0.10);
-}
-[data-theme="dark"] body.liquid-glass {
-  --lg-modal-surface: linear-gradient(155deg, rgba(28, 33, 45, 0.88) 0%, rgba(18, 22, 32, 0.84) 55%, rgba(24, 29, 41, 0.88) 100%);
-  --lg-modal-blur: blur(34px) saturate(200%) brightness(1.06);
-  --lg-modal-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 4px 18px rgba(0, 0, 0, 0.44);
-}
-[data-theme="dark"][data-amoled="true"] body.liquid-glass {
-  --lg-surface: linear-gradient(145deg, rgba(20, 20, 24, 0.76) 0%, rgba(10, 10, 13, 0.64) 55%, rgba(16, 16, 20, 0.72) 100%);
-  --lg-surface-strong: linear-gradient(145deg, rgba(22, 22, 26, 0.86) 0%, rgba(12, 12, 15, 0.78) 100%);
-  --lg-border: rgba(255, 255, 255, 0.20);
-  --lg-border-outer: rgba(0, 0, 0, 0.70);
-  --lg-specular-top: rgba(255, 255, 255, 0.24);
-  --lg-specular-bottom: rgba(255, 255, 255, 0.05);
-  --lg-header-fade-top: rgba(0, 0, 0, 0.88);
-  --lg-header-fade-mid: rgba(0, 0, 0, 0.36);
-  --lg-modal-surface: linear-gradient(155deg, rgba(16, 16, 20, 0.92) 0%, rgba(8, 8, 11, 0.88) 55%, rgba(14, 14, 18, 0.92) 100%);
-  --lg-modal-shadow: 0 28px 76px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
-/* 2) Ensure Android WebView (body.native-app) preserves Liquid Glass blur on ALL glass surfaces */
-body.native-app.liquid-glass .modal,
-body.native-app.liquid-glass .toast,
-body.native-app.liquid-glass .emoji-picker,
-body.native-app.liquid-glass .nearby-peers-bar {
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-}
-body.native-app.liquid-glass .modal {
-  backdrop-filter: var(--lg-modal-blur) !important;
-  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
-}
-
-/* 3) App-Wide Liquid Glass: Main Sidebar Header, Search Bar, Filter Tabs & Nearby Peers */
-body.liquid-glass .sidebar {
-  position: relative;
-}
-body.liquid-glass .sidebar-header {
-  position: relative;
-  z-index: 20;
-  background: transparent !important;
-  border-bottom: none !important;
-  padding: 12px 12px 8px !important;
-  gap: 7px !important;
-}
-body.liquid-glass .sidebar-header::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 118px;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(to bottom, var(--lg-header-fade-top) 0%, var(--lg-header-fade-mid) 58%, transparent 100%);
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 46%, rgba(0, 0, 0, 0.45) 78%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 46%, rgba(0, 0, 0, 0.45) 78%, transparent 100%);
-}
-body.liquid-glass .sidebar-header .me-btn {
-  background: var(--lg-surface-strong) !important;
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-  border: 1px solid var(--lg-border) !important;
-  border-radius: 999px !important;
-  padding-block: 4px !important; padding-inline: 6px 12px !important;
-  min-width: 0;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    inset 0 -1px 0.5px var(--lg-specular-bottom),
-    0 0 0 0.75px var(--lg-border-outer),
-    var(--lg-shadow) !important;
-  transition: transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1) !important;
-}
-body.liquid-glass .sidebar-header .me-btn:active {
-  transform: scale(0.97);
-}
-body.liquid-glass .sidebar-header > .icon-btn {
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  border-radius: 999px !important;
-  background: var(--lg-surface-strong) !important;
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    inset 0 -1px 0.5px var(--lg-specular-bottom),
-    0 0 0 0.75px var(--lg-border-outer),
-    var(--lg-shadow) !important;
-  transition: transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1) !important;
-}
-body.liquid-glass .sidebar-header > .icon-btn:active {
-  transform: scale(0.91);
-}
-body.liquid-glass .sidebar > .search-wrap {
-  position: relative;
-  z-index: 18;
-  padding: 4px 12px 8px !important;
-}
-body.liquid-glass .sidebar > .search-wrap .search-input {
-  border-radius: 999px !important;
-  background: var(--lg-surface-strong) !important;
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    inset 0 -1px 0.5px var(--lg-specular-bottom),
-    0 0 0 0.75px var(--lg-border-outer),
-    0 6px 20px rgba(15, 23, 42, 0.08) !important;
-}
-body.liquid-glass .sidebar .filter-tab {
-  border-radius: 999px !important;
-  background: var(--lg-surface) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow: inset 0 1px 0.5px var(--lg-specular-top), 0 0 0 0.5px var(--lg-border-outer);
-}
-body.liquid-glass .sidebar .filter-tab.active {
-  background: var(--accent) !important;
-  border-color: rgba(255, 255, 255, 0.32) !important;
-  color: #fff !important;
-  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.35), 0 4px 14px rgba(10, 132, 255, 0.32) !important;
-}
-body.liquid-glass .nearby-peers-bar {
-  margin: 4px 12px 8px !important;
-  border-radius: 16px !important;
-  background: var(--lg-surface-strong) !important;
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    0 0 0 0.75px var(--lg-border-outer),
-    0 8px 22px rgba(15, 23, 42, 0.10) !important;
-}
-body.liquid-glass .chat-item.active {
-  background: var(--lg-surface) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    0 0 0 0.5px var(--lg-border-outer),
-    0 4px 14px rgba(15, 23, 42, 0.08) !important;
-}
-
-/* 4) In-Chat Search Bar Circular Glass Close/Nav Buttons */
-body.liquid-glass .chat-header .chat-search-wrap .icon-btn {
-  width: 32px !important;
-  height: 32px !important;
-  min-width: 32px !important;
-  border-radius: 999px !important;
-  background: var(--lg-surface) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    0 0 0 0.5px var(--lg-border-outer) !important;
-}
-
-/* 5) Executive Dense Frosted Glass Modals, Toasts, Emoji Picker & Image Viewer Controls */
-body.liquid-glass .modal-overlay {
-  background: rgba(8, 12, 20, 0.42) !important;
-}
-[data-theme="dark"] body.liquid-glass .modal-overlay {
-  background: rgba(0, 0, 0, 0.62) !important;
-}
-body.liquid-glass .modal {
-  background: var(--lg-modal-surface) !important;
-  backdrop-filter: var(--lg-modal-blur) !important;
-  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
-  border: 1px solid var(--lg-border) !important;
-  border-radius: 22px !important;
-  box-shadow:
-    inset 0 1.5px 1px var(--lg-specular-top),
-    inset 0 -1px 0.5px var(--lg-specular-bottom),
-    0 0 0 0.75px var(--lg-border-outer),
-    var(--lg-modal-shadow) !important;
-}
-body.liquid-glass .modal-header {
-  background: transparent !important;
-  border-bottom: 1px solid var(--border) !important;
-}
-body.liquid-glass .modal-header .icon-btn[data-close] {
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
-  border-radius: 999px !important;
-  background: var(--lg-surface-strong) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    0 0 0 0.5px var(--lg-border-outer),
-    0 4px 12px rgba(0, 0, 0, 0.12) !important;
-}
-body.liquid-glass .modal-header .icon-btn[data-close]:active {
-  transform: scale(0.90);
-}
-body.liquid-glass .toast {
-  background: var(--lg-modal-surface) !important;
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-  border: 1px solid var(--lg-border) !important;
-  border-radius: 999px !important;
-  color: var(--text) !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    0 0 0 0.75px var(--lg-border-outer),
-    var(--lg-shadow) !important;
-}
-body.liquid-glass .emoji-picker {
-  background: var(--lg-modal-surface) !important;
-  backdrop-filter: var(--lg-modal-blur) !important;
-  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
-  border: 1px solid var(--lg-border) !important;
-  border-radius: 20px !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    0 0 0 0.75px var(--lg-border-outer),
-    var(--lg-modal-shadow) !important;
-}
-body.liquid-glass .image-viewer .icon-btn,
-body.liquid-glass #imageViewerSave,
-body.liquid-glass #imageViewerReply {
-  border-radius: 999px !important;
-  background: var(--lg-surface-strong) !important;
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    inset 0 1px 0.5px var(--lg-specular-top),
-    0 0 0 0.5px var(--lg-border-outer),
-    var(--lg-shadow) !important;
-}
-
-</style>
+<style>html[data-i18n-pending="1"] body { opacity: 0 !important; }</style>
 
 <!-- Offline-first P2P messenger: uses native OS emojis without blocking CDN requests -->
 
@@ -4124,6 +3835,296 @@ body.privacy-mode .pinned-msg-banner {
   transform: scale(1.14) translateY(-2px) !important;
   z-index: 3;
 }
+
+
+/* === PHASE 21: AMOLED TRUE BLACK + APP-WIDE LIQUID GLASS + RICH DENSE FROSTED MODALS === */
+
+/* 1) AMOLED True Black Mode (strictly under [data-theme="dark"][data-amoled="true"]) */
+[data-theme="dark"][data-amoled="true"] {
+  --bg: #000000;
+  --bg-2: #0a0a0c;
+  --sidebar-bg: #000000;
+  --chat-bg: #000000;
+  --surface: #0b0b0d;
+  --modal-bg: #0b0b0d;
+  --modal-card-bg: #141416;
+  --surface-2: #141416;
+  --surface-3: #1e1e22;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-2: rgba(255, 255, 255, 0.05);
+  --hover: rgba(255, 255, 255, 0.07);
+  --bubble-received: #141416;
+  --bubble-received-text: #f5f5f7;
+}
+[data-theme="dark"][data-amoled="true"] body {
+  background: #000000 !important;
+}
+[data-theme="dark"][data-amoled="true"] .app,
+[data-theme="dark"][data-amoled="true"] .sidebar,
+[data-theme="dark"][data-amoled="true"] .chat-area,
+[data-theme="dark"][data-amoled="true"] .messages {
+  background-color: #000000;
+}
+[data-theme="dark"][data-amoled="true"] .sidebar-header,
+[data-theme="dark"][data-amoled="true"] .chat-header,
+[data-theme="dark"][data-amoled="true"] .composer {
+  background-color: #000000;
+}
+[data-theme="dark"][data-amoled="true"] .msg.received .msg-bubble {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+[data-theme="dark"][data-amoled="true"] .settings-card {
+  background: #141416 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+[data-theme="dark"][data-amoled="true"] .chat-item.active {
+  background: #141416;
+}
+[data-theme="dark"][data-amoled="true"] .search-input {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Liquid Glass tokens refined for Light, Dark, and AMOLED */
+body.liquid-glass {
+  --lg-modal-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 249, 255, 0.84) 55%, rgba(255, 255, 255, 0.88) 100%);
+  --lg-modal-blur: blur(34px) saturate(210%) brightness(1.04);
+  --lg-modal-shadow: 0 24px 64px rgba(15, 23, 42, 0.24), 0 4px 16px rgba(15, 23, 42, 0.10);
+}
+[data-theme="dark"] body.liquid-glass {
+  --lg-modal-surface: linear-gradient(155deg, rgba(28, 33, 45, 0.88) 0%, rgba(18, 22, 32, 0.84) 55%, rgba(24, 29, 41, 0.88) 100%);
+  --lg-modal-blur: blur(34px) saturate(200%) brightness(1.06);
+  --lg-modal-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 4px 18px rgba(0, 0, 0, 0.44);
+}
+[data-theme="dark"][data-amoled="true"] body.liquid-glass {
+  --lg-surface: linear-gradient(145deg, rgba(20, 20, 24, 0.76) 0%, rgba(10, 10, 13, 0.64) 55%, rgba(16, 16, 20, 0.72) 100%);
+  --lg-surface-strong: linear-gradient(145deg, rgba(22, 22, 26, 0.86) 0%, rgba(12, 12, 15, 0.78) 100%);
+  --lg-border: rgba(255, 255, 255, 0.20);
+  --lg-border-outer: rgba(0, 0, 0, 0.70);
+  --lg-specular-top: rgba(255, 255, 255, 0.24);
+  --lg-specular-bottom: rgba(255, 255, 255, 0.05);
+  --lg-header-fade-top: rgba(0, 0, 0, 0.88);
+  --lg-header-fade-mid: rgba(0, 0, 0, 0.36);
+  --lg-modal-surface: linear-gradient(155deg, rgba(16, 16, 20, 0.92) 0%, rgba(8, 8, 11, 0.88) 55%, rgba(14, 14, 18, 0.92) 100%);
+  --lg-modal-shadow: 0 28px 76px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* 2) Ensure Android WebView (body.native-app) preserves Liquid Glass blur on ALL glass surfaces */
+body.native-app.liquid-glass .modal,
+body.native-app.liquid-glass .toast,
+body.native-app.liquid-glass .emoji-picker,
+body.native-app.liquid-glass .nearby-peers-bar {
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+}
+body.native-app.liquid-glass .modal {
+  backdrop-filter: var(--lg-modal-blur) !important;
+  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
+}
+
+/* 3) App-Wide Liquid Glass: Main Sidebar Header, Search Bar, Filter Tabs & Nearby Peers */
+body.liquid-glass .sidebar {
+  position: relative;
+}
+body.liquid-glass .sidebar-header {
+  position: relative;
+  z-index: 20;
+  background: transparent !important;
+  border-bottom: none !important;
+  padding: 12px 12px 8px !important;
+  gap: 7px !important;
+}
+body.liquid-glass .sidebar-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 118px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--lg-header-fade-top) 0%, var(--lg-header-fade-mid) 58%, transparent 100%);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 46%, rgba(0, 0, 0, 0.45) 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 46%, rgba(0, 0, 0, 0.45) 78%, transparent 100%);
+}
+body.liquid-glass .sidebar-header .me-btn {
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 999px !important;
+  padding-block: 4px !important; padding-inline: 6px 12px !important;
+  min-width: 0;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1) !important;
+}
+body.liquid-glass .sidebar-header .me-btn:active {
+  transform: scale(0.97);
+}
+body.liquid-glass .sidebar-header > .icon-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1) !important;
+}
+body.liquid-glass .sidebar-header > .icon-btn:active {
+  transform: scale(0.91);
+}
+body.liquid-glass .sidebar > .search-wrap {
+  position: relative;
+  z-index: 18;
+  padding: 4px 12px 8px !important;
+}
+body.liquid-glass .sidebar > .search-wrap .search-input {
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    0 6px 20px rgba(15, 23, 42, 0.08) !important;
+}
+body.liquid-glass .sidebar .filter-tab {
+  border-radius: 999px !important;
+  background: var(--lg-surface) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow: inset 0 1px 0.5px var(--lg-specular-top), 0 0 0 0.5px var(--lg-border-outer);
+}
+body.liquid-glass .sidebar .filter-tab.active {
+  background: var(--accent) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.35), 0 4px 14px rgba(10, 132, 255, 0.32) !important;
+}
+body.liquid-glass .nearby-peers-bar {
+  margin: 4px 12px 8px !important;
+  border-radius: 16px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.75px var(--lg-border-outer),
+    0 8px 22px rgba(15, 23, 42, 0.10) !important;
+}
+body.liquid-glass .chat-item.active {
+  background: var(--lg-surface) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.5px var(--lg-border-outer),
+    0 4px 14px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* 4) In-Chat Search Bar Circular Glass Close/Nav Buttons */
+body.liquid-glass .chat-header .chat-search-wrap .icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.5px var(--lg-border-outer) !important;
+}
+
+/* 5) Executive Dense Frosted Glass Modals, Toasts, Emoji Picker & Image Viewer Controls */
+body.liquid-glass .modal-overlay {
+  background: rgba(8, 12, 20, 0.42) !important;
+}
+[data-theme="dark"] body.liquid-glass .modal-overlay {
+  background: rgba(0, 0, 0, 0.62) !important;
+}
+body.liquid-glass .modal {
+  background: var(--lg-modal-surface) !important;
+  backdrop-filter: var(--lg-modal-blur) !important;
+  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    inset 0 1.5px 1px var(--lg-specular-top),
+    inset 0 -1px 0.5px var(--lg-specular-bottom),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-modal-shadow) !important;
+}
+body.liquid-glass .modal-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+body.liquid-glass .modal-header .icon-btn[data-close] {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.5px var(--lg-border-outer),
+    0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+body.liquid-glass .modal-header .icon-btn[data-close]:active {
+  transform: scale(0.90);
+}
+body.liquid-glass .toast {
+  background: var(--lg-modal-surface) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 999px !important;
+  color: var(--text) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+}
+body.liquid-glass .emoji-picker {
+  background: var(--lg-modal-surface) !important;
+  backdrop-filter: var(--lg-modal-blur) !important;
+  -webkit-backdrop-filter: var(--lg-modal-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.75px var(--lg-border-outer),
+    var(--lg-modal-shadow) !important;
+}
+body.liquid-glass .image-viewer .icon-btn,
+body.liquid-glass #imageViewerSave,
+body.liquid-glass #imageViewerReply {
+  border-radius: 999px !important;
+  background: var(--lg-surface-strong) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-specular-top),
+    0 0 0 0.5px var(--lg-border-outer),
+    var(--lg-shadow) !important;
+}
+
 
 </style>
 <script>(function(){try{var p=JSON.parse(localStorage.getItem('knit-ui-prefs-v2')||'{}');var t=p.theme||localStorage.getItem('knit-theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('wavon_amoled_black_v1')==='1')document.documentElement.setAttribute('data-amoled','true');}catch(_){}})();</script></head>
@@ -11232,6 +11233,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const AR_MAP = Object.fromEntries(Object.entries(EN_MAP).map(([ar, en]) => [en, ar]));
 
   function applyWebLanguage(lang) {
+    try {
     const isEn = (lang === 'en');
     document.documentElement.lang = isEn ? 'en' : 'ar';
     document.documentElement.dir = isEn ? 'ltr' : 'rtl';
@@ -11252,10 +11254,10 @@ document.addEventListener('DOMContentLoaded', () => {
         mySt.textContent = isEn ? 'Searching for nearby devices...' : 'البحث عن أجهزة قريبة...';
       }
     }
-    if (typeof renderConversations === 'function' && typeof state !== 'undefined' && Array.isArray(state.conversations) && state.conversations.length) {
+    if (typeof renderConversations === 'function' && typeof state !== 'undefined' && state && Array.isArray(state.conversations) && state.conversations.length) {
       try { renderConversations(); } catch (_) {}
     }
-    if (typeof renderMessages === 'function' && typeof state !== 'undefined' && state.activeConversationId) {
+    if (typeof renderMessages === 'function' && typeof state !== 'undefined' && state && state.activeConversationId) {
       try { renderMessages(false); } catch (_) {}
     }
     const map = isEn ? EN_MAP : AR_MAP;
@@ -11277,7 +11279,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.SystemNotifications && typeof window.SystemNotifications.render === 'function') {
       window.SystemNotifications.render();
     }
-    document.documentElement.removeAttribute('data-i18n-pending');
+    } finally {
+      document.documentElement.removeAttribute('data-i18n-pending');
+    }
   }
 
   let currentLang = 'ar';
