@@ -1,6 +1,10 @@
 package app.getknit.knit.ui.settings
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -56,8 +60,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,21 +112,66 @@ fun AppSettingsScreen(
     onNavigateDeveloperInfo: () -> Unit,
     onOpenDevMenu: () -> Unit,
     onSignOutAndWipe: () -> Unit,
-    onRequestLanguageDialog: () -> Unit = {},
-    onRequestTinyCustomDialog: () -> Unit = {},
-    onRequestCustomWallpaperPicker: (mode: String) -> Unit = {},
-    onRequestP2pStatusDialog: () -> Unit = {},
-    onRequestSignOutConfirm: () -> Unit = {},
     viewModel: AppSettingsViewModel = koinViewModel(),
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val palette =
+        rememberAnimatedAppSettingsPalette(
+            isDark = uiState.isDark,
+            isAmoled = uiState.isAmoledActive,
+            isLiquidGlass = uiState.prefs.liquidGlass,
+        )
+
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showTinyDialog by remember { mutableStateOf(false) }
+    var showP2pStatusDialog by remember { mutableStateOf(false) }
+    var showDevCodeDialog by remember { mutableStateOf(false) }
+    var showSignOutConfirmDialog by remember { mutableStateOf(false) }
+    var pendingWallpaperMode by rememberSaveable { mutableStateOf(AppUiPrefs.THEME_LIGHT) }
+
+    val wallpaperPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val targetMode = pendingWallpaperMode
+            val isEn = uiState.isEnglish
+            scope.launch {
+                val saved =
+                    withContext(Dispatchers.IO) {
+                        val bytes = decodeDownscaledWallpaperJpeg(context, uri)
+                        if (bytes != null) viewModel.setCustomWallpaperBytes(targetMode, bytes) else false
+                    }
+                val msg =
+                    if (saved) {
+                        if (isEn) "Wallpaper updated" else "تم تحديث الخلفية بنجاح"
+                    } else {
+                        if (isEn) "Could not load selected image" else "تعذر تحميل الصورة المختارة"
+                    }
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                AppSettingsEvent.OpenDevCodeDialog -> showDevCodeDialog = true
+                is AppSettingsEvent.DevCodeResult -> {
+                    if (event.unlocked) {
+                        val msg = if (viewModel.uiState.value.isEnglish) "Developer options unlocked" else "تم تفعيل خيارات المطور"
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
 
     BackHandler(onBack = onClose)
 
     AppSettingsContent(
         uiState = uiState,
         onClose = onClose,
-        onOpenLanguageDialog = onRequestLanguageDialog,
+        onOpenLanguageDialog = { showLanguageDialog = true },
         onShareApp = onShareApp,
         onPrivacyScreenChanged = viewModel::setPrivacyScreenEnabled,
         onPrivacyPhraseChanged = viewModel::setPrivacyPhrase,
@@ -126,20 +184,83 @@ fun AppSettingsScreen(
         onSwipeBackChanged = viewModel::setSwipeBack,
         onSoundChanged = viewModel::setSound,
         onSendOnEnterChanged = viewModel::setSendOnEnter,
-        onOpenTinyCustomDialog = onRequestTinyCustomDialog,
+        onOpenTinyCustomDialog = { showTinyDialog = true },
         onSelectPlainWallpaper = { mode -> viewModel.setWallpaperPlain(mode) },
-        onPickCustomWallpaper = onRequestCustomWallpaperPicker,
+        onPickCustomWallpaper = { mode ->
+            pendingWallpaperMode = mode
+            wallpaperPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
         onNavigateRelays = onNavigateRelays,
         onNavigateLora = onNavigateLora,
         onNavigateYourMesh = onNavigateYourMesh,
         onNavigateDiagnostics = onNavigateDiagnostics,
         onAutoDownloadUpdatesChanged = viewModel::setAutoDownloadUpdates,
-        onOpenP2pStatusDialog = onRequestP2pStatusDialog,
+        onOpenP2pStatusDialog = { showP2pStatusDialog = true },
         onNavigateAdvancedSystemSettings = onNavigateAdvancedSystemSettings,
         onOpenDevMenu = onOpenDevMenu,
-        onRequestSignOutConfirm = onRequestSignOutConfirm,
+        onRequestSignOutConfirm = { showSignOutConfirmDialog = true },
         onNavigateDeveloperInfo = onNavigateDeveloperInfo,
     )
+
+    val dialogDirection = if (uiState.isEnglish) LayoutDirection.Ltr else LayoutDirection.Rtl
+    CompositionLocalProvider(LocalLayoutDirection provides dialogDirection) {
+    if (showLanguageDialog) {
+        AppLanguageDialog(
+            currentLang = uiState.prefs.language,
+            isEn = uiState.isEnglish,
+            palette = palette,
+            onSelect = viewModel::setLanguage,
+            onDismiss = { showLanguageDialog = false },
+        )
+    }
+
+    if (showTinyDialog) {
+        TinyTextCustomDialog(
+            tinyScale = uiState.prefs.tinyScale,
+            tinyOpacity = uiState.prefs.tinyOpacity,
+            isEn = uiState.isEnglish,
+            palette = palette,
+            onScaleChange = viewModel::setTinyScale,
+            onOpacityChange = viewModel::setTinyOpacity,
+            onReset = {
+                viewModel.setTinyScale(AppUiPrefs.DEFAULT_TINY_SCALE)
+                viewModel.setTinyOpacity(AppUiPrefs.DEFAULT_TINY_OPACITY)
+            },
+            onDismiss = { showTinyDialog = false },
+        )
+    }
+
+    if (showP2pStatusDialog) {
+        P2pUpdateStatusDialog(
+            state = uiState.p2pUpdateState,
+            autoDownloadEnabled = uiState.autoDownloadUpdates,
+            isEn = uiState.isEnglish,
+            palette = palette,
+            onDismiss = { showP2pStatusDialog = false },
+        )
+    }
+
+    if (showDevCodeDialog) {
+        DeveloperSecretCodeDialog(
+            isEn = uiState.isEnglish,
+            palette = palette,
+            onSubmit = viewModel::submitDeveloperSecret,
+            onDismiss = { showDevCodeDialog = false },
+        )
+    }
+
+    if (showSignOutConfirmDialog) {
+        SignOutConfirmDialog(
+            isEn = uiState.isEnglish,
+            palette = palette,
+            onConfirm = {
+                viewModel.resetUiPrefsOnSignOut()
+                onSignOutAndWipe()
+            },
+            onDismiss = { showSignOutConfirmDialog = false },
+        )
+    }
+    }
 }
 
 @Composable
