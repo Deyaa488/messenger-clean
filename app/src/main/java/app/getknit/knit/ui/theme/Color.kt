@@ -2,46 +2,43 @@ package app.getknit.knit.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Knit brand palette — a warm coral, ported from the legacy app (colorPrimary #E67474,
-// colorPrimaryDark #ED4854, accent slate #454551, success green #08AD6C) and expanded into a
-// Material 3 scheme. Seeds: primary #E55E4C (warm coral), secondary #454551 (slate),
-// tertiary #08AD6C (green). The green is the app's semantic "good" colour rather than a scheme role:
-// it lives in KnitSemanticColors.positive, because Material You would otherwise derive tertiary from the
-// wallpaper and the online dot could come out the same hue as an error.
+// Wavon brand palette — sleek True Black & Electric Blue (#0A84FF) across Dark/AMOLED
+// and crisp Cool White & Electric Blue across Light mode (replaces legacy Knit coral/rust).
+// Symbol names are kept stable for binary/source compatibility across existing screens.
 
-// Light
-val CoralPrimaryLight = Color(0xFFBD4030)
+// Light (Crisp White + Wavon Electric Blue)
+val CoralPrimaryLight = Color(0xFF0A84FF)
 val CoralOnPrimaryLight = Color(0xFFFFFFFF)
-val CoralPrimaryContainerLight = Color(0xFFFFDBD1)
-val CoralOnPrimaryContainerLight = Color(0xFF3B0A00)
-val CoralSecondaryLight = Color(0xFF5B5B67)
+val CoralPrimaryContainerLight = Color(0xFFD6EBFF)
+val CoralOnPrimaryContainerLight = Color(0xFF002B5C)
+val CoralSecondaryLight = Color(0xFF3A5A8C)
 val CoralOnSecondaryLight = Color(0xFFFFFFFF)
-val CoralSecondaryContainerLight = Color(0xFFE0E0EC)
-val CoralOnSecondaryContainerLight = Color(0xFF181824)
+val CoralSecondaryContainerLight = Color(0xFFE1ECFA)
+val CoralOnSecondaryContainerLight = Color(0xFF0D2240)
 val PositiveLight = Color(0xFF006D43)
 val OnPositiveLight = Color(0xFFFFFFFF)
 val CoralTertiaryContainerLight = Color(0xFF8FF7BD)
 val CoralOnTertiaryContainerLight = Color(0xFF00210F)
-val BackgroundLight = Color(0xFFFFF8F6)
-val OnBackgroundLight = Color(0xFF271814)
-val SurfaceLight = Color(0xFFFFF8F6)
-val OnSurfaceLight = Color(0xFF271814)
-val SurfaceVariantLight = Color(0xFFF5DDD6)
-val OnSurfaceVariantLight = Color(0xFF53433D)
-val OutlineLight = Color(0xFF857369)
-val ErrorLight = Color(0xFFBA1A1A)
+val BackgroundLight = Color(0xFFF5F7FA)
+val OnBackgroundLight = Color(0xFF0F172A)
+val SurfaceLight = Color(0xFFF5F7FA)
+val OnSurfaceLight = Color(0xFF0F172A)
+val SurfaceVariantLight = Color(0xFFE6EEF8)
+val OnSurfaceVariantLight = Color(0xFF475569)
+val OutlineLight = Color(0xFF94A3B8)
+val ErrorLight = Color(0xFFDC2626)
 val OnErrorLight = Color(0xFFFFFFFF)
 
-// Dark
-val CoralPrimaryDark = Color(0xFFFFB5A0)
-val CoralOnPrimaryDark = Color(0xFF5F1500)
-val CoralPrimaryContainerDark = Color(0xFF7E2D17)
-val CoralOnPrimaryContainerDark = Color(0xFFFFDBD1)
-val CoralSecondaryDark = Color(0xFFC5C4D2)
-val CoralOnSecondaryDark = Color(0xFF2D2E39)
-val CoralSecondaryContainerDark = Color(0xFF444450)
-val CoralOnSecondaryContainerDark = Color(0xFFE0E0EC)
-val PositiveDark = Color(0xFF72DAA0)
+// Dark (Pure Black + Midnight Blue + Wavon Electric Blue)
+val CoralPrimaryDark = Color(0xFF389BFF)
+val CoralOnPrimaryDark = Color(0xFF001D3D)
+val CoralPrimaryContainerDark = Color(0xFF0A3366)
+val CoralOnPrimaryContainerDark = Color(0xFFD6EBFF)
+val CoralSecondaryDark = Color(0xFF8AB8F0)
+val CoralOnSecondaryDark = Color(0xFF0A2444)
+val CoralSecondaryContainerDark = Color(0xFF152942)
+val CoralOnSecondaryContainerDark = Color(0xFFD6E6FA)
+val PositiveDark = Color(0xFF30D158)
 val OnPositiveDark = Color(0xFF00391F)
 val CoralTertiaryContainerDark = Color(0xFF005230)
 val CoralOnTertiaryContainerDark = Color(0xFF8FF7BD)
@@ -49,29 +46,21 @@ val BackgroundDark = Color(0xFF000000)
 val OnBackgroundDark = Color(0xFFF1F5F9)
 val SurfaceDark = Color(0xFF000000)
 val OnSurfaceDark = Color(0xFFF1F5F9)
-val SurfaceVariantDark = Color(0xFF1E293B)
-val OnSurfaceVariantDark = Color(0xFFCBD5E1)
-val OutlineDark = Color(0xFF475569)
-val ErrorDark = Color(0xFFFFB4AB)
-val OnErrorDark = Color(0xFF690005)
+val SurfaceVariantDark = Color(0xFF131D2E)
+val OnSurfaceVariantDark = Color(0xFF94A3B8)
+val OutlineDark = Color(0xFF334155)
+val ErrorDark = Color(0xFFFF453A)
+val OnErrorDark = Color(0xFF3B0000)
 
-// Neutral-variant ramp — hue 41.3 / chroma 8.7, the ramp Knit's own surfaceVariant/outline/background
-// constants above already sit on (to within 3/255). Named by tone rather than by role because several
-// roles share one tone: light `inverseSurface` and dark `inverseOnSurface` are both tone 20. Theme.kt
-// maps role → tone, following Material's own assignment (material3 1.4.0, dynamic*ColorScheme31).
-//
-// These exist because `lightColorScheme()`/`darkColorScheme()` default every unset role to Material's
-// BASELINE palette, which is tinted purple — `surfaceContainer` was #F3EDF7 (hue 276°) sitting next to
-// these warm coral surfaces (hue ~14°), under every Card, AlertDialog, DropdownMenu, ModalBottomSheet
-// and scrolled TopAppBar in the app. Regenerate with `python3 scripts/gen-color-scheme.py`.
+// Neutral-variant ramp (cool slate-blue neutrals matching Wavon Black & Blue)
 val NeutralVariant4 = Color(0xFF000000)
-val NeutralVariant12 = Color(0xFF0B0F19)
-val NeutralVariant17 = Color(0xFF111827)
-val NeutralVariant20 = Color(0xFF1E293B)
-val NeutralVariant22 = Color(0xFF1F2937)
-val NeutralVariant24 = Color(0xFF273449)
-val NeutralVariant87 = Color(0xFFEDD5CC)
-val NeutralVariant92 = Color(0xFFFCE3DA)
-val NeutralVariant94 = Color(0xFFFFE9E2)
-val NeutralVariant95 = Color(0xFFFFEDE7)
-val NeutralVariant96 = Color(0xFFFFF1EC)
+val NeutralVariant12 = Color(0xFF0A0F1A)
+val NeutralVariant17 = Color(0xFF101827)
+val NeutralVariant20 = Color(0xFF172235)
+val NeutralVariant22 = Color(0xFF1C2940)
+val NeutralVariant24 = Color(0xFF22324D)
+val NeutralVariant87 = Color(0xFFDCE4F0)
+val NeutralVariant92 = Color(0xFFE8EFF8)
+val NeutralVariant94 = Color(0xFFEEF3FA)
+val NeutralVariant95 = Color(0xFFF2F6FC)
+val NeutralVariant96 = Color(0xFFF6F9FD)
