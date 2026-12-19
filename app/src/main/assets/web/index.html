@@ -2574,6 +2574,12 @@ body {
       -webkit-backdrop-filter: none !important;
       pointer-events: none;
       padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      transition: bottom 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.liquid-glass.chat-view-active #chatActive.emoji-kb-open:not([hidden]) .composer {
+      bottom: var(--emoji-kb-actual-h, var(--emoji-kb-height, 300px)) !important;
+      padding-bottom: 8px !important;
+      z-index: 31 !important;
     }
     body.liquid-glass .composer::before,
     body.liquid-glass .composer::after {
@@ -4129,7 +4135,7 @@ body.liquid-glass .emoji-picker {
   box-shadow: none !important;
 }
 #chatActive.emoji-kb-open .scroll-bottom-btn {
-  bottom: calc(var(--emoji-kb-height, 300px) + 86px) !important;
+  bottom: calc(var(--emoji-kb-actual-h, var(--emoji-kb-height, 300px)) + 86px) !important;
 }
 body.liquid-glass .image-viewer .icon-btn,
 body.liquid-glass #imageViewerSave,
@@ -10524,6 +10530,16 @@ function bindEvents() {
     btn.setAttribute('aria-label', isOpen ? _t('لوحة المفاتيح', 'Keyboard') : _t('إيموجي', 'Emoji'));
   }
 
+  let _emojiKbResizeObserver = null;
+  function syncEmojiKbHeightVar() {
+    const picker = $('#emojiPicker');
+    const chatActive = $('#chatActive');
+    if (!picker || !chatActive || !picker.classList.contains('active')) return 0;
+    const h = Math.round(picker.getBoundingClientRect().height || picker.offsetHeight || 300);
+    chatActive.style.setProperty('--emoji-kb-actual-h', h + 'px');
+    return h;
+  }
+
   window.openEmojiPicker = function() {
     const picker = $('#emojiPicker');
     if (!picker) return;
@@ -10533,20 +10549,38 @@ function bindEvents() {
       $('#composerMoreBtn')?.classList.remove('open');
       $('#composerMoreBtn')?.setAttribute('aria-expanded', 'false');
     }
+    const msgs = $('#messages');
+    const prevClientH = msgs ? msgs.clientHeight : 0;
+    const wasNearBottom = msgs ? (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) <= 140 : false;
     const msgInput = $('#msgInput');
     if (document.activeElement === msgInput) msgInput.blur();
     picker.classList.add('active');
-    $('#chatActive')?.classList.add('emoji-kb-open');
+    const chatActive = $('#chatActive');
+    chatActive?.classList.add('emoji-kb-open');
     setEmojiBtnMode(true);
     const searchEl = $('#emojiSearch');
     if (searchEl) searchEl.value = '';
     const clearBtn = $('#emojiSearchClear');
     if (clearBtn) clearBtn.hidden = true;
     renderEmojiPicker();
+    syncEmojiKbHeightVar();
+    if (typeof ResizeObserver !== 'undefined') {
+      if (_emojiKbResizeObserver) { try { _emojiKbResizeObserver.disconnect(); } catch (_) {} }
+      _emojiKbResizeObserver = new ResizeObserver(() => {
+        syncEmojiKbHeightVar();
+        if (typeof window.syncLiquidGlassComposerLifecycle === 'function') {
+          window.syncLiquidGlassComposerLifecycle();
+        }
+      });
+      _emojiKbResizeObserver.observe(picker);
+    }
     requestAnimationFrame(() => {
-      const msgs = $('#messages');
-      if (msgs && (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) < 220) {
+      syncEmojiKbHeightVar();
+      if (!msgs) return;
+      if (wasNearBottom) {
         msgs.scrollTop = msgs.scrollHeight;
+      } else if (prevClientH > msgs.clientHeight) {
+        msgs.scrollTop += (prevClientH - msgs.clientHeight);
       }
     });
   };
@@ -10554,10 +10588,18 @@ function bindEvents() {
   window.closeEmojiPicker = function() {
     const picker = $('#emojiPicker');
     if (!picker) return;
+    if (_emojiKbResizeObserver) {
+      try { _emojiKbResizeObserver.disconnect(); } catch (_) {}
+      _emojiKbResizeObserver = null;
+    }
     if (picker.classList.contains('active')) {
       picker.classList.remove('active');
     }
-    $('#chatActive')?.classList.remove('emoji-kb-open');
+    const chatActive = $('#chatActive');
+    if (chatActive) {
+      chatActive.classList.remove('emoji-kb-open');
+      chatActive.style.removeProperty('--emoji-kb-actual-h');
+    }
     setEmojiBtnMode(false);
   };
 
