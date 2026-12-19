@@ -89,6 +89,8 @@ fun CustomMessengerScreen(
     initialConversationId: String? = null,
     openConversationId: String? = null,
     onConsumedOpenConversation: () -> Unit = {},
+    openDevMenu: Boolean = false,
+    onConsumedOpenDevMenu: () -> Unit = {},
     onNavigateRoute: (screen: String, param: String?) -> Unit = { _, _ -> },
     onBackFromChat: (() -> Unit)? = null,
 ) {
@@ -255,6 +257,16 @@ fun CustomMessengerScreen(
             logUi("LaunchedEffect handoff: openConversationFromNative($openConversationId)")
             bridge.openConversationFromNative(openConversationId)
             onConsumedOpenConversation()
+        }
+    }
+
+    LaunchedEffect(openDevMenu, webView) {
+        if (openDevMenu) {
+            webView.evaluateJavascript(
+                "if (typeof openModal === 'function') openModal('devMenuModal');",
+                null,
+            )
+            onConsumedOpenDevMenu()
         }
     }
 

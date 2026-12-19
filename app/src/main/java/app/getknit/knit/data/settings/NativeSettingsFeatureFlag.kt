@@ -17,7 +17,7 @@ object NativeSettingsFeatureFlag {
      * Default flag value. Kept `false` during Phase 1–3 until `AppSettingsScreen` is fully wired
      * in Phase 4, then flipped to `true` for comparison before permanent deletion in Phase 5.
      */
-    const val DEFAULT_ENABLED: Boolean = false
+    const val DEFAULT_ENABLED: Boolean = true
 
     fun isEnabled(context: Context): Boolean {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

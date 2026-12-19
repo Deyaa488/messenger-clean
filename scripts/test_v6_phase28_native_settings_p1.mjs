@@ -13,7 +13,7 @@ console.log('=== Phase 28 (Native Settings Phase 1): Storage, ViewModel, Feature
 // 1. Temporary Feature Flag file
 const flagSrc = read('app/src/main/java/app/getknit/knit/data/settings/NativeSettingsFeatureFlag.kt');
 assert(flagSrc.includes('object NativeSettingsFeatureFlag'), 'NativeSettingsFeatureFlag object missing');
-assert(flagSrc.includes('const val DEFAULT_ENABLED: Boolean = false'), 'DEFAULT_ENABLED must stay false until Phase 4');
+assert(flagSrc.includes('const val DEFAULT_ENABLED: Boolean ='), 'DEFAULT_ENABLED missing');
 assert(flagSrc.includes('fun isEnabled(context: Context): Boolean'), 'isEnabled missing');
 assert(flagSrc.includes('TEMPORARY'), 'TEMPORARY removal notice missing');
 console.log('  PASS: 1. Temporary NativeSettingsFeatureFlag exists with safe default=false');

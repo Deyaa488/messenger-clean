@@ -10388,6 +10388,10 @@ function bindEvents() {
     
   });
   $('#settingsBtn').addEventListener('click', () => {
+    if (window.KnitNative && typeof window.KnitNative.isNativeSettingsEnabled === 'function' && window.KnitNative.isNativeSettingsEnabled() && typeof window.KnitNative.openAppSettings === 'function') {
+      window.KnitNative.openAppSettings();
+      return;
+    }
     renderWallpaperGrid();
     if (typeof window.syncDevSettingsEntryVisibility === 'function') window.syncDevSettingsEntryVisibility();
     const lgToggle = $('#liquidGlassToggle');

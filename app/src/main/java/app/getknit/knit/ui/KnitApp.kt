@@ -92,7 +92,11 @@ import app.getknit.knit.ui.review.RateReviewDialog
 import app.getknit.knit.ui.review.ReviewPromptInbox
 import app.getknit.knit.ui.search.SearchScreen
 import app.getknit.knit.ui.settings.ChatSettingsScreen
+import app.getknit.knit.ui.invite.launchApkShareChooser
+import app.getknit.knit.ui.invite.prepareKnitApk
+import app.getknit.knit.ui.settings.AppSettingsScreen
 import app.getknit.knit.ui.settings.SettingsScreen
+import app.getknit.knit.ui.signout.SignOut
 import app.getknit.knit.ui.share.ShareInbox
 import app.getknit.knit.ui.share.ShareTargetScreen
 import app.getknit.knit.ui.theme.KnitMotion
@@ -122,6 +126,8 @@ private object Routes {
     const val FIELD_LOG = "fieldlog"
     const val BLOCKED_USERS = "blocked"
     const val MESSAGE_REQUESTS = "requests"
+    const val APP_SETTINGS = "appSettings"
+    const val OPEN_DEV_MENU = "openDevMenu"
     const val DEVELOPER_INFO = "developerInfo"
     const val ADD_CONTACT = "addContact"
     const val INTERNET_RELAYS = "relays"
@@ -377,6 +383,7 @@ fun KnitApp(startRoute: String? = null) {
             "diagnostics" -> navController.navigate(Routes.DIAGNOSTICS)
             "search" -> navController.navigate(Routes.search(param))
             "about" -> navController.navigate(Routes.ABOUT)
+            "appSettings" -> navController.navigate(Routes.APP_SETTINGS) { launchSingleTop = true }
             "developerInfo" -> navController.navigate(Routes.DEVELOPER_INFO)
         }
     }
@@ -415,12 +422,19 @@ fun KnitApp(startRoute: String? = null) {
                 val openConversationId by entry.savedStateHandle
                     .getStateFlow<String?>(Routes.OPEN_CHAT_ID, null)
                     .collectAsStateWithLifecycle()
+                val openDevMenu by entry.savedStateHandle
+                    .getStateFlow(Routes.OPEN_DEV_MENU, false)
+                    .collectAsStateWithLifecycle()
 
                 CustomMessengerScreen(
                     initialConversationId = null,
                     openConversationId = openConversationId,
                     onConsumedOpenConversation = {
                         entry.savedStateHandle[Routes.OPEN_CHAT_ID] = null
+                    },
+                    openDevMenu = openDevMenu,
+                    onConsumedOpenDevMenu = {
+                        entry.savedStateHandle[Routes.OPEN_DEV_MENU] = false
                     },
                     onNavigateRoute = navigateFromCustomUi
                 )
@@ -678,6 +692,34 @@ fun KnitApp(startRoute: String? = null) {
                         appScope.launch { settings.accept(id) }
                         navController.openChatInMainList(id)
                     },
+                )
+            }
+            composable(Routes.APP_SETTINGS) { entry ->
+                AppSettingsScreen(
+                    onClose = { navController.popFrom(entry) },
+                    onShareApp = {
+                        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                val uri = prepareKnitApk(context)
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                    launchApkShareChooser(context, uri)
+                                }
+                            }
+                        }
+                    },
+                    onNavigateBlockedUsers = { navController.navigate(Routes.BLOCKED_USERS) },
+                    onNavigateBackup = { navController.navigate(Routes.backup(restoreOnly = false)) },
+                    onNavigateRelays = { if (BuildConfig.INTERNET_PLANE) navController.navigate(Routes.INTERNET_RELAYS) },
+                    onNavigateLora = { if (BuildConfig.LORA_PLANE) navController.navigate(Routes.LORA_RADIO) },
+                    onNavigateYourMesh = { navController.navigate(Routes.YOUR_MESH) },
+                    onNavigateDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
+                    onNavigateAdvancedSystemSettings = { navController.navigate(Routes.SETTINGS) },
+                    onNavigateDeveloperInfo = { navController.navigate(Routes.DEVELOPER_INFO) },
+                    onOpenDevMenu = {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(Routes.OPEN_DEV_MENU, true)
+                        navController.popFrom(entry)
+                    },
+                    onSignOutAndWipe = { SignOut.here(context) },
                 )
             }
             composable(Routes.DEVELOPER_INFO) { entry ->
