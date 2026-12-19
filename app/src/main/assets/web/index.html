@@ -56,6 +56,8 @@ img { display: block; max-width: 100%; }
   --sidebar-bg: rgba(255,255,255,0.62);
   --chat-bg: #ffffff;
   --surface: rgba(255,255,255,0.92);
+  --surface-1: var(--surface);
+  --text-1: var(--text);
   --modal-bg: #ffffff;
   --modal-card-bg: #f3f4f6;
   --surface-2: #f2f2f7;
@@ -173,7 +175,8 @@ body {
 .avatar.xl { width: 96px; height: 96px; font-size: 32px; }
 
 .me-info { min-width: 0; text-align: start; }
-.me-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-name { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 4px; min-width: 0; }
+.me-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .me-status { font-size: 12px; color: var(--text-2); }
 
 .icon-btn {
@@ -1233,11 +1236,14 @@ input[type="range"].slider::-moz-range-thumb {
 }
 .emoji-search-row input::placeholder { color: var(--text-2); }
 .emoji-cats {
-  display: flex; gap: 2px; padding: 4px 8px;
+  display: flex; gap: 3px; padding: 4px 8px;
   border-bottom: 1px solid var(--border);
+  overflow-x: auto; flex-wrap: nowrap;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
+.emoji-cats::-webkit-scrollbar { display: none; }
 .emoji-cat {
-  flex: 1; padding: 6px; border-radius: 8px;
+  flex: 0 0 auto; min-width: 34px; padding: 6px; border-radius: 8px;
   font-size: 16px; transition: background 0.15s;
   display: flex; align-items: center; justify-content: center;
 }
@@ -5395,6 +5401,8 @@ body.liquid-glass #imageViewerReply {
 </div>
 
 <script>
+function _t(ar, en) { return (document.documentElement.lang === 'en') ? en : ar; }
+window._t = _t;
 
 /* ============================================================
    KNIT NATIVE ANDROID BRIDGE
@@ -6237,6 +6245,17 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const now = () => Date.now();
+
+window._isUserVerified = function(nodeId) {
+  if (!nodeId || typeof state === 'undefined' || !state || !state.moderation || !Array.isArray(state.moderation.verifiedUsers)) return false;
+  const target = String(nodeId).trim().toLowerCase();
+  return state.moderation.verifiedUsers.some(id => String(id).trim().toLowerCase() === target);
+};
+window._renderUserVerifiedBadgeHtml = function(nodeId) {
+  if (!window._isUserVerified || !window._isUserVerified(nodeId)) return '';
+  const label = window._t ? window._t('حساب موثّق', 'Verified Account') : 'Verified Account';
+  return `<span class="verified-badge user-verified" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="badge-bg" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path class="badge-check" d="M10.54 16.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg></span>`;
+};
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -8606,22 +8625,90 @@ const EMOJI_KEYWORDS = {
   'طعام': '🍔🍕🍟', 'قهوة': '☕', 'قطة': '🐱🐈', 'كلب': '🐶🐕', 'ورد': '🌹🌸',
 };
 let currentEmojiCat = '😀';
+const EMOJI_GROUP_ICONS = ['😀', '👋', '🐻', '🍔', '✈️', '⚽', '💡', '❤️', '🏳️'];
+const EMOJI_RECENT_KEY = 'wavon_recent_emojis_v1';
+let _fullEmojiCatalogLoaded = false;
+let _emojiSearchIndex = [];
+
+function getRecentEmojis() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(EMOJI_RECENT_KEY) || '[]');
+    return Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x.length > 0).slice(0, 32) : [];
+  } catch (_) { return []; }
+}
+function recordRecentEmoji(emoji) {
+  if (!emoji) return;
+  try {
+    const cur = getRecentEmojis().filter(e => e !== emoji);
+    cur.unshift(emoji);
+    localStorage.setItem(EMOJI_RECENT_KEY, JSON.stringify(cur.slice(0, 32)));
+  } catch (_) {}
+}
+function loadFullEmojiCatalog() {
+  if (_fullEmojiCatalogLoaded) return;
+  let tsv = '';
+  try {
+    if (window.KnitNative && typeof window.KnitNative.getEmojiCatalogTsv === 'function') {
+      tsv = String(window.KnitNative.getEmojiCatalogTsv() || '');
+    }
+  } catch (_) {}
+  if (!tsv || tsv.length < 100) return;
+  const byGroup = {};
+  EMOJI_GROUP_ICONS.forEach(ic => { byGroup[ic] = []; });
+  const searchIdx = [];
+  const lines = tsv.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) continue;
+    const parts = line.split('\t');
+    if (parts.length < 4) continue;
+    const emoji = parts[0];
+    const grpIdx = parseInt(parts[1], 10);
+    const name = (parts[3] || '').toLowerCase();
+    const kw = (parts[4] || '').toLowerCase();
+    const catIcon = EMOJI_GROUP_ICONS[grpIdx];
+    if (catIcon && emoji) {
+      byGroup[catIcon].push(emoji);
+      searchIdx.push({ e: emoji, hay: name + ' ' + kw.replace(/\|/g, ' ') });
+    }
+  }
+  if (searchIdx.length >= 500) {
+    Object.keys(EMOJIS).forEach(k => { delete EMOJIS[k]; });
+    EMOJI_GROUP_ICONS.forEach(ic => { if (byGroup[ic].length) EMOJIS[ic] = byGroup[ic]; });
+    _emojiSearchIndex = searchIdx;
+    _fullEmojiCatalogLoaded = true;
+    if (!EMOJIS[currentEmojiCat] && currentEmojiCat !== '🕒') currentEmojiCat = '😀';
+  }
+}
 
 function renderEmojiPicker() {
+  loadFullEmojiCatalog();
   const catsEl = $('#emojiCats');
   const gridEl = $('#emojiGrid');
   const q = ($('#emojiSearch').value || '').trim().toLowerCase();
-  catsEl.innerHTML = Object.keys(EMOJIS).map(cat =>
+  const recents = getRecentEmojis();
+  const catKeys = (recents.length ? ['🕒'] : []).concat(Object.keys(EMOJIS));
+  if (!catKeys.includes(currentEmojiCat)) currentEmojiCat = Object.keys(EMOJIS)[0] || '😀';
+  catsEl.innerHTML = catKeys.map(cat =>
     `<button class="emoji-cat ${cat === currentEmojiCat && !q ? 'active' : ''}" data-cat="${cat}">${cat}</button>`
   ).join('');
   let emojis;
   if (q) {
     const set = new Set();
-    Object.values(EMOJIS).flat().forEach(e => { if (e.includes(q)) set.add(e); });
     Object.entries(EMOJI_KEYWORDS).forEach(([k, v]) => {
       if (k.includes(q) || q.includes(k)) Array.from(v).forEach(e => set.add(e));
     });
+    if (_emojiSearchIndex.length) {
+      for (let i = 0; i < _emojiSearchIndex.length && set.size < 240; i++) {
+        const item = _emojiSearchIndex[i];
+        if (item.e.includes(q) || item.hay.includes(q)) set.add(item.e);
+      }
+    } else {
+      Object.values(EMOJIS).flat().forEach(e => { if (e.includes(q)) set.add(e); });
+    }
     emojis = Array.from(set);
+  } else if (currentEmojiCat === '🕒') {
+    emojis = recents;
   } else {
     emojis = EMOJIS[currentEmojiCat] || [];
   }
@@ -8744,8 +8831,8 @@ function renderNewChatList(query = '') {
           ${c.avatar ? `<img src="${c.avatar}" alt=""/>` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,${c1},${c2});">${escapeHtml(getInitial(c.name))}</div>`}
         </div>
         <div style="flex:1;min-width:0;">
-          <div class="contact-row-name">${escapeHtml(c.name)}</div>
-          <div class="contact-row-status">${existing ? 'محادثة موجودة' : escapeHtml(c.status || '')}</div>
+          <div class="contact-row-name" style="display:flex;align-items:center;gap:4px;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.name)}</span>${window._renderUserVerifiedBadgeHtml ? window._renderUserVerifiedBadgeHtml(c.id) : ''}</div>
+          <div class="contact-row-status">${existing ? _t('محادثة موجودة', 'Existing chat') : escapeHtml(c.status || '')}</div>
         </div>
       </div>`;
   }).join('');
@@ -8811,7 +8898,7 @@ function renderCreateGroupList() {
           ${c.avatar ? `<img src="${c.avatar}" alt=""/>` : escapeHtml(getInitial(c.name))}
         </div>
         <div style="flex:1;min-width:0;">
-          <div class="contact-row-name">${escapeHtml(c.name)}</div>
+          <div class="contact-row-name" style="display:flex;align-items:center;gap:4px;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.name)}</span>${window._renderUserVerifiedBadgeHtml ? window._renderUserVerifiedBadgeHtml(c.id) : ''}</div>
           <div class="contact-row-status">${escapeHtml(c.status || '')}</div>
         </div>
       </div>`;
@@ -9203,6 +9290,7 @@ function initInteractiveSwipeBack() {
   const controller = createSwipeBackController({ edgeZone: EDGE_ZONE });
   let activeTarget = null;
   let animTimer = null;
+  let pendingCommitNav = null;
   let dimEl = null;
 
   function ensureDim() {
@@ -9257,13 +9345,28 @@ function initInteractiveSwipeBack() {
     controller.completeTransition();
   }
 
+  function flushPendingCommitIfAny() {
+    if (typeof pendingCommitNav === 'function') {
+      const fn = pendingCommitNav;
+      pendingCommitNav = null;
+      try { fn(); } catch (_) {}
+      return true;
+    }
+    return false;
+  }
+
   function abortActiveGestureImmediately() {
     const res = controller.cancelLifecycle();
+    if (animTimer && activeTarget) {
+      cleanupStyles(activeTarget, { hideSidebarWithoutFlash: activeTarget.kind === 'chat' });
+      activeTarget = null;
+      flushPendingCommitIfAny();
+      return;
+    }
     if (res.wasTracking && activeTarget) {
       cleanupStyles(activeTarget, { hideSidebarWithoutFlash: activeTarget.kind === 'chat' });
-    } else if (animTimer && activeTarget) {
-      cleanupStyles(activeTarget, { hideSidebarWithoutFlash: activeTarget.kind === 'chat' });
     }
+    pendingCommitNav = null;
     activeTarget = null;
   }
 
@@ -9275,6 +9378,7 @@ function initInteractiveSwipeBack() {
     if (animTimer && activeTarget) {
       cleanupStyles(activeTarget, { hideSidebarWithoutFlash: activeTarget.kind === 'chat' });
       activeTarget = null;
+      flushPendingCommitIfAny();
     }
 
     const target = getActiveSwipeTarget();
@@ -9346,10 +9450,11 @@ function initInteractiveSwipeBack() {
         target.chat.style.transform = `translateX(${res.exitX}px)`;
         target.sidebar.style.transform = 'translateX(0%)';
         if (dimEl) dimEl.style.opacity = '0';
+        pendingCommitNav = () => closeChatOnMobile();
         animTimer = setTimeout(() => {
           cleanupStyles(target, { hideSidebarWithoutFlash: false });
           activeTarget = null;
-          closeChatOnMobile();
+          flushPendingCommitIfAny();
         }, 240);
       } else {
         target.chat.style.transform = 'translateX(0px)';
@@ -9364,8 +9469,9 @@ function initInteractiveSwipeBack() {
       target.modal.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
       if (res.outcome === 'commit' && res.shouldNavigate) {
         target.modal.style.transform = `translateX(${res.exitX}px)`;
+        pendingCommitNav = () => target.overlay.classList.remove('active');
         animTimer = setTimeout(() => {
-          target.overlay.classList.remove('active');
+          flushPendingCommitIfAny();
           cleanupStyles(target);
           activeTarget = null;
         }, 240);
@@ -9926,7 +10032,7 @@ function updateUserUI() {
   const myUserBadgeHtml = (window._renderUserVerifiedBadgeHtml && myResolvedNodeId) ? window._renderUserVerifiedBadgeHtml(myResolvedNodeId) : '';
   if (myNameEl) {
     const myBadgeHtml = (myFx && myFx.badge && window._renderDevBadgeHtml) ? window._renderDevBadgeHtml(myFx, false) : '';
-    myNameEl.innerHTML = escapeHtml(user.name) + myBadgeHtml + myUserBadgeHtml;
+    myNameEl.innerHTML = `<span class="me-name-text">${escapeHtml(user.name)}</span>` + myBadgeHtml + myUserBadgeHtml;
   }
   const myAvEl = $('#myAvatar');
   if (myAvEl) {
@@ -10798,6 +10904,7 @@ function bindEvents() {
     if (!btn) return;
     const input = $('#msgInput');
     const emoji = btn.dataset.emoji;
+  if (typeof recordRecentEmoji === 'function') recordRecentEmoji(emoji);
     const start = input.selectionStart;
     const end = input.selectionEnd;
     const val = input.value;
@@ -12088,7 +12195,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window._isUserVerified = function(nodeId) {
     if (!nodeId || !state || !state.moderation || !Array.isArray(state.moderation.verifiedUsers)) return false;
-    return state.moderation.verifiedUsers.includes(String(nodeId));
+    const target = String(nodeId).trim().toLowerCase();
+    return state.moderation.verifiedUsers.some(id => String(id).trim().toLowerCase() === target);
   };
 
   window._renderUserVerifiedBadgeHtml = function(nodeId) {
@@ -13664,7 +13772,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return `<div class="forward-row${sel ? ' selected' : ''}" data-fwd-id="${escapeHtml(t.id)}">
         <span class="forward-check">${sel ? '✓' : ''}</span>
         <div style="flex:1;min-width:0;">
-          <div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.name)}</div>
+          <div style="font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:4px;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(t.name)}</span>${window._renderUserVerifiedBadgeHtml ? window._renderUserVerifiedBadgeHtml(t.id) : ''}</div>
           <div style="font-size:11.5px;color:var(--text-2);">${escapeHtml(t.sub)}</div>
         </div>
       </div>`;

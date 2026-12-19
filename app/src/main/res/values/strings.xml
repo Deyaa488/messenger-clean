@@ -2171,4 +2171,8 @@
     <string name="settings_p2p_update_status_paused">Update %1$s (%2$d%%) — auto-download paused</string>
     <string name="settings_p2p_update_status_verifying">Verifying update signature…</string>
     <string name="settings_p2p_update_status_ready">Update %1$s ready — tap to install</string>
+    <string name="profile_photo_visibility_title">Who can see my photo</string>
+    <string name="profile_photo_visibility_subtitle">Choose who can see your profile photo; strangers see your initial only.</string>
+    <string name="profile_photo_visibility_contacts">My contacts</string>
+    <string name="profile_photo_visibility_everyone">Everyone</string>
 </resources>

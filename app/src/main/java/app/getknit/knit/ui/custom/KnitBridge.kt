@@ -2223,6 +2223,40 @@ class KnitBridge(
             }
         }
     }
+    @Volatile
+    private var cachedEmojiCatalogTsv: String? = null
+
+    /**
+     * Returns all base (non-skin-tone-variant) Unicode 17.0.0 emojis from assets/emoji/emoji_en.tsv
+     * (1,914 emojis across all 9 official Unicode groups with CLDR names & search keywords) so the
+     * WebView emoji picker covers the complete emoji set with zero extra APK bloat.
+     */
+    @JavascriptInterface
+    fun getEmojiCatalogTsv(): String {
+        cachedEmojiCatalogTsv?.let { return it }
+        return runCatching {
+            val sb = StringBuilder(140_000)
+            context.assets.open("emoji/emoji_en.tsv").bufferedReader(Charsets.UTF_8).use { reader ->
+                reader.forEachLine { line ->
+                    if (line.isNotEmpty() && !(line.startsWith("#") && '	' !in line)) {
+                        val t1 = line.indexOf('	')
+                        if (t1 > 0) {
+                            val t2 = line.indexOf('	', t1 + 1)
+                            if (t2 > t1) {
+                                val t3 = line.indexOf('	', t2 + 1)
+                                if (t3 > t2 && line.substring(t2 + 1, t3) == "0") {
+                                    sb.append(line).append('
+')
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            sb.toString().also { cachedEmojiCatalogTsv = it }
+        }.getOrDefault("")
+    }
+
     @JavascriptInterface
     fun getAppLanguage(): String = AppLocaleManager.getLanguage(context)
 

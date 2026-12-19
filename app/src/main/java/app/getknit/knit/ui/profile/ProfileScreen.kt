@@ -97,6 +97,7 @@ internal data class ProfileFormState(
     val aliasMore: String = "",
     val avatarHash: String?,
     val openToChat: Boolean = false,
+    val avatarVisibility: String = app.getknit.knit.data.settings.SettingsStore.AVATAR_VISIBILITY_CONTACTS,
     val accountCreatedAt: Long? = null,
     val isDirty: Boolean,
 )
@@ -118,6 +119,7 @@ fun ProfileScreen(
     val avatarHash by viewModel.avatarHash.collectAsStateWithLifecycle()
     val cropTarget by viewModel.cropTarget.collectAsStateWithLifecycle()
     val openToChat by viewModel.openToChat.collectAsStateWithLifecycle()
+    val avatarVisibility by viewModel.avatarVisibility.collectAsStateWithLifecycle()
     val accountCreatedAt by viewModel.accountCreatedAt.collectAsStateWithLifecycle()
     val badgeRow by viewModel.badgeRow.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
@@ -171,6 +173,7 @@ fun ProfileScreen(
                 aliasMore = aliasMore,
                 avatarHash = avatarHash,
                 openToChat = openToChat,
+                avatarVisibility = avatarVisibility,
                 accountCreatedAt = accountCreatedAt,
                 isDirty = isDirty,
             ),
@@ -180,6 +183,7 @@ fun ProfileScreen(
         onStatusChange = viewModel::setStatus,
         onStatusCommit = viewModel::commitStatus,
         onToggleOpenToChat = viewModel::setOpenToChat,
+        onSelectAvatarVisibility = viewModel::setAvatarVisibility,
         badgeRow = badgeRow,
         onToggleBadge = viewModel::setShowBadge,
         onPickPhoto = {
@@ -204,6 +208,7 @@ internal fun ProfileScreenContent(
     onStatusChange: (String) -> Unit,
     onStatusCommit: () -> Unit,
     onToggleOpenToChat: (Boolean) -> Unit = {},
+    onSelectAvatarVisibility: (String) -> Unit = {},
     badgeRow: OwnBadgeRow? = null,
     onToggleBadge: (Boolean) -> Unit = {},
     onPickPhoto: () -> Unit,
@@ -343,6 +348,10 @@ internal fun ProfileScreenContent(
                     enabled = form.openToChat,
                     onToggle = onToggleOpenToChat,
                 )
+                AvatarVisibilityRow(
+                    selected = form.avatarVisibility,
+                    onSelect = onSelectAvatarVisibility,
+                )
                 // The supporter badge: a profile field too, carried only to contacts, and only while on.
                 badgeRow?.let { SupporterBadgeRow(row = it, onToggle = onToggleBadge) }
             }
@@ -450,6 +459,91 @@ private fun OpenToChatRow(
         Spacer(Modifier.width(12.dp))
         // null handler: the row's toggleable owns the interaction (avoids a duplicate focus stop).
         Switch(checked = enabled, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun AvatarVisibilityRow(
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    val isEveryone = selected == app.getknit.knit.data.settings.SettingsStore.AVATAR_VISIBILITY_EVERYONE
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .testTag("profile_avatar_visibility"),
+    ) {
+        Text(
+            text = stringResource(R.string.profile_photo_visibility_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(R.string.profile_photo_visibility_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            val contactsSelected = !isEveryone
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(
+                            if (contactsSelected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                        )
+                        .clickable {
+                            onSelect(app.getknit.knit.data.settings.SettingsStore.AVATAR_VISIBILITY_CONTACTS)
+                        }
+                        .padding(vertical = 8.dp, horizontal = 10.dp)
+                        .testTag("profile_avatar_visibility_contacts"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_photo_visibility_contacts),
+                    style = MaterialTheme.typography.labelLarge,
+                    color =
+                        if (contactsSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(
+                            if (isEveryone) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                        )
+                        .clickable {
+                            onSelect(app.getknit.knit.data.settings.SettingsStore.AVATAR_VISIBILITY_EVERYONE)
+                        }
+                        .padding(vertical = 8.dp, horizontal = 10.dp)
+                        .testTag("profile_avatar_visibility_everyone"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_photo_visibility_everyone),
+                    style = MaterialTheme.typography.labelLarge,
+                    color =
+                        if (isEveryone) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

@@ -109,6 +109,14 @@ class ProfileViewModel(
         settings.openToChat
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    val avatarVisibility: StateFlow<String> =
+        settings.avatarVisibility
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                app.getknit.knit.data.settings.SettingsStore.AVATAR_VISIBILITY_CONTACTS,
+            )
+
     /** Real persisted account creation timestamp, or null for pre-existing installs without one. */
     val accountCreatedAt: StateFlow<Long?> =
         settings.accountCreatedAt
@@ -201,6 +209,10 @@ class ProfileViewModel(
 
     fun setOpenToChat(value: Boolean) {
         viewModelScope.launch { settings.setOpenToChat(value) }
+    }
+
+    fun setAvatarVisibility(value: String) {
+        viewModelScope.launch { settings.setAvatarVisibility(value) }
     }
 
     // The picked image awaiting crop. Held here (not in SavedStateHandle — a Bitmap is large and not

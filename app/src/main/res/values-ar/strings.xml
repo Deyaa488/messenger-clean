@@ -1913,4 +1913,8 @@
     <string name="settings_p2p_update_status_paused">التحديث %1$s (%2$d%%) — التنزيل التلقائي متوقف</string>
     <string name="settings_p2p_update_status_verifying">جارٍ التحقق من توقيع التحديث…</string>
     <string name="settings_p2p_update_status_ready">التحديث %1$s جاهز — اضغط للتثبيت</string>
+    <string name="profile_photo_visibility_title">من يمكنه مشاهدة صورتي</string>
+    <string name="profile_photo_visibility_subtitle">اختر من يمكنه رؤية صورتك الشخصية؛ يرى الغرباء الحرف الأول من اسمك فقط.</string>
+    <string name="profile_photo_visibility_contacts">جهات اتصالي</string>
+    <string name="profile_photo_visibility_everyone">الكل</string>
 </resources>
