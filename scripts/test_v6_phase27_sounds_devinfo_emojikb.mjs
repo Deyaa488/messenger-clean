@@ -35,6 +35,8 @@ test('2. Native DeveloperInfoScreen has independent AR/FR/EN switcher, OFPPT bad
   assert.ok(devInfoKt.includes('https://www.tiktok.com/@deyaa__x?_r=1&_t=ZS-9CMhD47i7q2'), 'missing TikTok URL');
   assert.ok(devInfoKt.includes('https://wa.me/7DE?s=t'), 'missing WhatsApp URL');
   assert.ok(devInfoKt.includes('https://www.instagram.com/movi_roo'), 'missing Instagram URL');
+  assert.ok(devInfoKt.includes('https://github.com/Deyaa488/messenger-clean'), 'missing GitHub project URL');
+  assert.ok(fs.existsSync('app/src/main/res/drawable/ic_social_github.xml'), 'missing ic_social_github.xml');
   assert.ok(devInfoKt.includes('fun openSocialLink'), 'missing smart app-first/browser-fallback launcher');
   for (const res of [
     'app/src/main/res/drawable-nodpi/dev_deyaa_avatar.jpg',
@@ -69,6 +71,10 @@ test('4. Docked WhatsApp-style Emoji Keyboard has zero floating overrides, backs
   assert.ok(!/\.composer-tools-sheet,\s*\.emoji-picker,/.test(html), '.emoji-picker must not inherit floating sheet border-radius');
   assert.ok(html.includes('#chatActive.emoji-kb-open .scroll-bottom-btn'), 'missing scroll-bottom-btn lift when emoji keyboard open');
   assert.ok(customScreenKt.includes("document.getElementById('emojiPicker')"), 'BackHandler must close emojiPicker before leaving chat');
+});
+
+test('5. Deleting a message for me always prompts confirmation dialog first', () => {
+  assert.ok(/function deleteMessageForMe\(msgId\)[\s\S]*?confirmDialog\(/.test(html), 'deleteMessageForMe must call confirmDialog before deleting');
 });
 
 console.log('ALL PHASE 27 CHECKS PASSED!');

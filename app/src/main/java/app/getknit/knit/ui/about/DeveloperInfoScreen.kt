@@ -89,10 +89,12 @@ import app.getknit.knit.ui.theme.AppLocaleManager
 private const val TIKTOK_URL = "https://www.tiktok.com/@deyaa__x?_r=1&_t=ZS-9CMhD47i7q2"
 private const val WHATSAPP_URL = "https://wa.me/7DE?s=t"
 private const val INSTAGRAM_URL = "https://www.instagram.com/movi_roo"
+private const val GITHUB_URL = "https://github.com/Deyaa488/messenger-clean"
 
 private val TIKTOK_PACKAGES = listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
 private val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
 private val INSTAGRAM_PACKAGES = listOf("com.instagram.android", "com.instagram.lite")
+private val GITHUB_PACKAGES = listOf("com.github.android")
 
 private val WhatsAppGreen = Color(0xFF25D366)
 private val TikTokDark = Color(0xFF111318)
@@ -101,6 +103,8 @@ private val TikTokPink = Color(0xFFFE2C55)
 private val InstagramStart = Color(0xFFF58529)
 private val InstagramMid = Color(0xFFDD2A7B)
 private val InstagramEnd = Color(0xFF8134AF)
+private val GitHubDark = Color(0xFF24292F)
+private val GitHubSlate = Color(0xFF0D1117)
 
 enum class DevInfoLang(
     val code: String,
@@ -177,6 +181,8 @@ private data class DevInfoCopy(
     val whatsappDesc: String,
     val instagramTitle: String,
     val instagramDesc: String,
+    val githubTitle: String,
+    val githubDesc: String,
 )
 
 private fun copyFor(lang: DevInfoLang): DevInfoCopy =
@@ -209,6 +215,8 @@ private fun copyFor(lang: DevInfoLang): DevInfoCopy =
                 whatsappDesc = "تواصل مباشر للاستشارات وطلب التعديلات",
                 instagramTitle = "إنستغرام · Instagram",
                 instagramDesc = "متابعة الأعمال الجديدة والتواصل السريع",
+                githubTitle = "جيت هاب · GitHub",
+                githubDesc = "صفحة المشروع، الكود المصدري والتحديثات",
             )
 
         DevInfoLang.FR ->
@@ -239,6 +247,8 @@ private fun copyFor(lang: DevInfoLang): DevInfoCopy =
                 whatsappDesc = "Contact direct pour conseils et modifications",
                 instagramTitle = "Instagram",
                 instagramDesc = "Suivez les nouveautés et contactez-moi",
+                githubTitle = "GitHub",
+                githubDesc = "Page du projet, code source et mises à jour",
             )
 
         DevInfoLang.EN ->
@@ -269,6 +279,8 @@ private fun copyFor(lang: DevInfoLang): DevInfoCopy =
                 whatsappDesc = "Direct message for consultations & custom changes",
                 instagramTitle = "Instagram",
                 instagramDesc = "Follow updates & reach out",
+                githubTitle = "GitHub",
+                githubDesc = "Project page, source code & releases",
             )
     }
 
@@ -322,6 +334,7 @@ fun DeveloperInfoScreen(onBack: () -> Unit) {
         onOpenTikTok = { openSocialLink(context, TIKTOK_URL, TIKTOK_PACKAGES) },
         onOpenWhatsApp = { openSocialLink(context, WHATSAPP_URL, WHATSAPP_PACKAGES) },
         onOpenInstagram = { openSocialLink(context, INSTAGRAM_URL, INSTAGRAM_PACKAGES) },
+        onOpenGitHub = { openSocialLink(context, GITHUB_URL, GITHUB_PACKAGES) },
     )
 }
 
@@ -334,6 +347,7 @@ internal fun DeveloperInfoScreenContent(
     onOpenTikTok: () -> Unit,
     onOpenWhatsApp: () -> Unit,
     onOpenInstagram: () -> Unit,
+    onOpenGitHub: () -> Unit,
 ) {
     val copy = remember(lang) { copyFor(lang) }
     val layoutDirection = if (lang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -470,6 +484,7 @@ internal fun DeveloperInfoScreenContent(
                         onOpenTikTok = onOpenTikTok,
                         onOpenWhatsApp = onOpenWhatsApp,
                         onOpenInstagram = onOpenInstagram,
+                        onOpenGitHub = onOpenGitHub,
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -793,6 +808,7 @@ private fun ConnectCard(
     onOpenTikTok: () -> Unit,
     onOpenWhatsApp: () -> Unit,
     onOpenInstagram: () -> Unit,
+    onOpenGitHub: () -> Unit,
 ) {
     BentoCard(modifier = Modifier.testTag("dev_info_connect_card")) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -900,6 +916,17 @@ private fun ConnectCard(
                 subtitle = copy.instagramDesc,
                 onClick = onOpenInstagram,
                 modifier = Modifier.testTag("dev_info_instagram"),
+            )
+
+            // GitHub Project Row
+            SocialLinkRow(
+                iconRes = R.drawable.ic_social_github,
+                iconBg = Brush.linearGradient(listOf(GitHubDark, GitHubSlate)),
+                title = copy.githubTitle,
+                handle = "Deyaa488/messenger-clean",
+                subtitle = copy.githubDesc,
+                onClick = onOpenGitHub,
+                modifier = Modifier.testTag("dev_info_github"),
             )
         }
     }

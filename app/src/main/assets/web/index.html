@@ -7691,11 +7691,19 @@ function deleteMessageForMe(msgId) {
   if (!conv) return;
   const msg = conv.messages.find(m => m.id === msgId);
   if (!msg) return;
-  msg.deletedForMe = true;
-  if (window.KnitNative) { window.KnitNative.deleteMessage(msgId, false); }
-  save();
-  renderAll();
-  showToast('تم حذف الرسالة لديّ فقط', 'success');
+  const t = window._t || ((ar) => ar);
+  confirmDialog(
+    t('حذف الرسالة', 'Delete Message'),
+    t('هل تريد بالتأكيد حذف هذه الرسالة من جهازك؟ لا يمكن التراجع عن هذا الإجراء.', 'Are you sure you want to delete this message from your device? This action cannot be undone.'),
+    () => {
+      msg.deletedForMe = true;
+      if (window.KnitNative) { window.KnitNative.deleteMessage(msgId, false); }
+      save();
+      renderAll();
+      showToast(t('تم حذف الرسالة لديّ فقط', 'Message deleted for you'), 'success');
+    },
+    t('حذف', 'Delete')
+  );
 }
 
 /* --- Delete for everyone (sender-only in decentralized E2EE mesh) --- */
