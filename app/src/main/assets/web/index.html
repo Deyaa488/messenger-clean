@@ -8780,18 +8780,19 @@ function renderWallpaperGrid() {
 /* ============================================================
    SOUND
    ============================================================ */
-let audioCtx = null;
+let notifyAudioEl = null;
 function playNotificationSound() {
   if (!state.settings.sound) return;
   try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.connect(g); g.connect(audioCtx.destination);
-    o.frequency.value = 880; o.type = 'sine';
-    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-    o.start(); o.stop(audioCtx.currentTime + 0.3);
+    if (!notifyAudioEl) {
+      notifyAudioEl = new Audio('sounds/notify.ogg');
+      notifyAudioEl.preload = 'auto';
+    }
+    notifyAudioEl.currentTime = 0;
+    const playPromise = notifyAudioEl.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
   } catch {}
 }
 
