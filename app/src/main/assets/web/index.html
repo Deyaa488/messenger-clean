@@ -7557,7 +7557,7 @@ function displayToast(msg, type, duration, key) {
 /* ============================================================
    MODALS
    ============================================================ */
-function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add('active'); }
+function openModal(id) { const el = document.getElementById(id); if (el) { el.dataset.openedAt = String(Date.now()); el.classList.add('active'); } }
 function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); }
 function closeAllModals() {
   try { localStorage.removeItem('knit_reopen_settings_modal'); } catch (_) {} $$('.modal-overlay').forEach(m => m.classList.remove('active')); }
@@ -11332,7 +11332,12 @@ function bindEvents() {
     }
   });
   $$('.modal-overlay').forEach(overlay => {
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('active'); });
+    overlay.addEventListener('click', (e) => {
+      if (e.target !== overlay) return;
+      if (Date.now() < (window._suppressGhostClickUntil || 0)) return;
+      if (Date.now() - Number(overlay.dataset.openedAt || 0) < 280) return;
+      overlay.classList.remove('active');
+    });
   });
 
   $('#newChatSearch').addEventListener('input', debounce((e) => renderNewChatList(e.target.value), 150));
@@ -13384,6 +13389,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 1. Ironclad X close & backdrop close for #peerProfileModal, #devMenuModal, #forwardModal, #tinyCustomModal
   document.addEventListener('click', (e) => {
+    if (e.isTrusted && Date.now() < (window._suppressGhostClickUntil || 0)) {
+      window._suppressGhostClickUntil = 0;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const closeBtn = e.target && e.target.closest ? e.target.closest('[data-close]') : null;
     if (closeBtn) {
       const overlay = closeBtn.closest('.modal-overlay');
@@ -13395,6 +13406,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     if (e.target && e.target.classList && e.target.classList.contains('modal-overlay')) {
+      if (Date.now() - Number(e.target.dataset.openedAt || 0) < 280) return;
       e.target.classList.remove('active');
     }
   }, true);
@@ -14704,8 +14716,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function finishScrub() {
-    if (!scrub.armed) return;
+  function armGhostClickSuppression(ms) {
+    const until = Date.now() + ms;
+    scrub.suppressNextClickUntil = until;
+    window._suppressGhostClickUntil = until;
+  }
+
+  function finishScrub(evt) {
+    if (!scrub.armed) return false;
     const chosenEmoji = scrub.hoveredEmoji;
     const chosenItem = scrub.hoveredItem;
     const didMove = scrub.moved;
@@ -14714,19 +14732,26 @@ document.addEventListener('DOMContentLoaded', () => {
     clearScrubVisuals();
 
     if (chosenEmoji) {
-      scrub.suppressNextClickUntil = Date.now() + 380;
+      if (evt && evt.cancelable) evt.preventDefault();
+      armGhostClickSuppression(420);
       hapticTick();
       chosenEmoji.click();
+      return true;
     } else if (chosenItem) {
-      scrub.suppressNextClickUntil = Date.now() + 380;
+      if (evt && evt.cancelable) evt.preventDefault();
+      armGhostClickSuppression(420);
       hapticTick();
       chosenItem.click();
+      return true;
     } else if (didMove && (hadEntered || Math.hypot(lastPointerX - scrub.startX, lastPointerY - scrub.startY) > 26)) {
       // Apple-style cancel: user dragged away from options and released -> dismiss menu cleanly
-      scrub.suppressNextClickUntil = Date.now() + 320;
+      if (evt && evt.cancelable) evt.preventDefault();
+      armGhostClickSuppression(360);
       if (typeof hideContextMenu === 'function') hideContextMenu();
+      return true;
     }
     // Otherwise: user simply lifted finger right after long-press opened the menu -> keep menu open for normal tap!
+    return false;
   }
 
   // Track global finger state across touch + pointer events
@@ -14734,6 +14759,11 @@ document.addEventListener('DOMContentLoaded', () => {
     isFingerDown = true;
     const t = e.touches && e.touches[0];
     if (t) { lastPointerX = t.clientX; lastPointerY = t.clientY; }
+    // A brand-new touch outside the context menu means any previous ghost-click window is over
+    if (!menu.contains(e.target)) {
+      scrub.suppressNextClickUntil = 0;
+      window._suppressGhostClickUntil = 0;
+    }
     // Also allow scrubbing if user presses directly on an already-open context menu and drags
     if (menu.classList.contains('active') && menu.contains(e.target)) {
       scrub.armed = true;
@@ -14757,10 +14787,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, { capture: true, passive: false });
 
-  document.addEventListener('touchend', () => {
+  document.addEventListener('touchend', (e) => {
     isFingerDown = false;
-    finishScrub();
-  }, { capture: true, passive: true });
+    finishScrub(e);
+  }, { capture: true, passive: false });
 
   document.addEventListener('touchcancel', () => {
     isFingerDown = false;
@@ -14794,8 +14824,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Suppress duplicate ghost click right after scrub-release triggers an item
   document.addEventListener('click', (e) => {
-    if (Date.now() < scrub.suppressNextClickUntil && !e.isTrusted) return;
-    if (Date.now() < scrub.suppressNextClickUntil && e.isTrusted) {
+    const until = Math.max(scrub.suppressNextClickUntil || 0, window._suppressGhostClickUntil || 0);
+    if (Date.now() < until && !e.isTrusted) return;
+    if (Date.now() < until && e.isTrusted) {
+      scrub.suppressNextClickUntil = 0;
+      window._suppressGhostClickUntil = 0;
       e.preventDefault();
       e.stopPropagation();
     }
