@@ -63,6 +63,7 @@ import app.getknit.knit.data.settings.IncomingCallStore
 import app.getknit.knit.data.settings.OwnIceStore
 import app.getknit.knit.data.settings.ReviewPromptStore
 import app.getknit.knit.data.settings.SettingsKeys
+import app.getknit.knit.data.settings.AppUiPrefsStore
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.data.settings.TicketKeyStore
 import app.getknit.knit.demo.DemoComposer
@@ -119,6 +120,7 @@ val appModule =
             }
         }
         single { SettingsStore(get()) }
+        single { AppUiPrefsStore.getInstance(androidContext()) }
         // §3.14: the person's own call servers, beside the settings; read by the Settings row in every build.
         single { OwnIceStore(get()) }
         // C-3.3-7: which incoming calls this phone takes; read by the Settings row in every build, as the servers are.

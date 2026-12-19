@@ -76,6 +76,8 @@ import app.getknit.knit.data.message.Conversations
 import app.getknit.knit.data.message.MessageEntity
 import app.getknit.knit.data.message.PeerRename
 import app.getknit.knit.data.message.StatusNotices
+import app.getknit.knit.data.settings.AppUiPrefsStore
+import app.getknit.knit.data.settings.NativeSettingsFeatureFlag
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.invite.ShareStorageException
 import app.getknit.knit.ui.invite.launchApkShareChooser
@@ -115,6 +117,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -271,6 +274,7 @@ class KnitBridge(
     private val viewOncePrefs = context.getSharedPreferences("knit_view_once_consumed", Context.MODE_PRIVATE)
     private val pinStore = ConversationPinStore(context.getSharedPreferences("knit_conv_prefs", Context.MODE_PRIVATE))
     private val devLocalPrefs = context.getSharedPreferences("knit_dev_local", Context.MODE_PRIVATE)
+    private val appUiPrefsStore: AppUiPrefsStore = AppUiPrefsStore.getInstance(context)
     private val _amoledMode = MutableStateFlow(devLocalPrefs.getBoolean("amoled_true_black", false))
     val amoledMode: StateFlow<Boolean> = _amoledMode.asStateFlow()
     private val moderationEngine by lazy { CommunityModerationEngine.shared(context) }
@@ -403,6 +407,14 @@ class KnitBridge(
 
     init {
         scope.launch {
+            appUiPrefsStore.state.drop(1).collect { uiPrefs ->
+                liquidGlassEnabled = uiPrefs.liquidGlass
+                _amoledMode.value = uiPrefs.amoledMode
+                applyWindowThemeSurface(uiPrefs.isDark)
+                pushAppUiSettingsToJs()
+            }
+        }
+        scope.launch {
             settingsStore.autoDownloadUpdates.collect { enabled ->
                 autoDownloadUpdatesEnabled = enabled
                 pushAutoDownloadUpdatesState(enabled)
@@ -442,6 +454,7 @@ class KnitBridge(
         getInitialDataInternal(forceOpenId = target)
         pushLiquidGlassState(liquidGlassEnabled)
         pushAutoDownloadUpdatesState(autoDownloadUpdatesEnabled)
+        pushAppUiSettingsToJs()
         p2pUpdateEngine?.state?.value?.let { pushP2pUpdateState(it) }
     }
 
@@ -453,6 +466,7 @@ class KnitBridge(
         }
         pushLiquidGlassState(liquidGlassEnabled)
         pushAutoDownloadUpdatesState(autoDownloadUpdatesEnabled)
+        pushAppUiSettingsToJs()
         p2pUpdateEngine?.state?.value?.let { pushP2pUpdateState(it) }
         val target = if (shouldOpenMobileChat) activeConversationIdState else null
         notifier?.setVisibleConversation(target)
@@ -504,6 +518,7 @@ class KnitBridge(
         val target = if (shouldOpenMobileChat) activeConversationIdState else null
         debugLog("[JS->KT] getInitialData() shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
         getInitialDataInternal(forceOpenId = target)
+        pushAppUiSettingsToJs()
     }
 
     @JavascriptInterface
@@ -1352,7 +1367,7 @@ class KnitBridge(
                     "theme" -> {
                         val isDark = value == "dark"
                         val mode = if (isDark) ThemeMode.Dark else ThemeMode.Light
-                        StartupThemeSync.saveTheme(context, isDark)
+                        appUiPrefsStore.setTheme(isDark)
                         settingsStore.setThemeMode(mode)
                         mainHandler.post {
                             val bg = StartupThemeSync.resolveSurfaceColor(context)
@@ -1403,6 +1418,7 @@ class KnitBridge(
     @JavascriptInterface
     fun signOutAndWipe() {
         debugLog("[JS->KT] signOutAndWipe()")
+        appUiPrefsStore.resetAll()
         mainHandler.post {
             SignOut.here(context)
         }
@@ -1700,6 +1716,7 @@ class KnitBridge(
     fun setLiquidGlassEnabled(enabled: Boolean) {
         debugLog("[JS->KT] setLiquidGlassEnabled(enabled=$enabled)")
         liquidGlassEnabled = enabled
+        appUiPrefsStore.setLiquidGlass(enabled)
         scope.launch(Dispatchers.IO) {
             runCatching { settingsStore.setLiquidGlass(enabled) }
         }
@@ -2262,7 +2279,7 @@ class KnitBridge(
     @JavascriptInterface
     fun setAppLanguage(lang: String) {
         debugLog("[JS->KT] setAppLanguage(lang=$lang)")
-        AppLocaleManager.applyImmediately(context, lang)
+        appUiPrefsStore.setLanguage(lang)
     }
 
     @JavascriptInterface
@@ -2378,16 +2395,71 @@ class KnitBridge(
 
     @JavascriptInterface
     fun setAmoledMode(enabled: Boolean) {
-        devLocalPrefs.edit().putBoolean("amoled_true_black", enabled).apply()
-        StartupThemeSync.saveAmoled(context, enabled)
+        appUiPrefsStore.setAmoledMode(enabled)
         _amoledMode.value = enabled
+        applyWindowThemeSurface(appUiPrefsStore.state.value.isDark)
+    }
+
+    /** TEMPORARY feature flag check (removed in Phase 5). */
+    @JavascriptInterface
+    fun isNativeSettingsEnabled(): Boolean = NativeSettingsFeatureFlag.isEnabled(context)
+
+    /** Opens the native Jetpack Compose AppSettingsScreen when feature flag is enabled. */
+    @JavascriptInterface
+    fun openAppSettings() {
+        debugLog("[JS->KT] openAppSettings()")
+        mainHandler.post {
+            onNavigateRoute?.invoke("appSettings", null)
+        }
+    }
+
+    @JavascriptInterface
+    fun isWebSettingsMigrated(): Boolean = appUiPrefsStore.isMigratedFromWeb()
+
+    /** One-time idempotent migration of legacy WebView localStorage settings to AppUiPrefsStore. */
+    @JavascriptInterface
+    fun migrateWebSettingsOnce(payloadJson: String): Boolean {
+        if (payloadJson.isBlank()) return false
+        val migrated = appUiPrefsStore.migrateFromWebOnce(payloadJson)
+        if (migrated) {
+            val st = appUiPrefsStore.state.value
+            liquidGlassEnabled = st.liquidGlass
+            _amoledMode.value = st.amoledMode
+            scope.launch(Dispatchers.IO) {
+                runCatching {
+                    settingsStore.setThemeMode(if (st.isDark) ThemeMode.Dark else ThemeMode.Light)
+                    settingsStore.setLiquidGlass(st.liquidGlass)
+                }
+            }
+            applyWindowThemeSurface(st.isDark)
+            pushAppUiSettingsToJs()
+        }
+        return migrated
+    }
+
+    private fun applyWindowThemeSurface(isDark: Boolean) {
         mainHandler.post {
             val bg = StartupThemeSync.resolveSurfaceColor(context)
             webView.setBackgroundColor(bg)
             (context as? android.app.Activity)?.window?.setBackgroundDrawable(
                 android.graphics.drawable.ColorDrawable(bg),
             )
+            (context as? android.app.Activity)?.window?.let { win ->
+                val barColor = if (isDark) bg else android.graphics.Color.WHITE
+                win.statusBarColor = barColor
+                win.navigationBarColor = barColor
+                androidx.core.view.WindowCompat.getInsetsController(win, win.decorView).apply {
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
+                }
+            }
         }
+    }
+
+    fun pushAppUiSettingsToJs() {
+        if ((!jsReady && !pageLoaded) || isDestroyed) return
+        val payloadJson = sanitizeJsonForJs(appUiPrefsStore.toWebSyncJson())
+        evaluateJs("if (window.KnitBridge && window.KnitBridge.onNativeSettingsChanged) window.KnitBridge.onNativeSettingsChanged($payloadJson);")
     }
 
     @JavascriptInterface
@@ -2776,7 +2848,7 @@ class KnitBridge(
     fun unlockDeveloperWithSecret(secret: String): Boolean {
         val ok = AdminAuthorityPolicy.verifyDeveloperSecret(secret)
         if (!ok) return false
-        devLocalPrefs.edit().putBoolean("unlocked", true).apply()
+        appUiPrefsStore.setDevUnlockedNativeState(true)
         scope.launch(Dispatchers.IO) {
             moderationEngine.setDeveloperNodeId(identity.nodeId())
             pushModerationUpdateToJs()
@@ -2789,7 +2861,7 @@ class KnitBridge(
     fun setDevUnlockedNative(unlocked: Boolean) {
         // Security gate: JS can lock developer mode, but can NEVER unlock it without passing unlockDeveloperWithSecret().
         if (unlocked) return
-        devLocalPrefs.edit().putBoolean("unlocked", false).apply()
+        appUiPrefsStore.setDevUnlockedNativeState(false)
         context.getSharedPreferences("knit_dev_prefs_v1", Context.MODE_PRIVATE).edit().putBoolean("unlocked", false).apply()
         pushModerationUpdateToJs()
     }

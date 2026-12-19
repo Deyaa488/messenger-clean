@@ -55,6 +55,7 @@ import app.getknit.knit.ui.relay.InternetRelayViewModel
 import app.getknit.knit.ui.requests.MessageRequestsViewModel
 import app.getknit.knit.ui.search.SearchViewModel
 import app.getknit.knit.ui.settings.ChatSettingsViewModel
+import app.getknit.knit.ui.settings.AppSettingsViewModel
 import app.getknit.knit.ui.settings.SettingsViewModel
 import app.getknit.knit.ui.share.OutsideUris
 import app.getknit.knit.ui.yourmesh.YourMeshViewModel
@@ -193,6 +194,7 @@ val uiModule =
                 p2pUpdateEngine = getOrNull(),
             )
         }
+        viewModel { AppSettingsViewModel(get(), get(), getOrNull()) }
         viewModel { BackupViewModel(androidContext(), get(), get()) }
         // ProfileDetailsViewModel takes the tapped peer's node id as a runtime param.
         viewModel { params ->

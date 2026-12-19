@@ -5838,6 +5838,78 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
   },
 
+  onNativeSettingsChanged: function(raw) {
+    try {
+      const cfg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!cfg || typeof cfg !== 'object' || !state || !state.settings) return;
+      const nextTheme = cfg.theme === 'dark' ? 'dark' : 'light';
+      state.settings.theme = nextTheme;
+      try { localStorage.setItem('knit-theme', nextTheme); } catch (_) {}
+      if (typeof cfg.amoledMode === 'boolean') {
+        try { localStorage.setItem('wavon_amoled_black_v1', cfg.amoledMode ? '1' : '0'); } catch (_) {}
+        if (nextTheme === 'dark' && cfg.amoledMode) {
+          document.documentElement.setAttribute('data-amoled', 'true');
+        } else {
+          document.documentElement.removeAttribute('data-amoled');
+        }
+      }
+      if (typeof cfg.liquidGlass === 'boolean') {
+        try { localStorage.setItem('knit_liquid_glass', cfg.liquidGlass ? '1' : '0'); } catch (_) {}
+        if (typeof applyLiquidGlassAppearance === 'function') applyLiquidGlassAppearance(cfg.liquidGlass);
+      }
+      if (typeof cfg.swipeBack === 'boolean') state.settings.swipeBack = cfg.swipeBack;
+      if (typeof cfg.sound === 'boolean') state.settings.sound = cfg.sound;
+      if (typeof cfg.sendOnEnter === 'boolean') state.settings.sendOnEnter = cfg.sendOnEnter;
+      if (typeof cfg.tinyScale === 'number') state.settings.tinyScale = clampTinyScale(cfg.tinyScale);
+      if (typeof cfg.tinyOpacity === 'number') {
+        state.settings.tinyOpacity = Math.min(100, Math.max(0, Math.round(cfg.tinyOpacity)));
+      }
+      const mp = ensureModePrefs();
+      if (cfg.lightWallpaperMode === 'custom' && cfg.lightWallpaperUri) {
+        mp.light = { wallpaper: 'custom', customWallpaper: cfg.lightWallpaperUri };
+      } else if (cfg.lightWallpaperMode === 'plain') {
+        mp.light = { wallpaper: 'plain', customWallpaper: null };
+      }
+      if (cfg.darkWallpaperMode === 'custom' && cfg.darkWallpaperUri) {
+        mp.dark = { wallpaper: 'custom', customWallpaper: cfg.darkWallpaperUri };
+      } else if (cfg.darkWallpaperMode === 'plain') {
+        mp.dark = { wallpaper: 'plain', customWallpaper: null };
+      }
+      if (typeof cfg.privacyScreenEnabled === 'boolean') {
+        try { localStorage.setItem('wavon_privacy_screen_enabled_v1', cfg.privacyScreenEnabled ? '1' : '0'); } catch (_) {}
+        if (!cfg.privacyScreenEnabled && typeof setPrivacyMode === 'function') setPrivacyMode(false);
+        const pTog = $('#privacyScreenToggle');
+        if (pTog) { pTog.classList.toggle('on', cfg.privacyScreenEnabled); pTog.setAttribute('aria-checked', cfg.privacyScreenEnabled ? 'true' : 'false'); }
+        const pWrap = $('#privacyPhraseWrap');
+        if (pWrap) pWrap.hidden = !cfg.privacyScreenEnabled;
+      }
+      if (typeof cfg.privacyPhrase === 'string') {
+        try { localStorage.setItem('wavon_privacy_screen_phrase_v1', cfg.privacyPhrase); } catch (_) {}
+        const pInp = $('#privacyPhraseInput');
+        if (pInp && document.activeElement !== pInp) pInp.value = cfg.privacyPhrase;
+      }
+      if (typeof cfg.devUnlocked === 'boolean') {
+        try { localStorage.setItem('knit_dev_unlocked', cfg.devUnlocked ? '1' : '0'); } catch (_) {}
+      }
+      if (typeof cfg.language === 'string' && (cfg.language === 'ar' || cfg.language === 'en')) {
+        const curLang = localStorage.getItem('knit_app_lang') || document.documentElement.lang || 'ar';
+        try { localStorage.setItem('knit_app_lang', cfg.language); } catch (_) {}
+        if (curLang !== cfg.language && typeof window._applyWebLanguage === 'function') {
+          window._applyWebLanguage(cfg.language);
+        }
+      }
+      save();
+      applyTheme();
+      applyWallpaper();
+      applyTinyOpacity();
+      if (typeof syncTinyMirror === 'function') syncTinyMirror();
+      if (typeof window._syncPrivacyPhraseDisplay === 'function') window._syncPrivacyPhraseDisplay();
+      const snd = $('#soundToggle'); if (snd) snd.classList.toggle('on', !!state.settings.sound);
+      const ent = $('#enterToggle'); if (ent) ent.classList.toggle('on', !!state.settings.sendOnEnter);
+      const swp = $('#swipeBackToggle'); if (swp) swp.classList.toggle('on', !!state.settings.swipeBack);
+    } catch (e) { console.warn('onNativeSettingsChanged error', e); }
+  },
+
   onConversationLoaded: function(convId, messagesJson) {
     try {
       if (!convId) return;
@@ -10230,8 +10302,38 @@ function updateUserUI() {
 /* ============================================================
    INIT
    ============================================================ */
+function migrateWebSettingsToNativeOnce() {
+  try {
+    if (!window.KnitNative || typeof window.KnitNative.migrateWebSettingsOnce !== 'function') return false;
+    if (typeof window.KnitNative.isWebSettingsMigrated === 'function' && window.KnitNative.isWebSettingsMigrated()) return false;
+    const mp = ensureModePrefs();
+    const payload = {
+      theme: state.settings.theme === 'dark' ? 'dark' : 'light',
+      amoledMode: localStorage.getItem('wavon_amoled_black_v1') === '1',
+      liquidGlass: localStorage.getItem('knit_liquid_glass') === '1',
+      language: localStorage.getItem('knit_app_lang') || document.documentElement.lang || 'ar',
+      privacyScreenEnabled: localStorage.getItem('wavon_privacy_screen_enabled_v1') === '1',
+      privacyPhrase: localStorage.getItem('wavon_privacy_screen_phrase_v1') || '',
+      swipeBack: state.settings.swipeBack !== false,
+      sound: state.settings.sound !== false,
+      sendOnEnter: state.settings.sendOnEnter !== false,
+      tinyScale: clampTinyScale(state.settings.tinyScale),
+      tinyOpacity: typeof state.settings.tinyOpacity === 'number' ? Math.min(100, Math.max(0, Math.round(state.settings.tinyOpacity))) : 100,
+      lightWallpaperMode: mp.light && mp.light.wallpaper === 'custom' ? 'custom' : 'plain',
+      lightCustomWallpaper: mp.light && mp.light.wallpaper === 'custom' ? (mp.light.customWallpaper || null) : null,
+      darkWallpaperMode: mp.dark && mp.dark.wallpaper === 'custom' ? 'custom' : 'plain',
+      darkCustomWallpaper: mp.dark && mp.dark.wallpaper === 'custom' ? (mp.dark.customWallpaper || null) : null
+    };
+    return !!window.KnitNative.migrateWebSettingsOnce(JSON.stringify(payload));
+  } catch (e) {
+    console.warn('migrateWebSettingsToNativeOnce error', e);
+    return false;
+  }
+}
+
 function init() {
   load();
+  migrateWebSettingsToNativeOnce();
   applyTheme();
   applyWallpaper();
   updateUserUI();
@@ -12120,6 +12222,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cur) cur.textContent = active === 'en' ? 'English' : 'العربية';
   }
 
+  window._applyWebLanguage = applyWebLanguage;
   applyWebLanguage(currentLang);
   syncLanguagePageUi(currentLang);
 
