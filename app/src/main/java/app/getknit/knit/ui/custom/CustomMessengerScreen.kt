@@ -53,7 +53,10 @@ import app.getknit.knit.data.LocalMessageDelete
 import app.getknit.knit.data.MessageRepository
 import app.getknit.knit.data.PeerRepository
 import app.getknit.knit.data.ReactionRepository
+import app.getknit.knit.data.settings.AppUiPrefsStore
 import app.getknit.knit.data.settings.SettingsStore
+import app.getknit.knit.ui.mediaeditor.MediaEditorInput
+import app.getknit.knit.ui.mediaeditor.MediaEditorScreen
 import app.getknit.knit.di.CALLS_WIRED
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.StartupThemeSync
@@ -352,9 +355,12 @@ fun CustomMessengerScreen(
         }
 
     var showInAppCamera by remember { mutableStateOf(false) }
+    var activeMediaEditorInputs by remember { mutableStateOf<List<MediaEditorInput>?>(null) }
+    val uiPrefs by remember(context) { AppUiPrefsStore.getInstance(context).state }.collectAsStateWithLifecycle()
 
     DisposableEffect(bridge, onNavigateRoute) {
         bridge.onOpenCamera = { showInAppCamera = true }
+        bridge.onOpenNativeMediaEditor = { inputs -> activeMediaEditorInputs = inputs }
         bridge.onOpenPicker = { category ->
             pendingPickerCategory = category
             when (category) {
@@ -388,6 +394,7 @@ fun CustomMessengerScreen(
         }
         onDispose {
             bridge.onOpenCamera = null
+            bridge.onOpenNativeMediaEditor = null
             bridge.onOpenPicker = null
             bridge.onNavigateRoute = null
             bridge.onRequestAudioPermission = null
@@ -652,6 +659,25 @@ fun CustomMessengerScreen(
                     bridge.handlePickerCancelled()
                 },
                 modifier = Modifier.fillMaxSize(),
+            )
+        }
+        activeMediaEditorInputs?.let { editorInputs ->
+            MediaEditorScreen(
+                inputs = editorInputs,
+                lowQualitySettingEnabled = uiPrefs.lowQualityPhotoUpload,
+                isEnglish = uiPrefs.language == AppLocaleManager.LANG_EN,
+                onDismiss = { remainingTokens ->
+                    activeMediaEditorInputs = null
+                    bridge.releaseStagedTokensList(remainingTokens)
+                    bridge.handlePickerCancelled()
+                },
+                onRemoveToken = { removedToken ->
+                    bridge.releaseStagedTokensList(listOf(removedToken))
+                },
+                onSendBatch = { preparedItems ->
+                    activeMediaEditorInputs = null
+                    bridge.sendNativeMediaEditorBatch(preparedItems)
+                },
             )
         }
     }

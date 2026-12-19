@@ -56,6 +56,7 @@ import app.getknit.knit.call.CallPhase
 import app.getknit.knit.call.CallRefusal
 import app.getknit.knit.mesh.protocol.CallPayload
 import app.getknit.knit.data.AttachmentStore
+import app.getknit.knit.data.ImageCompressionPolicy
 import app.getknit.knit.data.AvatarStore
 import app.getknit.knit.data.BlobRepository
 import app.getknit.knit.data.GallerySaver
@@ -77,6 +78,9 @@ import app.getknit.knit.data.message.MessageEntity
 import app.getknit.knit.data.message.PeerRename
 import app.getknit.knit.data.message.StatusNotices
 import app.getknit.knit.data.settings.AppUiPrefsStore
+import app.getknit.knit.ui.mediaeditor.MediaEditorInput
+import app.getknit.knit.ui.mediaeditor.MediaEditorSendItem
+import app.getknit.knit.ui.mediaeditor.NativeMediaEditorFeatureFlag
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.invite.ShareStorageException
 import app.getknit.knit.ui.invite.launchApkShareChooser
@@ -388,6 +392,7 @@ class KnitBridge(
     // Callbacks wired by CustomMessengerScreen to KnitApp's NavHost
     var onOpenPicker: ((String) -> Unit)? = null
     var onOpenCamera: (() -> Unit)? = null
+    var onOpenNativeMediaEditor: ((List<MediaEditorInput>) -> Unit)? = null
     var onNavigateRoute: ((String, String?) -> Unit)? = null
     var onRequestAudioPermission: (() -> Unit)? = null
     @Volatile private var liquidGlassEnabled: Boolean = false
@@ -1633,6 +1638,8 @@ class KnitBridge(
         scope.launch(Dispatchers.IO) {
             try {
                 val contentResolver = context.contentResolver
+                val useNativeEditor = NativeMediaEditorFeatureFlag.isEnabled(context) && onOpenNativeMediaEditor != null
+                val nativeInputs = mutableListOf<MediaEditorInput>()
                 val items = mutableListOf<Map<String, String>>()
                 for ((idx, uri) in capped.withIndex()) {
                     val mime = contentResolver.getType(uri) ?: "image/jpeg"
@@ -1648,31 +1655,49 @@ class KnitBridge(
                     }
                     val token = "staged_" + UUID.randomUUID().toString()
                     stagedAttachments[token] = StagedAttachment(uri, name, size, mime)
-                    var thumbBase64 = ""
-                    runCatching {
-                        val bmp = decodeOrientedBounded(context, uri, 240)
-                        if (bmp != null) {
-                            val out = ByteArrayOutputStream()
-                            bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
-                            bmp.recycle()
-                            thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                    if (useNativeEditor) {
+                        nativeInputs.add(
+                            MediaEditorInput(
+                                token = token,
+                                uri = uri,
+                                inMemoryBytes = null,
+                                displayName = name,
+                                sizeBytes = size,
+                                mime = mime,
+                            ),
+                        )
+                    } else {
+                        var thumbBase64 = ""
+                        runCatching {
+                            val bmp = decodeOrientedBounded(context, uri, 240)
+                            if (bmp != null) {
+                                val out = ByteArrayOutputStream()
+                                bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
+                                bmp.recycle()
+                                thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                            }
                         }
+                        items.add(
+                            mapOf(
+                                "token" to token,
+                                "name" to name,
+                                "size" to size.toString(),
+                                "mime" to mime,
+                                "thumb" to thumbBase64,
+                            ),
+                        )
                     }
-                    items.add(
-                        mapOf(
-                            "token" to token,
-                            "name" to name,
-                            "size" to size.toString(),
-                            "mime" to mime,
-                            "thumb" to thumbBase64,
-                        ),
+                }
+                if (useNativeEditor) {
+                    debugLog("[KT->UI] Opening native Compose MediaEditor for ${nativeInputs.size} image(s)")
+                    mainHandler.post { onOpenNativeMediaEditor?.invoke(nativeInputs) }
+                } else {
+                    val payloadJson = json.encodeToString(items)
+                    evaluateJs(
+                        "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
+                            "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
                     )
                 }
-                val payloadJson = json.encodeToString(items)
-                evaluateJs(
-                    "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
-                        "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
-                )
             } catch (e: Exception) {
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر فتح الصور المختارة: ${escapeJs(e.message ?: "")}');")
             }
@@ -1862,31 +1887,45 @@ class KnitBridge(
                         mime = "image/jpeg",
                         inMemoryBytes = jpegBytes,
                     )
-                var thumbBase64 = ""
-                runCatching {
-                    val bmp = decodeOrientedBounded(jpegBytes, 240)
-                    if (bmp != null) {
-                        val out = ByteArrayOutputStream()
-                        bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
-                        bmp.recycle()
-                        thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                val useNativeEditor = NativeMediaEditorFeatureFlag.isEnabled(context) && onOpenNativeMediaEditor != null
+                if (useNativeEditor) {
+                    val input =
+                        MediaEditorInput(
+                            token = token,
+                            uri = null,
+                            inMemoryBytes = jpegBytes,
+                            displayName = displayName,
+                            sizeBytes = jpegBytes.size.toLong(),
+                            mime = "image/jpeg",
+                        )
+                    mainHandler.post { onOpenNativeMediaEditor?.invoke(listOf(input)) }
+                } else {
+                    var thumbBase64 = ""
+                    runCatching {
+                        val bmp = decodeOrientedBounded(jpegBytes, 240)
+                        if (bmp != null) {
+                            val out = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
+                            bmp.recycle()
+                            thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                        }
                     }
-                }
-                val items =
-                    listOf(
-                        mapOf(
-                            "token" to token,
-                            "name" to displayName,
-                            "size" to jpegBytes.size.toString(),
-                            "mime" to "image/jpeg",
-                            "thumb" to thumbBase64,
-                        ),
+                    val items =
+                        listOf(
+                            mapOf(
+                                "token" to token,
+                                "name" to displayName,
+                                "size" to jpegBytes.size.toString(),
+                                "mime" to "image/jpeg",
+                                "thumb" to thumbBase64,
+                            ),
+                        )
+                    val payloadJson = json.encodeToString(items)
+                    evaluateJs(
+                        "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
+                            "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
                     )
-                val payloadJson = json.encodeToString(items)
-                evaluateJs(
-                    "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
-                        "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
-                )
+                }
             } catch (e: Exception) {
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر معالجة الصورة الملتقطة: ${escapeJs(e.message ?: "")}');")
             }
@@ -1898,6 +1937,109 @@ class KnitBridge(
         val tokens = runCatching { json.decodeFromString<List<String>>(tokensJson) }.getOrDefault(emptyList())
         for (t in tokens) {
             stagedAttachments.remove(t)
+        }
+    }
+
+    fun releaseStagedTokensList(tokens: List<String>) {
+        for (t in tokens) {
+            stagedAttachments.remove(t)
+        }
+    }
+
+    /**
+     * Sends a batch of edited or unedited photos directly from the native Compose MediaEditorScreen,
+     * honoring per-photo [MediaEditorSendItem.qualityPreset] (Standard 72%, Low-Quality 65%, or adaptive HD)
+     * and per-photo View Once without any WebView Base64 round-trips.
+     */
+    fun sendNativeMediaEditorBatch(items: List<MediaEditorSendItem>) {
+        if (items.isEmpty()) return
+        val conversationId = activeConversationIdState.ifBlank { Conversations.NEARBY }
+        scope.launch(Dispatchers.IO) {
+            try {
+                val kind = Conversations.kindFor(conversationId)
+                val groupInfo =
+                    if (kind == ConversationKind.GROUP) {
+                        groupRepository.find(conversationId)?.toGroupInfo()
+                    } else {
+                        null
+                    }
+                val recipientId = if (kind == ConversationKind.DM) conversationId else null
+
+                if (kind == ConversationKind.DM || kind == ConversationKind.GROUP) {
+                    settingsStore.accept(conversationId)
+                }
+                if (kind == ConversationKind.DM) {
+                    runCatching { meshController.importContact(conversationId) }
+                }
+                if (kind == ConversationKind.NEARBY) {
+                    val myId = identity.nodeId()
+                    if (!devLocalPrefs.getBoolean("unlocked", false)) {
+                        val mute = moderationEngine.activeMuteFor(myId)
+                        if (mute != null) {
+                            val minsLeft = ((mute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
+                            items.forEach { stagedAttachments.remove(it.token) }
+                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تم تقييد الإرسال في المجتمع (المتبقي ~$minsLeft دقيقة)');")
+                            return@launch
+                        }
+                    }
+                }
+
+                for (item in items) {
+                    val staged = stagedAttachments.remove(item.token)
+                    val ingestResult =
+                        when {
+                            item.editedBytes != null ->
+                                attachmentStore.ingest(
+                                    bytes = item.editedBytes,
+                                    sourceMime = item.mime,
+                                    screen = false,
+                                    qualityPreset = item.qualityPreset,
+                                )
+                            staged?.inMemoryBytes != null ->
+                                attachmentStore.ingest(
+                                    bytes = staged.inMemoryBytes,
+                                    sourceMime = staged.mime,
+                                    screen = false,
+                                    qualityPreset = item.qualityPreset,
+                                )
+                            staged?.uri != null ->
+                                attachmentStore.ingest(
+                                    uri = staged.uri,
+                                    screen = false,
+                                    qualityPreset = item.qualityPreset,
+                                )
+                            else ->
+                                AttachmentStore.IngestResult.Failed(AttachmentStore.IngestResult.Reason.Unreadable)
+                        }
+
+                    if (ingestResult is AttachmentStore.IngestResult.Success) {
+                        val viewOnceBody = if (item.viewOnce) VIEW_ONCE_MARKER else ""
+                        val sent =
+                            meshController.sendChat(
+                                text = viewOnceBody,
+                                attachment = ingestResult.ingested,
+                                recipientId = recipientId,
+                                group = groupInfo,
+                                replyTo = null,
+                            )
+                        debugLog("[KT->ENGINE] sendNativeMediaEditorBatch sent=$sent preset=${item.qualityPreset} hash=${ingestResult.ingested.hash}")
+                        if (!sent) {
+                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر إرسال إحدى الصور');")
+                        }
+                    } else if (ingestResult is AttachmentStore.IngestResult.Failed) {
+                        val err =
+                            when (ingestResult.reason) {
+                                AttachmentStore.IngestResult.Reason.TooLarge -> tr("حجم الصورة يتجاوز الحد المسموح به لشبكة الراديو (8MB)", "Image size exceeds mesh radio limit (8MB)")
+                                AttachmentStore.IngestResult.Reason.Unreadable -> tr("تعذر قراءة الصورة من وحدة التخزين", "Could not read image from storage")
+                                else -> "فشل معالجة الصورة: ${ingestResult.reason}"
+                            }
+                        evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(err)}');")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(KNIT_UI_TAG, "sendNativeMediaEditorBatch failed", e)
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('فشل إرسال الصور: ${escapeJs(e.message ?: "")}');")
+            }
         }
     }
 
@@ -1957,12 +2099,25 @@ class KnitBridge(
 
                 val replyRef = resolveReplyRef(replyTo)
 
+                val defaultPreset =
+                    ImageCompressionPolicy.defaultNonHdPreset(
+                        AppUiPrefsStore.getInstance(context).state.value.lowQualityPhotoUpload,
+                    )
                 val ingestResult =
                     when {
                         staged.inMemoryBytes != null ->
-                            attachmentStore.ingest(staged.inMemoryBytes, sourceMime = staged.mime, screen = false)
+                            attachmentStore.ingest(
+                                staged.inMemoryBytes,
+                                sourceMime = staged.mime,
+                                screen = false,
+                                qualityPreset = defaultPreset,
+                            )
                         staged.uri != null && staged.mime.startsWith("image/") ->
-                            attachmentStore.ingest(staged.uri, screen = false)
+                            attachmentStore.ingest(
+                                staged.uri,
+                                screen = false,
+                                qualityPreset = defaultPreset,
+                            )
                         staged.uri != null && staged.mime.startsWith("video/") ->
                             attachmentStore.ingestVideo(staged.uri, screen = false)
                         staged.uri != null ->
