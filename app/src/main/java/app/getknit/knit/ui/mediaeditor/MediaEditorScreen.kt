@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -199,7 +199,8 @@ fun MediaEditorScreen(
         onDismiss(uiState.items.map { it.token })
     }
 
-    BackHandler(enabled = !uiState.isSending) {
+    BackHandler(enabled = true) {
+        if (uiState.isSending) return@BackHandler
         if (uiState.activeTool != EditorTool.NONE) {
             stateHolder.selectTool(EditorTool.NONE)
         } else {
@@ -547,7 +548,8 @@ fun MediaEditorScreen(
                 EditorTool.NONE -> Unit
             }
 
-            // 3. Main Interactive Stage (Full-image Fit for tall screenshots + Pinch-Zoom + Interactive Overlays)
+            // 3. Main Interactive Stage (Always LTR coordinate space so image/crop/overlays never mirror in Arabic RTL)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             BoxWithConstraints(
                 modifier =
                     Modifier
@@ -647,7 +649,7 @@ fun MediaEditorScreen(
                         Box(
                             modifier =
                                 Modifier
-                                    .offset { IntOffset(fitRect.left.roundToInt(), fitRect.top.roundToInt()) }
+                                    .absoluteOffset { IntOffset(fitRect.left.roundToInt(), fitRect.top.roundToInt()) }
                                     .size(
                                         width = with(density) { fitRect.width.toDp() },
                                         height = with(density) { fitRect.height.toDp() },
@@ -740,7 +742,7 @@ fun MediaEditorScreen(
                                 Box(
                                     modifier =
                                         Modifier
-                                            .offset {
+                                            .absoluteOffset {
                                                 // Center box around (centerX, centerY) using graphicsLayer alignment
                                                 IntOffset(centerX.roundToInt(), centerY.roundToInt())
                                             }
@@ -858,6 +860,8 @@ fun MediaEditorScreen(
                         }
                     }
                 }
+            }
+
             }
 
             // 4. Bottom Bar: Multi-Photo Thumbnails + Quality Status + View Once + Send
