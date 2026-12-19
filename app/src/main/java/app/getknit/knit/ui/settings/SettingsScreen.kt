@@ -140,6 +140,7 @@ fun SettingsScreen(
     onOpenLora: () -> Unit = {},
     onOpenCalls: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onOpenDeveloperInfo: () -> Unit = {},
     onOpenLicenses: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenBlockedUsers: () -> Unit = {},
@@ -242,6 +243,7 @@ fun SettingsScreen(
         onOpenLora = onOpenLora,
         onOpenCalls = onOpenCalls,
         onOpenAbout = onOpenAbout,
+        onOpenDeveloperInfo = onOpenDeveloperInfo,
         onOpenLicenses = onOpenLicenses,
         onOpenBackup = onOpenBackup,
         onOpenBlockedUsers = onOpenBlockedUsers,
@@ -274,6 +276,7 @@ internal fun SettingsScreenContent(
     onOpenLora: () -> Unit = {},
     onOpenCalls: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onOpenDeveloperInfo: () -> Unit = {},
     onOpenLicenses: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenBlockedUsers: () -> Unit = {},
@@ -528,6 +531,17 @@ internal fun SettingsScreenContent(
                         SupervisionRow(supervision = supervision)
                     }
                 }
+            }
+
+            // Card 5: App & Developer Info (Native Jetpack Compose screen)
+            SettingsSectionCard {
+                NavigatingRow(
+                    title = stringResource(R.string.settings_app_and_dev_info_title),
+                    subtitle = stringResource(R.string.settings_app_and_dev_info_subtitle),
+                    onClick = onOpenDeveloperInfo,
+                    modifier = Modifier.testTag("settings_developer_info"),
+                    leadingIcon = Icons.Outlined.Info,
+                )
             }
         }
     }

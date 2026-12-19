@@ -55,6 +55,7 @@ import app.getknit.knit.moderation.MlTextModerator
 import app.getknit.knit.notifications.ConversationGate
 import app.getknit.knit.review.ReviewPrompter
 import app.getknit.knit.ui.about.AboutScreen
+import app.getknit.knit.ui.about.DeveloperInfoScreen
 import app.getknit.knit.ui.about.LicenseTextScreen
 import app.getknit.knit.ui.about.LicensesScreen
 import app.getknit.knit.ui.addcontact.AddContactScreen
@@ -78,7 +79,6 @@ import app.getknit.knit.ui.devview.rememberDevViewOn
 import app.getknit.knit.ui.diagnostics.CrashLogScreen
 import app.getknit.knit.ui.diagnostics.DiagnosticsScreen
 import app.getknit.knit.ui.diagnostics.FieldLogScreen
-import app.getknit.knit.ui.donate.DonateScreen
 import app.getknit.knit.ui.group.GroupDetailsScreen
 import app.getknit.knit.ui.lora.LoraRadioScreen
 import app.getknit.knit.ui.onboarding.OnboardingScreen
@@ -122,7 +122,7 @@ private object Routes {
     const val FIELD_LOG = "fieldlog"
     const val BLOCKED_USERS = "blocked"
     const val MESSAGE_REQUESTS = "requests"
-    const val DONATE = "donate"
+    const val DEVELOPER_INFO = "developerInfo"
     const val ADD_CONTACT = "addContact"
     const val INTERNET_RELAYS = "relays"
     const val RELAY_DETAIL = "relays/detail?relay={relay}"
@@ -377,6 +377,7 @@ fun KnitApp(startRoute: String? = null) {
             "diagnostics" -> navController.navigate(Routes.DIAGNOSTICS)
             "search" -> navController.navigate(Routes.search(param))
             "about" -> navController.navigate(Routes.ABOUT)
+            "developerInfo" -> navController.navigate(Routes.DEVELOPER_INFO)
         }
     }
 
@@ -568,6 +569,7 @@ fun KnitApp(startRoute: String? = null) {
                     onOpenLora = { navController.navigate(Routes.LORA_RADIO) },
                     onOpenCalls = { navController.navigate(Routes.CALLS) },
                     onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                    onOpenDeveloperInfo = { navController.navigate(Routes.DEVELOPER_INFO) },
                     onOpenLicenses = { navController.navigate(Routes.LICENSES) },
                     onOpenBackup = { navController.navigate(Routes.backup()) },
                     onOpenBlockedUsers = { navController.navigate(Routes.BLOCKED_USERS) },
@@ -678,10 +680,9 @@ fun KnitApp(startRoute: String? = null) {
                     },
                 )
             }
-            composable(Routes.DONATE) { entry ->
-                DonateScreen(
+            composable(Routes.DEVELOPER_INFO) { entry ->
+                DeveloperInfoScreen(
                     onBack = { navController.popFrom(entry) },
-                    rateUrl = remember { reviewPrompter.rateUrl() },
                 )
             }
             composable(Routes.ADD_CONTACT) { entry ->

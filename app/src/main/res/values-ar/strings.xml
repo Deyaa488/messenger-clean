@@ -219,7 +219,7 @@
     <string name="call_settings_transcripts_title">التفريغ النصي والترجمة الفورية</string>
     <string name="call_settings_transcripts_subtitle">تحويل الكلام الإنجليزي إلى نص محلياً على هذا الهاتف في المكالمات والرسائل الصوتية دون إرسال النص.</string>
     <string name="call_settings_speech_model_title">نموذج التعرف على الكلام</string>
-    <string name="call_settings_speech_model_absent">تنزيل لمرة واحدة بحجم %1$s من getknit.app.</string>
+    <string name="call_settings_speech_model_absent">تنزيل لمرة واحدة بحجم %1$s لنموذج الكلام لمرة واحدة.</string>
     <string name="call_settings_speech_model_metered">أنت تستخدم بيانات الهاتف أو موفر البيانات حالياً.</string>
     <string name="call_settings_speech_model_downloading">جاري التنزيل · %1$s من %2$s</string>
     <string name="call_settings_speech_model_ready">مثبت على هذا الهاتف (%1$s).</string>
@@ -308,7 +308,7 @@
     <string name="backup_problem_io">تعذرت قراءة الملف أو كتابته</string>
     <string name="about_title">حول Wavon</string>
     <string name="about_version">الإصدار %1$s (%2$d)</string>
-    <string name="about_author">Jeffrey Walter Mixon</string>
+    <string name="about_author">DEYAA — ضياء</string>
     <string name="about_copyright">حقوق النشر © 2026 %1$s</string>
     <string name="about_license_notice">Wavon برنامج حر ومفتوح المصدر بموجب رخصة GNU GPL الإصدار 3 أو أحدث، ويُقدّم دون أي ضمان.</string>
     <string name="about_source_code">الكود المصدري</string>
@@ -1063,7 +1063,7 @@
     <string name="call_transcript_no_model">لم يُحوّل إلى نص: نموذج الكلام غير موجود على هذا الهاتف</string>
     <string name="call_transcript_offer">اقرأ كل مقطع تسمعه كنص (الإنجليزية فقط).</string>
     <string name="call_captions_offer">شاهد ما يقوله %1$s كنص يُكتب على هذا الهاتف أثناء استماعك (الإنجليزية فقط).</string>
-    <string name="call_transcript_model_absent">%1$s نموذج الكلام هو تنزيل لمرة واحدة بحجم %2$s من getknit.app، من هنا أو في أي وقت عبر الإعدادات › المكالمات.</string>
+    <string name="call_transcript_model_absent">%1$s نموذج الكلام هو تنزيل لمرة واحدة بحجم %2$s لنموذج الكلام، من هنا أو في أي وقت عبر الإعدادات › المكالمات.</string>
     <string name="call_transcript_download">تنزيل</string>
     <string name="call_transcript_dismiss">تجاهل</string>
     <string name="call_captions_not_now">ليس الآن</string>
@@ -1147,7 +1147,7 @@
     <string name="chat_voice_transcribe_busy">نموذج الكلام مشغول بمكالمة حالياً. حاول مجدداً بعد انتهائها.</string>
     <string name="chat_voice_transcribe_retry">حاول مجدداً</string>
     <string name="chat_voice_model_title">تنزيل نموذج الكلام؟</string>
-    <string name="chat_voice_model_body">يتطلب التحويل إلى نص تنزيلاً لمرة واحدة بحجم %1$s من getknit.app. تتم معالجة الكلمات محلياً على هذا الهاتف ولا تُرسل أبداً.</string>
+    <string name="chat_voice_model_body">يتطلب التحويل إلى نص تنزيلاً لمرة واحدة بحجم %1$s لنموذج الكلام لمرة واحدة. تتم معالجة الكلمات محلياً على هذا الهاتف ولا تُرسل أبداً.</string>
     <string name="chat_voice_model_not_now">ليس الآن</string>
     <string name="chat_voice_model_downloading">جارٍ تنزيل نموذج الكلام · %1$s من %2$s</string>
     <string name="chat_voice_mic_denied_settings">فعّل إذن الميكروفون لتطبيق Wavon من الإعدادات لتسجيل الرسائل الصوتية. يستخدمه Wavon أثناء التسجيل فقط.</string>
@@ -1288,11 +1288,6 @@
     <string name="message_requests_block_confirm_body">لن تستلم رسائل منه بعد الآن، وسيُزال هذا الطلب.</string>
     <string name="message_requests_delete_confirm_title">حذف الطلب؟</string>
     <string name="message_requests_delete_confirm_body">ستُحذف هذه المحادثة من هذا الجهاز فقط.</string>
-    <string name="donate_title">دعم Wavon</string>
-    <string name="donate_blurb">تطبيق Wavon مجاني بلا إعلانات ولا تتبع، ويعتمد في تمويله على داعميه. يمثل Wavon العمل المتفرغ لمطوّره، ويساعد الداعمون في تغطية التكاليف واستمرار عمل الخوادم.</string>
-    <string name="donate_kofi">Ko-fi</string>
-    <string name="donate_liberapay">Liberapay</string>
-    <string name="donate_github_sponsors">GitHub Sponsors</string>
     <string name="share_app_menu">تثبيت دون إنترنت</string>
     <string name="share_app_dialog_title">تثبيت دون إنترنت</string>
     <string name="share_app_dialog_body">أرسل Wavon إلى هاتف قريب حتى بدون إنترنت. اختر Quick Share أو البلوتوث في الخطوة التالية. على الهاتف الآخر، افتح الملف المستلم واسمح بتثبيته للإكمال. تطبيق Wavon برمجية حرة تحت رخصة GPL-3.0 أو أحدث؛ الكود المصدري متاح على github.com/Deyaa488/messenger-clean.</string>
@@ -1424,7 +1419,7 @@
     <string name="add_contact_clip_label">رابط جهة اتصال Wavon</string>
     <string name="add_contact_caption">الصق رابط جهة اتصال أرسله لك شخص ما، أو افتحه من الرسالة التي وصل فيها. وأرسل له رابطك أيضاً — يتم الاتصال فقط بعد أن يضيف كل منكما رابط الآخر.</string>
     <string name="add_contact_input_label">رابط جهة الاتصال</string>
-    <string name="add_contact_input_hint">https://getknit.app/c#…</string>
+    <string name="add_contact_input_hint">wavon://c/…</string>
     <string name="add_contact_paste">لصق</string>
     <string name="add_contact_lookup">متابعة</string>
     <string name="add_contact_preview_title">إضافة %1$s؟</string>
@@ -1917,4 +1912,6 @@
     <string name="profile_photo_visibility_subtitle">اختر من يمكنه رؤية صورتك الشخصية؛ يرى الغرباء الحرف الأول من اسمك فقط.</string>
     <string name="profile_photo_visibility_contacts">جهات اتصالي</string>
     <string name="profile_photo_visibility_everyone">الكل</string>
+    <string name="settings_app_and_dev_info_title">معلومات التطبيق والمطور</string>
+    <string name="settings_app_and_dev_info_subtitle">DEYAA — ضياء · ISTA Maamora (OFPPT)</string>
 </resources>

@@ -4824,6 +4824,21 @@ body.liquid-glass #imageViewerReply {
           <span data-i18n-ar="تسجيل الخروج ومسح جميع البيانات" data-i18n-en="Sign Out & Erase All Data">تسجيل الخروج ومسح جميع البيانات</span>
         </button>
       </div>
+
+      <div style="padding: 10px 0 18px;">
+        <div class="setting-row" id="openDeveloperInfoBtn" role="button" tabindex="0" style="cursor:pointer; border-radius:16px; padding:12px 14px; background:var(--surface-2, var(--surface)); border:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:0;">
+            <div style="width:36px; height:36px; border-radius:10px; background:rgba(10,132,255,0.12); color:var(--accent, #0a84ff); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg style="width:18px;height:18px;"><use href="#i-info"/></svg>
+            </div>
+            <div class="setting-info" style="min-width:0;">
+              <div class="setting-label" data-i18n-ar="معلومات التطبيق والمطور" data-i18n-en="App & Developer Info">معلومات التطبيق والمطور</div>
+              <div class="setting-desc" data-i18n-ar="DEYAA — ضياء · ISTA Maamora — OFPPT" data-i18n-en="DEYAA · ISTA Maamora — OFPPT">DEYAA — ضياء · ISTA Maamora — OFPPT</div>
+            </div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -11377,6 +11392,12 @@ function bindEvents() {
     };
     reader.readAsDataURL(file);
     e.target.value = '';
+  });
+
+  $('#openDeveloperInfoBtn')?.addEventListener('click', () => {
+    if (window.KnitNative && typeof window.KnitNative.navigateToNativeScreen === 'function') {
+      window.KnitNative.navigateToNativeScreen('developerInfo', null);
+    }
   });
 
   $('#clearDataBtn').addEventListener('click', () => {
