@@ -30,13 +30,18 @@ class AppLocaleCoverageTest {
         val localeMgr = findRepoFile("src/main/java/app/getknit/knit/ui/theme/AppLocaleManager.kt")
         assertTrue("AppLocaleManager.kt must exist to support manual AR/EN locale override", localeMgr != null)
 
+        val dialogs = findRepoFile("src/main/java/app/getknit/knit/ui/settings/AppSettingsDialogs.kt")!!.readText(Charsets.UTF_8)
+        assertTrue(
+            "Native Settings UI must include Arabic/English AppLanguageDialog",
+            dialogs.contains("fun AppLanguageDialog") &&
+                dialogs.contains("\"ar\"") &&
+                dialogs.contains("\"en\""),
+        )
         val html = findRepoFile("src/main/assets/web/index.html")!!.readText(Charsets.UTF_8)
         assertTrue(
-            "Settings UI must include full-screen Arabic/English language switcher",
-            html.contains("setAppLanguage") &&
-                html.contains("languagePageModal") &&
-                html.contains("langOptionAr") &&
-                html.contains("langOptionEn"),
+            "WebView must support live language sync from native Settings",
+            html.contains("window._applyWebLanguage") &&
+                html.contains("onNativeSettingsChanged"),
         )
     }
 

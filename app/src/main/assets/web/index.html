@@ -1013,7 +1013,7 @@ body.privacy-mode .composer {
 }
 .modal-overlay.active { display: flex; }
 /* Layered modal stacking so child & confirmation dialogs never render beneath parent modals */
-#languagePageModal, #tinyCustomModal, #p2pUpdateStatusModal, #devCodeModal, #devMenuModal { z-index: 110; }
+#devMenuModal { z-index: 110; }
 #avatarCropModal { z-index: 115; }
 #confirmModal, #devConfirmModal { z-index: 125; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1150,13 +1150,6 @@ input[type="range"].slider::-moz-range-thumb {
   display: flex; justify-content: space-between;
   font-size: 10px; color: var(--text-2); margin-top: 2px;
 }
-.tiny-preview-box {
-  padding: 12px; background: var(--surface-2);
-  border-radius: 10px; margin-top: 10px;
-  display: flex; align-items: center; gap: 8px;
-  min-height: 44px; flex-wrap: wrap;
-}
-.tiny-preview-box .tiny-preview-label { font-size: 11px; color: var(--text-2); font-weight: 600; }
 .tiny-preview-sample {
   font-weight: 500; transition: font-size 0.25s var(--ease); color: var(--text);
 }
@@ -1421,42 +1414,6 @@ input[type="range"].slider::-moz-range-thumb {
 /* ============================================================
    IMAGE VIEWER
    ============================================================ */
-/* Task 2 & 3: Separate Light/Dark Mode Selector & Simple/Gallery Wallpaper Cards */
-.theme-mode-tabs {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
-}
-.theme-mode-tab {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--border);
-  background: var(--surface-2); color: var(--text-1); font-size: 13px; font-weight: 600;
-  cursor: pointer; transition: all 0.15s var(--ease);
-}
-.theme-mode-tab.active {
-  border-color: var(--accent); background: rgba(10, 132, 255, 0.12); color: var(--accent);
-}
-.mode-panel {
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: 14px; padding: 12px; margin-bottom: 12px;
-}
-.mode-panel-title {
-  font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 10px;
-  display: flex; align-items: center; justify-content: space-between;
-}
-.wallpaper-choices {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-}
-.wallpaper-card {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 10px; border-radius: 12px; border: 2px solid var(--border);
-  background: var(--surface-1); cursor: pointer; transition: border-color 0.15s var(--ease);
-}
-.wallpaper-card.active { border-color: var(--accent); }
-.wallpaper-swatch {
-  width: 100%; height: 58px; border-radius: 8px; border: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: center;
-  background-size: cover; background-position: center; overflow: hidden;
-}
-.wallpaper-card-label { font-size: 12px; font-weight: 600; color: var(--text-1); }
 
 /* Task 5: Redesigned Clean Full-Screen Image Viewer */
 .image-viewer {
@@ -1657,13 +1614,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .tiny-text[data-tiny-k] { display: inline-block; position: relative; overflow: hidden; font-size: 14px; line-height: 1.25; vertical-align: middle; } .tiny-text[data-tiny-k] .tiny-inner { position: absolute; top: 0; inset-inline-start: 0; display: block; width: max-content; max-width: 100%; white-space: pre-wrap; word-break: break-word; }
 *, *::before, *::after { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
    input, textarea, [contenteditable="true"] { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
-   #languagePageModal.modal-overlay.active { padding: 0 !important; background: var(--bg) !important; align-items: stretch !important; }
-   #languagePageModal > .modal { width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; }
-   #languagePageModal .modal-body { flex: 1 !important; overflow-y: auto !important; max-height: none !important; padding: 16px; }
-   .lang-option-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 16px 18px; margin-bottom: 12px; border-radius: 16px; background: var(--surface-2); border: 2px solid transparent; cursor: pointer; text-align: start; transition: border-color 0.15s ease, background 0.15s ease; }
-   .lang-option-card.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); }
-   .lang-option-primary { font-size: 16px; font-weight: 700; color: var(--text); }
-   .lang-option-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
    .verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-inline-start: 5px; vertical-align: -2px; flex-shrink: 0; }
    .verified-badge svg { width: 16px; height: 16px; display: block; }
    .verified-badge.user-verified { color: #1D9BF0; flex-shrink: 0; }
@@ -2006,20 +1956,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dev-status-pill.verified { background: rgba(29,155,240,0.16); color: #1D9BF0; }
 .dev-status-pill.unverified { background: rgba(128,128,128,0.14); color: var(--text-2); }
 .dev-status-pill.muted { background: rgba(239,68,68,0.16); color: #EF4444; }
-.p2p-stat-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 12px 0;
-}
-.p2p-stat-card {
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
-.p2p-stat-label { font-size: 11px; color: var(--text-2); margin-bottom: 4px; }
-.p2p-stat-value { font-size: 14px; font-weight: 700; color: var(--text); }
 .dev-mod-log-list {
      max-height: 180px;
      overflow-y: auto;
@@ -2334,8 +2270,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 
    .lang-option-check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-size: 14px; font-weight: 700; }
-   .lang-option-card.active .lang-option-check { background: var(--accent); border-color: var(--accent); }
-   #settingsModal.modal-overlay.active { padding: 0 !important; background: var(--bg) !important; align-items: stretch !important; } #settingsModal > .modal { width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; } #settingsModal .modal-body { flex: 1 !important; overflow-y: auto !important; max-height: none !important; }
 
 /* === Responsive Min/Max UI Scaling Bounds (Mini/Tiny Messages strictly excluded) === */
 html {
@@ -2415,21 +2349,11 @@ body {
   width: clamp(36px, 10vw, 42px);
   height: clamp(36px, 10vw, 42px);
 }
-#settingsModal .modal-header, .modal-header {
+.modal-header {
   padding: clamp(12px, 3vw, 16px) clamp(14px, 3.6vw, 18px);
 }
-#settingsModal .modal-title, .modal-title {
+.modal-title {
   font-size: clamp(15px, 1.05rem, 18px);
-}
-#settingsModal .setting-row {
-  padding: clamp(10px, 2.6vw, 14px) clamp(12px, 3.2vw, 16px);
-  gap: clamp(10px, 2.5vw, 14px);
-}
-#settingsModal .setting-label, #settingsModal .setting-title {
-  font-size: clamp(13.5px, 0.94rem, 16px);
-}
-#settingsModal .setting-sub, #settingsModal .setting-desc {
-  font-size: clamp(11.5px, 0.8rem, 13.5px);
 }
    
     /* === V4 Professional Unified Pill Composer & Tools Sheet === */
@@ -3510,94 +3434,6 @@ body {
   background: #30D158 !important;
 }
 
-#settingsModal .modal-body {
-  padding: 12px 16px 24px !important;
-  background: var(--bg);
-}
-.settings-group-title {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--text-2);
-  padding: 14px 8px 6px;
-  text-transform: uppercase;
-}
-.settings-group-title:first-child {
-  padding-top: 4px;
-}
-.settings-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  overflow: hidden;
-  margin-bottom: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-.settings-card .setting-row {
-  padding: 13px 14px !important;
-  margin: 0 !important;
-  border-bottom: 1px solid var(--border) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  gap: 12px;
-}
-.settings-card .setting-row:last-child {
-  border-bottom: none !important;
-}
-.settings-card .setting-label {
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-.settings-card .setting-desc,
-.settings-card .setting-sub {
-  font-size: 12.5px;
-  color: var(--text-2);
-  margin-top: 2px;
-  line-height: 1.4;
-}
-.settings-chevron {
-  width: 17px;
-  height: 17px;
-  color: var(--text-3, var(--text-2));
-  opacity: 0.7;
-  flex-shrink: 0;
-}
-[dir="ltr"] .settings-chevron {
-  transform: rotate(180deg);
-}
-.privacy-phrase-wrap {
-  padding: 10px 14px 14px;
-  border-top: 1px solid var(--border);
-  background: var(--surface-2, rgba(128,128,128,0.06));
-  animation: fadeIn 0.2s ease;
-}
-.privacy-phrase-wrap[hidden] {
-  display: none !important;
-}
-.privacy-phrase-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-  margin-bottom: 6px;
-  display: block;
-}
-.privacy-phrase-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  border-radius: 11px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-1);
-  font-size: 14px;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-.privacy-phrase-input:focus {
-  border-color: #34C759;
-}
 
 body.privacy-mode .chat-header {
   position: relative !important;
@@ -3764,17 +3600,6 @@ body.privacy-mode .composer {
 
 
 /* === PHASE 20: LIQUID GLASS FLOATING TOP HEADER + APPLE PRESS-DRAG CONTEXT MENU === */
-.theme-mode-tab {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-}
-.theme-tab-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
 
 /* 1) Liquid Glass Floating Top Chat Header (Progressive Apple Blur + Separate Glass Capsules) */
 body.liquid-glass {
@@ -4071,10 +3896,6 @@ body.liquid-glass .sidebar-header .me-status {
 [data-theme="dark"][data-amoled="true"] .msg.received .msg-bubble {
   background: #141416;
   border: 1px solid rgba(255, 255, 255, 0.09);
-}
-[data-theme="dark"][data-amoled="true"] .settings-card {
-  background: #141416 !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
 [data-theme="dark"][data-amoled="true"] .chat-item.active {
   background: #141416;
@@ -4625,7 +4446,6 @@ body.liquid-glass #imageViewerReply {
 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
 <input type="file" id="fileInput" hidden />
 <input type="file" id="avatarInput" accept="image/*" hidden />
-<input type="file" id="wallpaperInput" accept="image/*" hidden />
 
 <div class="modal-overlay" id="newChatModal">
   <div class="modal">
@@ -4741,258 +4561,6 @@ body.liquid-glass #imageViewerReply {
   </div>
 </div>
 
-<div class="modal-overlay" id="settingsModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h2 data-i18n-ar="الإعدادات" data-i18n-en="Settings">الإعدادات</h2>
-      <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="modal-body">
-      <div class="settings-group-title" data-i18n-ar="عام واللغة" data-i18n-en="General & Language">عام واللغة</div>
-      <div class="settings-card">
-        <div class="setting-row" id="appLangRow" style="cursor:pointer;">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
-            <div class="setting-sub" id="appLangCurrentLabel" data-i18n-ar="العربية" data-i18n-en="English">العربية</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-        <div class="setting-row" id="shareAppRow" style="cursor:pointer;">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="مشاركة التطبيق" data-i18n-en="Share App">مشاركة التطبيق</div>
-            <div class="setting-desc" data-i18n-ar="أرسل تطبيق Wavon مباشرة إلى هاتف آخر" data-i18n-en="Send the Wavon app directly to another phone">أرسل تطبيق Wavon مباشرة إلى هاتف آخر</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-      </div>
-
-      <div class="settings-group-title" data-i18n-ar="الخصوصية والأمان" data-i18n-en="Privacy & Security">الخصوصية والأمان</div>
-      <div class="settings-card">
-        <div class="setting-row" id="privacyScreenSettingRow">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="شاشة الخصوصية" data-i18n-en="Privacy Screen">شاشة الخصوصية</div>
-            <div class="setting-desc" data-i18n-ar="اضغط مرتين متتاليتين في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها" data-i18n-en="Double-tap an empty area in chat to hide or reveal messages">اضغط مرتين متتاليتين في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها</div>
-          </div>
-          <div class="toggle" id="privacyScreenToggle" role="switch" aria-checked="false"></div>
-        </div>
-        <div class="privacy-phrase-wrap" id="privacyPhraseWrap" hidden>
-          <label class="privacy-phrase-label" for="privacyPhraseInput" data-i18n-ar="العبارة المخصصة في شاشة الخصوصية" data-i18n-en="Custom Privacy Screen Message">العبارة المخصصة في شاشة الخصوصية</label>
-          <input type="text" class="privacy-phrase-input" id="privacyPhraseInput" maxlength="90"
-            placeholder="ممكن تشوف شوية لهيه عفاك"
-            data-i18n-placeholder-ar="ممكن تشوف شوية لهيه عفاك"
-            data-i18n-placeholder-en="Could you look away for a sec, please?" />
-        </div>
-        <div class="setting-row" style="cursor:pointer;" data-native-route="blockedUsers">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="قائمة المحظورين" data-i18n-en="Blocked Users">قائمة المحظورين</div>
-            <div class="setting-desc" data-i18n-ar="إدارة المستخدمين المحظورين" data-i18n-en="Manage blocked contacts">إدارة المستخدمين المحظورين</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-        <div class="setting-row" style="cursor:pointer;" data-native-route="backup">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="النسخ الاحتياطي والاستعادة" data-i18n-en="Backup & Restore">النسخ الاحتياطي والاستعادة</div>
-            <div class="setting-desc" data-i18n-ar="حفظ أو استرجاع هويتك ومحادثاتك المشفرة" data-i18n-en="Save or restore your encrypted identity and chats">حفظ أو استرجاع هويتك ومحادثاتك المشفرة</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-      </div>
-
-      <div class="settings-group-title" data-i18n-ar="المظهر والمحادثة" data-i18n-en="Appearance & Chat">المظهر والمحادثة</div>
-      <div class="settings-card">
-        <div style="padding:12px 14px; border-bottom:1px solid var(--border);">
-          <div class="theme-mode-tabs" id="themeModeTabs" style="margin:0;">
-            <button type="button" class="theme-mode-tab" id="lightModeBtn" data-mode="light">
-              <svg class="theme-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-              <span data-i18n-ar="الوضع العادي" data-i18n-en="Light Mode">الوضع العادي</span>
-            </button>
-            <button type="button" class="theme-mode-tab" id="darkModeBtn" data-mode="dark">
-              <svg class="theme-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-              <span data-i18n-ar="الوضع الليلي" data-i18n-en="Dark Mode">الوضع الليلي</span>
-            </button>
-          </div>
-        </div>
-        <div class="setting-row" id="amoledModeRow" hidden>
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="الأسود الحقيقي (AMOLED)" data-i18n-en="True Black (AMOLED)">الأسود الحقيقي (AMOLED)</div>
-            <div class="setting-desc" data-i18n-ar="خلفية سوداء نقية 100% لشاشات AMOLED وتوفير البطارية" data-i18n-en="Pure 100% black surfaces for AMOLED screens & battery savings">خلفية سوداء نقية 100% لشاشات AMOLED وتوفير البطارية</div>
-          </div>
-          <div class="toggle" id="amoledModeToggle" role="switch" aria-checked="false"></div>
-        </div>
-        <div class="setting-row" id="liquidGlassSettingRow">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="الزجاج السائل (Liquid Glass)" data-i18n-en="Liquid Glass">الزجاج السائل (Liquid Glass)</div>
-            <div class="setting-desc" data-i18n-ar="مظهر زجاجي متكامل مع كبسولات عائمة في جميع واجهات التطبيق" data-i18n-en="Full-app frosted glass aesthetic with floating capsules">مظهر زجاجي متكامل مع كبسولات عائمة في جميع واجهات التطبيق</div>
-          </div>
-          <div class="toggle" id="liquidGlassToggle" role="switch" aria-checked="false"></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="السحب التفاعلي للرجوع" data-i18n-en="Interactive Swipe Back">السحب التفاعلي للرجوع</div>
-            <div class="setting-desc" data-i18n-ar="اسحب من حافة الشاشة للرجوع للخلف بسلاسة" data-i18n-en="Swipe from the screen edge to go back smoothly">اسحب من حافة الشاشة للرجوع للخلف بسلاسة</div>
-          </div>
-          <div class="toggle" id="swipeBackToggle"></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="أصوات الإشعارات داخل المحادثة" data-i18n-en="In-chat Notification Sounds">أصوات الإشعارات داخل المحادثة</div>
-            <div class="setting-desc" data-i18n-ar="تشغيل نغمة عند وصول رسالة" data-i18n-en="Play a tone when a message arrives">تشغيل نغمة عند وصول رسالة</div>
-          </div>
-          <div class="toggle" id="soundToggle"></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="الإرسال بمفتاح Enter" data-i18n-en="Send with Enter Key">الإرسال بمفتاح Enter</div>
-            <div class="setting-desc" data-i18n-ar="Enter يرسل، Shift+Enter سطر جديد" data-i18n-en="Enter sends, Shift+Enter adds a new line">Enter يرسل، Shift+Enter سطر جديد</div>
-          </div>
-          <div class="toggle" id="enterToggle"></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="الرسائل المصغرة" data-i18n-en="Tiny Text">الرسائل المصغرة</div>
-            <div class="setting-desc" data-i18n-ar="الحجم والشفافية" data-i18n-en="Size and opacity">الحجم والشفافية</div>
-          </div>
-          <button class="btn btn-secondary" id="customizeTinyBtn" type="button" data-i18n-ar="تخصيص الحجم" data-i18n-en="Customize Size">تخصيص الحجم</button>
-        </div>
-        <div class="mode-panel" id="wallpaperModePanel" style="margin:0; border:none; border-radius:0; border-top:1px solid var(--border); padding:12px 14px;">
-          <div class="mode-panel-title">
-            <span id="wallpaperModeTitle" data-i18n-ar="خلفية الوضع العادي" data-i18n-en="Light Mode Wallpaper">خلفية الوضع العادي</span>
-            <span style="font-weight:400;opacity:0.8;" data-i18n-ar="مستقلة لكل وضع" data-i18n-en="Independent per theme mode">مستقلة لكل وضع</span>
-          </div>
-          <div class="wallpaper-choices" id="wallpaperGrid"></div>
-        </div>
-      </div>
-
-      <div class="settings-group-title" data-i18n-ar="شبكة Wavon والاتصال" data-i18n-en="Wavon Mesh & Connectivity">شبكة Wavon والاتصال</div>
-      <div class="settings-card">
-        <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="مرحّلات الإنترنت" data-i18n-en="Internet Relays">مرحّلات الإنترنت</div>
-            <div class="setting-desc" data-i18n-ar="التواصل مع أصدقائك عن بُعد عبر الإنترنت" data-i18n-en="Reach friends remotely over the Internet">التواصل مع أصدقائك عن بُعد عبر الإنترنت</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-        <div class="setting-row" style="cursor:pointer;" data-native-route="lora">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="راديو LoRa / Meshtastic" data-i18n-en="LoRa / Meshtastic Radio">راديو LoRa / Meshtastic</div>
-            <div class="setting-desc" data-i18n-ar="الاتصال بعيد المدى بدون إنترنت" data-i18n-en="Long-range offline communication">الاتصال بعيد المدى بدون إنترنت</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-        <div class="setting-row" style="cursor:pointer;" data-native-route="yourMesh">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="حالة شبكتك" data-i18n-en="Your Mesh">حالة شبكتك</div>
-            <div class="setting-desc" data-i18n-ar="الأجهزة المتصلة والرسائل المحمولة" data-i18n-en="Connected devices and relayed messages">الأجهزة المتصلة والرسائل المحمولة</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-        <div class="setting-row" style="cursor:pointer;" data-native-route="diagnostics">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="تشخيص الراديو والشبكة" data-i18n-en="Radio & Network Diagnostics">تشخيص الراديو والشبكة</div>
-            <div class="setting-desc" data-i18n-ar="فحص البلوتوث و Wi-Fi Aware والسجلات" data-i18n-en="Inspect Bluetooth, Wi-Fi Aware, and logs">فحص البلوتوث و Wi-Fi Aware والسجلات</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-      </div>
-
-      <div class="settings-group-title" data-i18n-ar="التحديثات والنظام" data-i18n-en="Updates & System">التحديثات والنظام</div>
-      <div class="settings-card">
-        <div class="setting-row" id="autoDownloadUpdatesRow">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="التنزيل التلقائي للتحديثات من الأجهزة القريبة" data-i18n-en="Auto-download updates from nearby devices">التنزيل التلقائي للتحديثات من الأجهزة القريبة</div>
-            <div class="setting-desc" data-i18n-ar="تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت" data-i18n-en="Automatically download verified updates in the background from nearby peers">تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت</div>
-          </div>
-          <div class="toggle on" id="autoDownloadUpdatesToggle"></div>
-        </div>
-        <div class="setting-row" id="p2pUpdateProgressRow" style="display:none; flex-direction:column; align-items:stretch; gap:6px; cursor:pointer;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <div class="setting-label" id="p2pUpdateProgressText" style="font-size:13px; color:var(--accent);"></div>
-            <div id="p2pUpdateProgressPct" style="font-size:12px; font-weight:700; color:var(--accent);">0%</div>
-          </div>
-          <div id="p2pUpdateProgressBarWrap" style="height:5px; border-radius:999px; background:var(--surface-2, rgba(128,128,128,0.2)); overflow:hidden;">
-            <div id="p2pUpdateProgressBarFill" style="height:100%; width:0%; background:var(--accent); transition:width 0.2s ease;"></div>
-          </div>
-        </div>
-        <div class="setting-row" id="p2pUpdateStatusNavRow" style="cursor:pointer;">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="حالة توزيع التحديثات (P2P)" data-i18n-en="Update Distribution Status">حالة توزيع التحديثات (P2P)</div>
-            <div class="setting-desc" data-i18n-ar="إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة" data-i18n-en="Installed version, peer update transfer progress, and verified chunks">إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-        <div class="setting-row" style="cursor:pointer;" data-native-route="settings">
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="إعدادات النظام المتقدمة والبطارية" data-i18n-en="Advanced System & Battery Settings">إعدادات النظام المتقدمة والبطارية</div>
-            <div class="setting-desc" data-i18n-ar="توفير الطاقة، الأذونات، وإعدادات المكالمات" data-i18n-en="Battery optimization, permissions, and call settings">توفير الطاقة، الأذونات، وإعدادات المكالمات</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-        <div class="setting-row" id="devSettingsEntryRow" style="cursor:pointer;" hidden>
-          <div class="setting-info">
-            <div class="setting-label" data-i18n-ar="خيارات المطور" data-i18n-en="Developer Options">خيارات المطور</div>
-            <div class="setting-desc" data-i18n-ar="إعدادات وأدوات المطور المفعّلة" data-i18n-en="Activated developer tools and settings">إعدادات وأدوات المطور المفعّلة</div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-      </div>
-
-      <div style="padding: 14px 0 4px;">
-        <button class="btn btn-danger btn-block" id="clearDataBtn">
-          <svg style="width:16px;height:16px;"><use href="#i-trash"/></svg>
-          <span data-i18n-ar="تسجيل الخروج ومسح جميع البيانات" data-i18n-en="Sign Out & Erase All Data">تسجيل الخروج ومسح جميع البيانات</span>
-        </button>
-      </div>
-
-      <div style="padding: 10px 0 18px;">
-        <div class="setting-row" id="openDeveloperInfoBtn" role="button" tabindex="0" style="cursor:pointer; border-radius:16px; padding:12px 14px; background:var(--surface-2, var(--surface)); border:1px solid var(--border);">
-          <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:0;">
-            <div style="width:36px; height:36px; border-radius:10px; background:rgba(10,132,255,0.12); color:var(--accent, #0a84ff); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-              <svg style="width:18px;height:18px;"><use href="#i-info"/></svg>
-            </div>
-            <div class="setting-info" style="min-width:0;">
-              <div class="setting-label" data-i18n-ar="معلومات التطبيق والمطور" data-i18n-en="App & Developer Info">معلومات التطبيق والمطور</div>
-              <div class="setting-desc" data-i18n-ar="DEYAA — ضياء · ISTA Maamora — OFPPT" data-i18n-en="DEYAA · ISTA Maamora — OFPPT">DEYAA — ضياء · ISTA Maamora — OFPPT</div>
-            </div>
-          </div>
-          <svg class="settings-chevron"><use href="#i-back"/></svg>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="tinyCustomModal">
-  <div class="modal" style="max-width: 420px;">
-    <div class="modal-header">
-      <h2 data-i18n-ar="تخصيص الرسائل المصغرة" data-i18n-en="Tiny Text Settings">تخصيص الرسائل المصغرة</h2>
-      <button type="button" class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="modal-body">
-      <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <div class="setting-label" data-i18n-ar="حجم النص" data-i18n-en="Text Size">حجم النص</div>
-        <div style="font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;" id="tinySizeValue" dir="ltr">80</div>
-      </div>
-      <input type="range" min="1" max="100" step="1" class="slider" id="tinySizeSlider" dir="ltr" />
-      <div class="slider-labels" dir="ltr"><span>1</span><span>20</span><span>50</span><span>80</span><span>100</span></div>
-
-      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:18px;">
-        <div class="setting-label" data-i18n-ar="شفافية الرسالة المصغرة" data-i18n-en="Tiny Message Opacity">شفافية الرسالة المصغرة</div>
-        <div style="font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;" id="tinyOpacityValue" dir="ltr">100</div>
-      </div>
-      <input type="range" min="0" max="100" step="1" class="slider" id="tinyOpacitySlider" dir="ltr" />
-      <div class="slider-labels" dir="ltr"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-
-      <div class="tiny-preview-box" style="margin-top:16px; min-height:64px;">
-        <span class="tiny-preview-label" data-i18n-ar="معاينة:" data-i18n-en="Preview:">معاينة:</span>
-        <span id="tinyPreviewBubble" style="display:inline-block; padding:4px 9px; border-radius:10px; background:rgba(10,132,255,0.11); border:1px solid rgba(10,132,255,0.14); transition: opacity .2s;">
-          <span id="tinyPreviewBox" style="display:block; position:relative; overflow:hidden; min-width:14px; min-height:8px;"><span class="tiny-preview-sample" id="tinyPreviewSample" style="position:absolute; top:0; inset-inline-start:0; white-space:nowrap; font-size:14px; line-height:1.25;" data-i18n-ar="مرحباً! هذه رسالة تجريبية 👋" data-i18n-en="Hello! This is a preview message 👋">مرحباً! هذه رسالة تجريبية 👋</span></span>
-        </span>
-      </div>
-      <div class="setting-desc" style="margin-top:10px;" data-i18n-ar="100 = الحجم الطبيعي، 1 = أصغر حجم. الضغط المطول على الرسالة المصغرة يكبّرها دائماً، والإعدادان مستقلان." data-i18n-en="100 = normal size, 1 = smallest size. Long-pressing a tiny message always enlarges it, and both sliders work independently.">100 = الحجم الطبيعي، 1 = أصغر حجم. الضغط المطول على الرسالة المصغرة يكبّرها دائماً، والإعدادان مستقلان.</div>
-    </div>
-  </div>
-</div>
-
 <div class="modal-overlay" id="confirmModal">
   <div class="modal" style="max-width: 380px;">
     <div class="modal-body" style="padding: 24px 20px;">
@@ -5006,32 +4574,6 @@ body.liquid-glass #imageViewerReply {
   </div>
 </div>
 
-<div class="modal-overlay" id="languagePageModal">
-  <div class="modal">
-    <div class="modal-header">
-      <button type="button" class="icon-btn" id="languagePageBack" aria-label="رجوع"><svg><use href="#i-back"/></svg></button>
-      <div class="modal-title" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
-      <div style="width:36px;"></div>
-    </div>
-    <div class="modal-body">
-      <div style="font-size:13px; color:var(--text-2); margin-bottom:16px; line-height:1.5;" data-i18n-ar="اختر لغة واجهة التطبيق وجميع شاشات إعدادات النظام. يُطبّق الاختيار فوراً دون الحاجة لإعادة التشغيل." data-i18n-en="Choose the language for the app interface and all native system settings screens. Changes apply immediately without restarting.">اختر لغة واجهة التطبيق وجميع شاشات إعدادات النظام. يُطبّق الاختيار فوراً دون الحاجة لإعادة التشغيل.</div>
-      <button type="button" class="lang-option-card" data-lang-option="ar" id="langOptionAr">
-        <div>
-          <div class="lang-option-primary">العربية</div>
-          <div class="lang-option-sub">Arabic</div>
-        </div>
-        <span class="lang-option-check" aria-hidden="true">✓</span>
-      </button>
-      <button type="button" class="lang-option-card" data-lang-option="en" id="langOptionEn">
-        <div>
-          <div class="lang-option-primary">English</div>
-          <div class="lang-option-sub">الإنجليزية</div>
-        </div>
-        <span class="lang-option-check" aria-hidden="true">✓</span>
-      </button>
-    </div>
-  </div>
-</div>
 <div class="context-menu" id="contextMenu"></div>
 <div class="toast-container" id="toastContainer"></div>
 <div class="media-editor-modal" id="mediaEditorModal" aria-modal="true" role="dialog">
@@ -5118,24 +4660,6 @@ body.liquid-glass #imageViewerReply {
   </div>
 </div>
 
-<div class="modal-overlay" id="devCodeModal">
-  <div class="modal" style="max-width:380px;">
-    <div class="modal-header">
-      <div class="modal-title" data-i18n-ar="رمز المطورين" data-i18n-en="Developer Code">رمز المطورين</div>
-      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="modal-body" style="padding:16px;">
-      <p style="font-size:13px;color:var(--text-2);margin:0 0 12px;" data-i18n-ar="أدخل الرمز السري لفتح إعدادات المطورين المحلية." data-i18n-en="Enter the secret code to unlock local developer settings.">أدخل الرمز السري لفتح إعدادات المطورين المحلية.</p>
-      <input type="text" id="devCodeInput" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="••••• ••••• ••••• ••••• ••••• •••••" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:15px;font-family:monospace;direction:ltr;text-align:center;" />
-      <div id="devCodeError" style="font-size:12px;color:var(--red);margin-top:8px;min-height:16px;"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
-        <button type="button" class="btn secondary" data-close data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
-        <button type="button" class="btn primary" id="devCodeSubmitBtn" data-i18n-ar="تأكيد" data-i18n-en="Confirm">تأكيد</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="modal-overlay" id="avatarCropModal" style="z-index:1060;">
   <div class="modal" style="max-width:360px;">
     <div class="modal-header">
@@ -5160,66 +4684,6 @@ body.liquid-glass #imageViewerReply {
           <button type="button" class="btn btn-secondary" id="avatarCropCancelBtn" style="flex:1;" data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
           <button type="button" class="btn btn-primary" id="avatarCropApplyBtn" style="flex:1;" data-i18n-ar="اعتماد الصورة" data-i18n-en="Apply Photo">اعتماد الصورة</button>
         </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="p2pUpdateStatusModal">
-  <div class="modal" style="max-width:460px;max-height:86vh;display:flex;flex-direction:column;">
-    <div class="modal-header">
-      <div class="modal-title" data-i18n-ar="حالة توزيع التحديثات (P2P)" data-i18n-en="Update Distribution Status">حالة توزيع التحديثات (P2P)</div>
-      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="modal-body" style="padding:14px 16px;overflow-y:auto;flex:1;">
-      <div class="p2p-stat-grid">
-        <div class="p2p-stat-card">
-          <div class="p2p-stat-label" data-i18n-ar="الإصدار المثبّت" data-i18n-en="Installed Version">الإصدار المثبّت</div>
-          <div class="p2p-stat-value" id="p2pStatusInstalledVer">—</div>
-        </div>
-        <div class="p2p-stat-card">
-          <div class="p2p-stat-label" data-i18n-ar="الحالة الحالية" data-i18n-en="Current Phase">الحالة الحالية</div>
-          <div class="p2p-stat-value" id="p2pStatusPhase">—</div>
-        </div>
-      </div>
-      <div id="p2pStatusIdleBox" style="padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);text-align:center;color:var(--text-2);font-size:13px;line-height:1.5;">
-        <div style="font-weight:700;color:var(--text);margin-bottom:4px;" data-i18n-ar="لا توجد تحديثات نشطة حالياً" data-i18n-en="No Active Peer Update">لا توجد تحديثات نشطة حالياً</div>
-        <div data-i18n-ar="عند توفر إصدار أحدث وموقّع على جهاز قريب، سيظهر هنا تلقائياً مع نسبة النقل والأجزاء المتحققة." data-i18n-en="When a newer cryptographically signed build is detected on a nearby peer, transfer progress and verified chunks appear here.">عند توفر إصدار أحدث وموقّع على جهاز قريب، سيظهر هنا تلقائياً مع نسبة النقل والأجزاء المتحققة.</div>
-      </div>
-      <div id="p2pStatusActiveBox" style="display:none;">
-        <div class="p2p-stat-grid">
-          <div class="p2p-stat-card">
-            <div class="p2p-stat-label" data-i18n-ar="الإصدار المتوفر" data-i18n-en="Available Version">الإصدار المتوفر</div>
-            <div class="p2p-stat-value" id="p2pStatusAvailVer">—</div>
-          </div>
-          <div class="p2p-stat-card">
-            <div class="p2p-stat-label" data-i18n-ar="النقل النشط" data-i18n-en="Active Transport">النقل النشط</div>
-            <div class="p2p-stat-value" id="p2pStatusTransport">—</div>
-          </div>
-          <div class="p2p-stat-card">
-            <div class="p2p-stat-label" data-i18n-ar="الأجزاء المتحققة" data-i18n-en="Verified Chunks">الأجزاء المتحققة</div>
-            <div class="p2p-stat-value" id="p2pStatusVerifiedChunks">0 / 0</div>
-          </div>
-          <div class="p2p-stat-card">
-            <div class="p2p-stat-label" data-i18n-ar="الأجزاء المتبقية" data-i18n-en="Missing Chunks">الأجزاء المتبقية</div>
-            <div class="p2p-stat-value" id="p2pStatusMissingChunks">0</div>
-          </div>
-        </div>
-        <div style="margin:10px 0;">
-          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-            <span data-i18n-ar="نسبة التقدم" data-i18n-en="Transfer Progress">نسبة التقدم</span>
-            <strong id="p2pStatusPct">0%</strong>
-          </div>
-          <div style="height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden;">
-            <div id="p2pStatusBarFill" style="height:100%;width:0%;background:var(--accent);transition:width 0.2s ease;"></div>
-          </div>
-        </div>
-        <div id="p2pStatusErrorBox" style="display:none;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.12);color:#EF4444;font-size:12px;"></div>
-        <button type="button" class="btn btn-primary btn-block" id="p2pStatusInstallBtn" style="display:none;margin-top:12px;" data-i18n-ar="تثبيت التحديث الجاهز الآن" data-i18n-en="Install Ready Update Now">تثبيت التحديث الجاهز الآن</button>
-      </div>
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-2);">
-        <span data-i18n-ar="التنزيل التلقائي من الأجهزة القريبة:" data-i18n-en="Auto-download from nearby peers:">التنزيل التلقائي من الأجهزة القريبة:</span>
-        <strong id="p2pStatusAutoDlLabel">—</strong>
       </div>
     </div>
   </div>
@@ -5811,7 +5275,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
           window.KnitNative.startOrOpenConversation(_rid);
         }
       }
-      try { applyTinyOpacity(); syncTinyCustomizeUI(); updateTinyModeUI(); } catch (_) {}
+      try { applyTinyOpacity(); updateTinyModeUI(); } catch (_) {}
     } catch (e) {
       console.error('KnitBridge.onInitialData error', e);
     }
@@ -5878,15 +5342,9 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       if (typeof cfg.privacyScreenEnabled === 'boolean') {
         try { localStorage.setItem('wavon_privacy_screen_enabled_v1', cfg.privacyScreenEnabled ? '1' : '0'); } catch (_) {}
         if (!cfg.privacyScreenEnabled && typeof setPrivacyMode === 'function') setPrivacyMode(false);
-        const pTog = $('#privacyScreenToggle');
-        if (pTog) { pTog.classList.toggle('on', cfg.privacyScreenEnabled); pTog.setAttribute('aria-checked', cfg.privacyScreenEnabled ? 'true' : 'false'); }
-        const pWrap = $('#privacyPhraseWrap');
-        if (pWrap) pWrap.hidden = !cfg.privacyScreenEnabled;
       }
       if (typeof cfg.privacyPhrase === 'string') {
         try { localStorage.setItem('wavon_privacy_screen_phrase_v1', cfg.privacyPhrase); } catch (_) {}
-        const pInp = $('#privacyPhraseInput');
-        if (pInp && document.activeElement !== pInp) pInp.value = cfg.privacyPhrase;
       }
       if (typeof cfg.devUnlocked === 'boolean') {
         try { localStorage.setItem('knit_dev_unlocked', cfg.devUnlocked ? '1' : '0'); } catch (_) {}
@@ -5904,9 +5362,6 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       applyTinyOpacity();
       if (typeof syncTinyMirror === 'function') syncTinyMirror();
       if (typeof window._syncPrivacyPhraseDisplay === 'function') window._syncPrivacyPhraseDisplay();
-      const snd = $('#soundToggle'); if (snd) snd.classList.toggle('on', !!state.settings.sound);
-      const ent = $('#enterToggle'); if (ent) ent.classList.toggle('on', !!state.settings.sendOnEnter);
-      const swp = $('#swipeBackToggle'); if (swp) swp.classList.toggle('on', !!state.settings.swipeBack);
     } catch (e) { console.warn('onNativeSettingsChanged error', e); }
   },
 
@@ -6001,7 +5456,6 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     mp.customWallpaper = dataUrl;
     save();
     applyWallpaper();
-    renderWallpaperGrid();
     showToast(mode === 'dark' ? 'تم تحديث خلفية الوضع الليلي' : 'تم تحديث خلفية الوضع العادي', 'success');
   },
 
@@ -7560,7 +7014,7 @@ function displayToast(msg, type, duration, key) {
 function openModal(id) { const el = document.getElementById(id); if (el) { el.dataset.openedAt = String(Date.now()); el.classList.add('active'); } }
 function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); }
 function closeAllModals() {
-  try { localStorage.removeItem('knit_reopen_settings_modal'); } catch (_) {} $$('.modal-overlay').forEach(m => m.classList.remove('active')); }
+$$('.modal-overlay').forEach(m => m.classList.remove('active')); }
 
 let confirmCallback = null;
 function confirmDialog(title, text, onOk, okText = (document.documentElement.lang === 'en' ? 'Confirm' : 'تأكيد')) {
@@ -8965,31 +8419,6 @@ function applyWallpaper() {
     container.style.background = mode === 'dark' ? '#000000' : '#ffffff';
   }
 }
-function renderWallpaperGrid() {
-  const grid = $('#wallpaperGrid');
-  if (!grid) return;
-  const mode = getActiveThemeMode();
-  const mp = getModePref(mode);
-  const titleEl = $('#wallpaperModeTitle');
-  if (titleEl) titleEl.textContent = mode === 'dark' ? (window._t ? window._t('خلفية الوضع الليلي', 'Dark Mode Wallpaper') : 'خلفية الوضع الليلي') : (window._t ? window._t('خلفية الوضع العادي', 'Light Mode Wallpaper') : 'خلفية الوضع العادي');
-  const plainColor = mode === 'dark' ? '#000000' : '#ffffff';
-  const plainLabel = mode === 'dark' ? (window._t ? window._t('أسود بسيط', 'Simple Black') : 'أسود بسيط') : (window._t ? window._t('أبيض بسيط', 'Simple White') : 'أبيض بسيط');
-  const customStyle = mp.customWallpaper
-    ? `background-image:url('${mp.customWallpaper}');`
-    : 'background:var(--surface-2);color:var(--text-2);';
-  const customInner = mp.customWallpaper
-    ? ''
-    : '<svg style="width:22px;height:22px;"><use href="#i-image"/></svg>';
-  grid.innerHTML =
-    `<button type="button" class="wallpaper-card ${mp.wallpaper !== 'custom' ? 'active' : ''}" data-wallpaper="plain">` +
-      `<div class="wallpaper-swatch" style="background:${plainColor};"></div>` +
-      `<span class="wallpaper-card-label">${plainLabel}</span>` +
-    `</button>` +
-    `<button type="button" class="wallpaper-card ${mp.wallpaper === 'custom' ? 'active' : ''}" data-wallpaper="custom">` +
-      `<div class="wallpaper-swatch" style="${customStyle}">${customInner}</div>` +
-      `<span class="wallpaper-card-label">${mp.customWallpaper ? (window._t ? window._t('تغيير من المعرض', 'Change from Gallery') : 'تغيير من المعرض') : (window._t ? window._t('صورة من المعرض', 'Photo from Gallery') : 'صورة من المعرض')}</span>` +
-    `</button>`;
-}
 
 /* ============================================================
    SOUND
@@ -9016,11 +8445,8 @@ function playNotificationSound() {
 function applyTheme() {
   const mode = getActiveThemeMode();
   document.documentElement.setAttribute('data-theme', mode);
-  $('#lightModeBtn')?.classList.toggle('active', mode === 'light');
-  $('#darkModeBtn')?.classList.toggle('active', mode === 'dark');
   if (typeof window._syncAmoledModeUI === 'function') window._syncAmoledModeUI(mode);
   applyWallpaper();
-  renderWallpaperGrid();
 }
 
 /* ============================================================
@@ -10339,13 +9765,8 @@ function init() {
   updateUserUI();
   renderAll();
   renderEmojiPicker();
-  renderWallpaperGrid();
   if (typeof state.settings.swipeBack !== 'boolean') state.settings.swipeBack = true;
-  $('#soundToggle').classList.toggle('on', state.settings.sound);
-  $('#enterToggle').classList.toggle('on', state.settings.sendOnEnter);
-  $('#swipeBackToggle')?.classList.toggle('on', state.settings.swipeBack);
   applyTinyOpacity();
-  syncTinyCustomizeUI();
   bindEvents();
   window.addEventListener('resize', debounce(() => { layoutTinyTexts(); updateTinyMirror(); }, 150));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutTinyTexts());
@@ -10357,25 +9778,6 @@ function init() {
 }
 
 const saveDebounced = debounce(() => save(), 250);
-function syncTinyCustomizeUI() {
-  $('#tinySizeSlider').value = state.settings.tinyScale;
-  $('#tinyOpacitySlider').value = state.settings.tinyOpacity;
-  updateTinySizePreview();
-}
-function updateTinySizePreview() {
-  const sc = clampTinyScale($('#tinySizeSlider').value);
-  const op = Math.min(100, Math.max(0, Number($('#tinyOpacitySlider').value)));
-  $('#tinySizeValue').textContent = sc;
-  $('#tinyOpacityValue').textContent = op;
-  // scale with transform (Android enforces a minimum font-size, so font-size can't show small values)
-  const smp = $('#tinyPreviewSample'), box = $('#tinyPreviewBox');
-  const k = Math.max(0.0005, tinyScaleToPx(sc) / TINY_REF_PX);
-  smp.style.transformOrigin = getComputedStyle(smp).direction === 'rtl' ? 'top right' : 'top left';
-  smp.style.transform = 'scale(' + k + ')';
-  box.style.width = (smp.offsetWidth * k) + 'px';
-  box.style.height = (smp.offsetHeight * k) + 'px';
-  $('#tinyPreviewBubble').style.opacity = tinyOpacityValue(op);
-}
 
 /* ============================================================
    EVENT BINDINGS
@@ -10388,19 +9790,9 @@ function bindEvents() {
     
   });
   $('#settingsBtn').addEventListener('click', () => {
-    if (window.KnitNative && typeof window.KnitNative.isNativeSettingsEnabled === 'function' && window.KnitNative.isNativeSettingsEnabled() && typeof window.KnitNative.openAppSettings === 'function') {
+    if (window.KnitNative && typeof window.KnitNative.openAppSettings === 'function') {
       window.KnitNative.openAppSettings();
-      return;
     }
-    renderWallpaperGrid();
-    if (typeof window.syncDevSettingsEntryVisibility === 'function') window.syncDevSettingsEntryVisibility();
-    const lgToggle = $('#liquidGlassToggle');
-    if (lgToggle) {
-      const on = document.body.classList.contains('liquid-glass');
-      lgToggle.classList.toggle('on', on);
-      lgToggle.setAttribute('aria-checked', on ? 'true' : 'false');
-    }
-    openModal('settingsModal');
   });
   $('#profileBtn').addEventListener('click', () => {
     // Priority 4D: Opening My Profile navigates directly to the full native Profile screen
@@ -10756,11 +10148,6 @@ function bindEvents() {
     const wasNearBottom =
       chatOpenNow && !!msgs && (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) <= 120;
     document.body.classList.toggle('liquid-glass', on);
-    const lgToggle = document.getElementById('liquidGlassToggle');
-    if (lgToggle) {
-      lgToggle.classList.toggle('on', on);
-      lgToggle.setAttribute('aria-checked', on ? 'true' : 'false');
-    }
     try { localStorage.setItem('knit_liquid_glass', on ? '1' : '0'); } catch (_) {}
     if (on && chatOpenNow) {
       activateLiquidGlassComposer();
@@ -10788,13 +10175,6 @@ function bindEvents() {
     } else if (localStorage.getItem('knit_liquid_glass') === '1') {
       window.applyLiquidGlassAppearance(true);
     }
-    $('#liquidGlassToggle')?.addEventListener('click', () => {
-      const next = !document.body.classList.contains('liquid-glass');
-      window.applyLiquidGlassAppearance(next);
-      if (window.KnitNative && typeof window.KnitNative.setLiquidGlassEnabled === 'function') {
-        window.KnitNative.setLiquidGlassEnabled(next);
-      }
-    });
   } catch (_) {}
 
   $('#photoBtn')?.addEventListener('click', (e) => {
@@ -11472,12 +10852,7 @@ function bindEvents() {
   $$('[data-native-route]').forEach(row => {
     row.addEventListener('click', () => {
       const route = row.dataset.nativeRoute;
-      const fromSettings = !!row.closest('#settingsModal');
-      if (fromSettings) {
-        try { localStorage.setItem('knit_reopen_settings_modal', '1'); } catch (_) {}
-      } else {
-        closeAllModals();
-      }
+      closeAllModals();
       if (window.KnitNative && window.KnitNative.navigateToNativeScreen) {
         window.KnitNative.navigateToNativeScreen(route, '');
       }
@@ -11703,108 +11078,6 @@ function bindEvents() {
     }
   });
 
-  function setThemeMode(mode) {
-    const next = mode === 'dark' ? 'dark' : 'light';
-    if (state.settings.theme === next) {
-      applyTheme();
-      return;
-    }
-    state.settings.theme = next;
-    applyTheme();
-    save();
-    if (window.KnitNative && window.KnitNative.setNativeSetting) {
-      window.KnitNative.setNativeSetting('theme', next);
-    }
-  }
-  $('#lightModeBtn')?.addEventListener('click', () => setThemeMode('light'));
-  $('#darkModeBtn')?.addEventListener('click', () => setThemeMode('dark'));
-  $('#soundToggle').addEventListener('click', () => {
-    state.settings.sound = !state.settings.sound;
-    $('#soundToggle').classList.toggle('on', state.settings.sound);
-    save();
-  });
-  $('#enterToggle').addEventListener('click', () => {
-    state.settings.sendOnEnter = !state.settings.sendOnEnter;
-    $('#enterToggle').classList.toggle('on', state.settings.sendOnEnter);
-    save();
-  });
-  $('#swipeBackToggle')?.addEventListener('click', () => {
-    state.settings.swipeBack = state.settings.swipeBack === false ? true : false;
-    $('#swipeBackToggle').classList.toggle('on', state.settings.swipeBack);
-    save();
-  });
-
-  $('#customizeTinyBtn').addEventListener('click', () => {
-    openModal('tinyCustomModal');
-    syncTinyCustomizeUI(); // after opening, so the preview can be measured
-  });
-  $('#tinySizeSlider').addEventListener('input', () => {
-    state.settings.tinyScale = clampTinyScale($('#tinySizeSlider').value);
-    updateTinySizePreview();
-    if (uiState.tinyMode) updateTinyModeUI(); const k = Math.max(0.0005, tinyScaleToPx(state.settings.tinyScale) / TINY_REF_PX); document.querySelectorAll('.tiny-text[data-tiny-k]').forEach(el => { el.dataset.tinyK = String(k); }); layoutTinyTexts();
-    saveDebounced();
-  });
-  $('#tinyOpacitySlider').addEventListener('input', () => {
-    state.settings.tinyOpacity = Math.min(100, Math.max(0, Number($('#tinyOpacitySlider').value)));
-    applyTinyOpacity();
-    updateTinySizePreview();
-    saveDebounced();
-  });
-
-  $('#wallpaperGrid').addEventListener('click', (e) => {
-    const opt = e.target.closest('.wallpaper-card');
-    if (!opt) return;
-    const key = opt.dataset.wallpaper;
-    const mode = getActiveThemeMode();
-    const mp = getModePref(mode);
-    if (key === 'custom') {
-      if (window.KnitNative && window.KnitNative.openFilePicker) {
-        window.KnitNative.openFilePicker('wallpaper');
-      } else {
-        $('#wallpaperInput').click();
-      }
-      return;
-    }
-    mp.wallpaper = 'plain';
-    save();
-    applyWallpaper();
-    renderWallpaperGrid();
-  });
-  $('#wallpaperInput').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const compressed = await compressImage(reader.result, 1000, 0.72);
-      const mode = getActiveThemeMode();
-      const mp = getModePref(mode);
-      mp.customWallpaper = compressed;
-      mp.wallpaper = 'custom';
-      save();
-      applyWallpaper();
-      renderWallpaperGrid();
-      showToast(mode === 'dark' ? 'تم تحديث خلفية الوضع الليلي' : 'تم تحديث خلفية الوضع العادي', 'success');
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  });
-
-  $('#openDeveloperInfoBtn')?.addEventListener('click', () => {
-    if (window.KnitNative && typeof window.KnitNative.navigateToNativeScreen === 'function') {
-      window.KnitNative.navigateToNativeScreen('developerInfo', null);
-    }
-  });
-
-  $('#clearDataBtn').addEventListener('click', () => {
-    confirmDialog(document.documentElement.lang === 'en' ? 'Sign Out & Erase Data' : 'تسجيل الخروج ومسح البيانات', document.documentElement.lang === 'en' ? 'Your current identity, all chats, and keys will be erased from this device. Are you sure?' : 'سيتم مسح هويتك الحالية وجميع المحادثات والمفاتيح من هذا الجهاز والبدء من جديد. هل أنت متأكد؟', () => {
-      localStorage.clear();
-      if (window.KnitNative && window.KnitNative.signOutAndWipe) {
-        window.KnitNative.signOutAndWipe();
-      } else {
-        location.reload();
-      }
-    }, 'تسجيل الخروج ومسح');
-  });
 
   $('#confirmOk').addEventListener('click', () => {
     const cb = confirmCallback;
@@ -11929,7 +11202,7 @@ window.addEventListener('pagehide', () => { if (state.activeConversationId) reco
       e.preventDefault(); renderNewChatList(); openModal('newChatModal');
       
     }
-    if (mod && e.key === ',') { e.preventDefault(); renderWallpaperGrid(); openModal('settingsModal'); }
+    if (mod && e.key === ',') { e.preventDefault(); if (window.KnitNative && typeof window.KnitNative.openAppSettings === 'function') window.KnitNative.openAppSettings(); }
     if (mod && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); togglePrivacy(); }
     if (mod && e.shiftKey && e.key.toLowerCase() === 't') { e.preventDefault(); $('#tinyBtn').click(); }
   });
@@ -11937,15 +11210,6 @@ window.addEventListener('pagehide', () => { if (state.activeConversationId) reco
   window.addEventListener('resize', () => {
     if (!window.KnitNative && window.innerWidth > 768) $('#sidebar').classList.remove('hidden');
   });
-  try {
-    if (localStorage.getItem('knit_reopen_settings_modal') === '1') {
-      localStorage.removeItem('knit_reopen_settings_modal');
-      setTimeout(() => {
-        if (typeof renderWallpaperGrid === 'function') renderWallpaperGrid();
-        openModal('settingsModal');
-      }, 0);
-    }
-  } catch (_) {}
 }
 
 /* ============================================================
@@ -12187,7 +11451,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try { renderMessages(false); } catch (_) {}
     }
     const map = isEn ? EN_MAP : AR_MAP;
-    document.querySelectorAll('#settingsModal h2, #settingsModal .setting-label, #settingsModal .setting-desc, #settingsModal .setting-title, #settingsModal .modal-title, #settingsModal .theme-mode-tab, #settingsModal button, #settingsModal div[style*="font-weight:700"], #imageViewerSave span, #imageViewerReply span').forEach(el => {
+    document.querySelectorAll('#imageViewerSave span, #imageViewerReply span').forEach(el => {
       if (el.querySelector('svg, [data-i18n-ar]')) return;
       const t = (el.textContent || '').trim();
       if (map[t]) el.textContent = map[t];
@@ -12219,212 +11483,45 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   } catch (_) {}
 
-  function syncLanguagePageUi(lang) {
-    const active = (lang === 'en') ? 'en' : 'ar';
-    document.querySelectorAll('[data-lang-option]').forEach(btn => {
-      const isMatch = btn.dataset.langOption === active;
-      btn.classList.toggle('active', isMatch);
-      const chk = btn.querySelector('.lang-option-check');
-      if (chk) chk.textContent = isMatch ? '✓' : '';
-    });
-    const cur = document.getElementById('appLangCurrentLabel');
-    if (cur) cur.textContent = active === 'en' ? 'English' : 'العربية';
-  }
-
   window._applyWebLanguage = applyWebLanguage;
   applyWebLanguage(currentLang);
-  syncLanguagePageUi(currentLang);
 
-  // Thin native-driven UI bindings for Share App & P2P Updates (all logic lives in native Kotlin)
-  document.getElementById('shareAppRow')?.addEventListener('click', () => {
-    if (window.KnitNative && typeof window.KnitNative.shareApp === 'function') {
-      window.KnitNative.shareApp();
-    }
-  });
-  (function initP2pUpdateSettingsUi() {
-    const toggle = document.getElementById('autoDownloadUpdatesToggle');
-    const row = document.getElementById('p2pUpdateProgressRow');
-    const textEl = document.getElementById('p2pUpdateProgressText');
-    const pctEl = document.getElementById('p2pUpdateProgressPct');
-    const barWrap = document.getElementById('p2pUpdateProgressBarWrap');
-    const barFill = document.getElementById('p2pUpdateProgressBarFill');
-    let latestState = null;
-
-    function renderNativeUpdateState(st) {
-      if (!st || !row) return;
-      latestState = st;
-      if (st.phase === 'IDLE' || st.phase === 'FAILED') {
-        row.style.display = 'none';
-        return;
-      }
-      const isEn = document.documentElement.lang === 'en';
+  // Keep lightweight P2P update ready system notification listener (UI moved to native AppSettingsScreen)
+  (function initP2pReadySystemNotification() {
+    function notifyIfUpdateReady(st) {
+      if (!st || st.phase !== 'READY_TO_INSTALL') return;
       const ver = st.targetVersionName || '';
-      const pct = Math.max(0, Math.min(100, Number(st.progressPercent) || 0));
-      const transportMap = {
-        SOFTAP_LAN: isEn ? 'Wi-Fi / Hotspot' : 'واي فاي / نقطة اتصال',
-        WIFI_DIRECT: 'Wi-Fi Direct',
-        MESH_BLUETOOTH: isEn ? 'Bluetooth Mesh' : 'بلوتوث Mesh',
+      const notifPayload = {
+        id: 'p2p_update_ready_' + (ver || 'latest'),
+        dedupKey: 'p2p_update_ready',
+        category: 'update',
+        persistent: true,
+        dismissible: false,
+        action: 'install_p2p_update',
+        titleAr: 'تحديث Wavon جاهز للتثبيت' + (ver ? ' (' + ver + ')' : ''),
+        titleEn: 'Wavon update ready to install' + (ver ? ' (' + ver + ')' : ''),
+        bodyAr: 'اكتمل استقبال التحديث عبر الشبكة القريبة والتحقق من توقيعه بنجاح. يمكنك تثبيته الآن في أي وقت.',
+        bodyEn: 'Nearby mesh update downloaded and signature-verified. You can install it anytime.',
+        timestampMs: Date.now(),
       };
-      const tLabel = transportMap[st.activeTransport] ? ' (' + transportMap[st.activeTransport] + ')' : '';
-      let label = '';
-      if (st.phase === 'READY_TO_INSTALL') {
-        label = isEn ? 'Update ready — tap to install (' + ver + ')' : 'التحديث جاهز — اضغط للتثبيت (' + ver + ')';
-        const notifPayload = {
-          id: 'p2p_update_ready_' + (ver || 'latest'),
-          dedupKey: 'p2p_update_ready',
-          category: 'update',
-          persistent: true,
-          dismissible: false,
-          action: 'install_p2p_update',
-          titleAr: 'تحديث Wavon جاهز للتثبيت' + (ver ? ' (' + ver + ')' : ''),
-          titleEn: 'Wavon update ready to install' + (ver ? ' (' + ver + ')' : ''),
-          bodyAr: 'اكتمل استقبال التحديث عبر الشبكة القريبة والتحقق من توقيعه بنجاح. يمكنك تثبيته الآن في أي وقت.',
-          bodyEn: 'Nearby mesh update downloaded and signature-verified. You can install it anytime.',
-          timestampMs: Date.now(),
-        };
-        if (window.SystemNotifications && typeof window.SystemNotifications.add === 'function') {
-          window.SystemNotifications.add(notifPayload);
-        } else {
-          window._pendingP2pReadyNotif = notifPayload;
-        }
-      } else if (st.phase === 'VERIFYING') {
-        label = isEn ? 'Verifying update signature…' : 'جارٍ التحقق من توقيع التحديث…';
-      } else if (st.phase === 'PAUSED_AUTO_OFF') {
-        label = isEn ? 'Update ' + ver + ' paused (auto-download off)' : 'تحديث ' + ver + ' متوقف (التنزيل التلقائي متوقف)';
-      } else if (st.phase === 'WAITING_FOR_PEER') {
-        label = isEn ? 'Update ' + ver + ' — waiting for nearby source' : 'تحديث ' + ver + ' — بانتظار جهاز مصدر قريب';
+      if (window.SystemNotifications && typeof window.SystemNotifications.add === 'function') {
+        window.SystemNotifications.add(notifPayload);
       } else {
-        label = (isEn ? 'Downloading update ' + ver : 'جارٍ تنزيل التحديث ' + ver) + tLabel;
+        window._pendingP2pReadyNotif = notifPayload;
       }
-      if (textEl) textEl.textContent = label;
-      if (pctEl) pctEl.textContent = pct + '%';
-      if (barFill) barFill.style.width = pct + '%';
-      if (barWrap) barWrap.style.display = st.phase === 'READY_TO_INSTALL' ? 'none' : 'block';
-      row.style.display = 'flex';
     }
-
-    if (toggle) {
-      try {
-        if (window.KnitNative && typeof window.KnitNative.getAutoDownloadUpdates === 'function') {
-          toggle.classList.toggle('on', !!window.KnitNative.getAutoDownloadUpdates());
-        }
-      } catch (_) {}
-      toggle.addEventListener('click', () => {
-        const next = !toggle.classList.contains('on');
-        toggle.classList.toggle('on', next);
-        if (window.KnitNative && typeof window.KnitNative.setAutoDownloadUpdates === 'function') {
-          window.KnitNative.setAutoDownloadUpdates(next);
-        }
-      });
-    }
-    row?.addEventListener('click', () => {
-      if (latestState && latestState.phase === 'READY_TO_INSTALL' && window.KnitNative && window.KnitNative.installReadyUpdate) {
-        window.KnitNative.installReadyUpdate();
-      }
-    });
     if (window.KnitBridge) {
-      window.KnitBridge.onAutoDownloadUpdatesChanged = (enabled) => {
-        if (toggle) toggle.classList.toggle('on', !!enabled);
-      };
-      window._refreshP2pUpdateStatusModal = function() {
-        const modal = document.getElementById('p2pUpdateStatusModal');
-        if (!modal) return;
-        let det = null;
-        try {
-          if (window.KnitNative && typeof window.KnitNative.getP2pUpdateDetailedStatus === 'function') {
-            det = JSON.parse(window.KnitNative.getP2pUpdateDetailedStatus() || '{}');
-          }
-        } catch (_) {}
-        if (!det) return;
-        const _t = (ar, en) => (window._t ? window._t(ar, en) : ar);
-        const phaseLabels = {
-          IDLE: _t('خامل (محدّث)', 'Idle (Up to date)'),
-          ANNOUNCED: _t('تم اكتشاف تحديث', 'Update Discovered'),
-          TRANSFERRING: _t('جاري التنزيل', 'Transferring'),
-          PAUSED: _t('متوقف مؤقتاً', 'Paused'),
-          VERIFYING: _t('جاري التحقق من التوقيع', 'Verifying Signature'),
-          READY_TO_INSTALL: _t('جاهز للتثبيت', 'Ready to Install'),
-          FAILED: _t('فشل النقل', 'Transfer Failed')
-        };
-        const installedEl = document.getElementById('p2pStatusInstalledVer');
-        if (installedEl) installedEl.textContent = `${det.installedVersionName || '—'} (${det.installedVersionCode || 0})`;
-        const phaseEl = document.getElementById('p2pStatusPhase');
-        if (phaseEl) phaseEl.textContent = phaseLabels[det.phase] || det.phase || 'IDLE';
-        const autoEl = document.getElementById('p2pStatusAutoDlLabel');
-        if (autoEl) autoEl.textContent = det.autoDownloadEnabled ? _t('مفعّل', 'Enabled') : _t('متوقف', 'Disabled');
-        const idleBox = document.getElementById('p2pStatusIdleBox');
-        const activeBox = document.getElementById('p2pStatusActiveBox');
-        const isIdle = !det.phase || det.phase === 'IDLE';
-        if (idleBox) idleBox.style.display = isIdle ? 'block' : 'none';
-        if (activeBox) activeBox.style.display = isIdle ? 'none' : 'block';
-        if (!isIdle) {
-          const availEl = document.getElementById('p2pStatusAvailVer');
-          if (availEl) availEl.textContent = det.availableVersionName ? `${det.availableVersionName} (${det.availableVersionCode || 0})` : '—';
-          const trEl = document.getElementById('p2pStatusTransport');
-          if (trEl) trEl.textContent = det.activeTransport || 'NONE';
-          const verEl = document.getElementById('p2pStatusVerifiedChunks');
-          if (verEl) verEl.textContent = `${det.verifiedChunks || 0} / ${det.totalChunks || 0}`;
-          const missEl = document.getElementById('p2pStatusMissingChunks');
-          if (missEl) missEl.textContent = String(det.missingChunks || 0);
-          const pct = Math.max(0, Math.min(100, Number(det.progressPercent) || 0));
-          const pctEl = document.getElementById('p2pStatusPct');
-          if (pctEl) pctEl.textContent = pct + '%';
-          const fillEl = document.getElementById('p2pStatusBarFill');
-          if (fillEl) fillEl.style.width = pct + '%';
-          const errEl = document.getElementById('p2pStatusErrorBox');
-          if (errEl) {
-            if (det.lastError) { errEl.textContent = det.lastError; errEl.style.display = 'block'; }
-            else { errEl.style.display = 'none'; }
-          }
-          const instBtn = document.getElementById('p2pStatusInstallBtn');
-          if (instBtn) instBtn.style.display = det.readyToInstall ? 'block' : 'none';
-        }
-      };
-      document.getElementById('p2pUpdateStatusNavRow')?.addEventListener('click', () => {
-        if (typeof window._refreshP2pUpdateStatusModal === 'function') window._refreshP2pUpdateStatusModal();
-        document.getElementById('p2pUpdateStatusModal')?.classList.add('active');
-      });
-      document.getElementById('p2pStatusInstallBtn')?.addEventListener('click', () => {
-        if (window.KnitNative && typeof window.KnitNative.installReadyUpdate === 'function') {
-          window.KnitNative.installReadyUpdate();
-        }
-      });
       window.KnitBridge.onP2pUpdateState = (rawJson) => {
-        try { renderNativeUpdateState(typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson); } catch (_) {}
-        const statusModal = document.getElementById('p2pUpdateStatusModal');
-        if (statusModal && statusModal.classList.contains('active') && typeof window._refreshP2pUpdateStatusModal === 'function') {
-          window._refreshP2pUpdateStatusModal();
-        }
+        try { notifyIfUpdateReady(typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson); } catch (_) {}
       };
     }
     try {
       if (window.KnitNative && typeof window.KnitNative.getP2pUpdateState === 'function') {
         const raw = window.KnitNative.getP2pUpdateState();
-        if (raw) renderNativeUpdateState(JSON.parse(raw));
+        if (raw) notifyIfUpdateReady(JSON.parse(raw));
       }
     } catch (_) {}
   })();
-  document.getElementById('appLangRow')?.addEventListener('click', () => {
-    syncLanguagePageUi(document.documentElement.lang === 'en' ? 'en' : 'ar');
-    document.getElementById('languagePageModal')?.classList.add('active');
-  });
-  document.getElementById('languagePageBack')?.addEventListener('click', () => {
-    document.getElementById('languagePageModal')?.classList.remove('active');
-  });
-  document.querySelectorAll('[data-lang-option]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.langOption === 'en' ? 'en' : 'ar';
-      try { localStorage.setItem('knit_app_lang', next); } catch (_) {}
-      applyWebLanguage(next);
-      syncLanguagePageUi(next);
-      if (window.KnitNative && window.KnitNative.setAppLanguage) {
-        window.KnitNative.setAppLanguage(next);
-      }
-      if (typeof showToast === 'function') {
-        showToast(next === 'en' ? 'Language switched to English' : 'تم تحويل اللغة إلى العربية', 'success', 1800);
-      }
-    });
-  });
 })();
 
 
@@ -13011,52 +12108,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 5 rapid taps on #darkModeBtn
-  let tapCount = 0; let tapTimer = null;
-  document.getElementById('darkModeBtn')?.addEventListener('click', () => {
-    tapCount += 1;
-    clearTimeout(tapTimer);
-    if (tapCount >= 5) {
-      tapCount = 0;
-      if (isUnlocked()) { syncDevMenuUI(); document.getElementById('devMenuModal')?.classList.add('active'); }
-      else {
-        const modal = document.getElementById('devCodeModal');
-        const input = document.getElementById('devCodeInput');
-        const err = document.getElementById('devCodeError');
-        if (input) input.value = '';
-        if (err) err.textContent = '';
-        modal?.classList.add('active');
-        setTimeout(() => input?.focus(), 60);
-      }
-      return;
-    }
-    tapTimer = setTimeout(() => { tapCount = 0; }, 2200);
-  });
-
-  function submitDevCode() {
-    const input = document.getElementById('devCodeInput');
-    const err = document.getElementById('devCodeError');
-    const normalized = String(input?.value || '').replace(/\s+/g, '');
-    let verified = false;
-    try {
-      if (window.KnitNative && typeof window.KnitNative.unlockDeveloperWithSecret === 'function') {
-        verified = !!window.KnitNative.unlockDeveloperWithSecret(normalized);
-      }
-    } catch (_) { verified = false; }
-    if (verified) {
-      localStorage.setItem(K_UNLOCKED, '1');
-      if (typeof window.syncDevSettingsEntryVisibility === 'function') window.syncDevSettingsEntryVisibility();
-      document.getElementById('devCodeModal')?.classList.remove('active');
-      syncDevMenuUI();
-      if (typeof window._renderDevConsoleLists === 'function') window._renderDevConsoleLists();
-      document.getElementById('devMenuModal')?.classList.add('active');
-      if (typeof showToast === 'function') showToast(window._t('تم فتح وحدة تحكم المطور', 'Developer Console unlocked'), 'success', 2200);
-    } else if (err) {
-      err.textContent = window._t('الرمز السري غير صحيح', 'Invalid secret code');
-    }
-  }
-  document.getElementById('devCodeSubmitBtn')?.addEventListener('click', submitDevCode);
-  document.getElementById('devCodeInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitDevCode(); } });
 
   // Event listeners inside #devMenuModal
   document.getElementById('devVerifiedToggle')?.addEventListener('click', () => {
@@ -13126,17 +12177,6 @@ document.addEventListener('DOMContentLoaded', () => {
     saveAndSyncCosmetics(true);
     persistLocalDevPrefs();
   });
-  window.syncDevSettingsEntryVisibility = function() {
-    const row = document.getElementById('devSettingsEntryRow');
-    if (row) row.hidden = !isUnlocked();
-    syncAdminBubbleTileVisibility();
-  };
-  document.getElementById('devSettingsEntryRow')?.addEventListener('click', () => {
-    if (!isUnlocked()) return;
-    syncDevMenuUI();
-    document.getElementById('devMenuModal')?.classList.add('active');
-  });
-  window.syncDevSettingsEntryVisibility();
 
   document.getElementById('devLockBtn')?.addEventListener('click', () => {
     [K_UNLOCKED, K_BUBBLE_CMD, K_COSMETICS, K_VO_REOPEN, K_VO_DOWNLOAD, K_GHOST_READ].forEach(k => localStorage.removeItem(k));
@@ -13144,7 +12184,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.KnitNative && window.KnitNative.setDevUnlockedNative) window.KnitNative.setDevUnlockedNative(false);
     if (window.KnitNative && window.KnitNative.setDevLocalPrefs) window.KnitNative.setDevLocalPrefs(false, false, false);
     if (window.KnitNative && window.KnitNative.setDevCosmetics) window.KnitNative.setDevCosmetics('null');
-    if (typeof window.syncDevSettingsEntryVisibility === 'function') window.syncDevSettingsEntryVisibility();
     document.getElementById('devMenuModal')?.classList.remove('active');
     if (typeof updateUserUI === 'function') updateUserUI();
   });
@@ -13347,7 +12386,6 @@ document.addEventListener('DOMContentLoaded', () => {
       el.addEventListener('click', () => setTimeout(refreshDevLivePreview, 20));
       el.addEventListener('input', refreshDevLivePreview);
     });
-    document.getElementById('devSettingsEntryRow')?.addEventListener('click', () => setTimeout(refreshDevLivePreview, 30));
     document.getElementById('devMeshHealBtn')?.addEventListener('click', () => {
       if (window.KnitNative && typeof window.KnitNative.restartMeshService === 'function') {
         window.KnitNative.restartMeshService();
@@ -13372,7 +12410,6 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => {
         if (typeof renderAll === 'function') renderAll();
         if (typeof renderNearbyPeersBar === 'function') renderNearbyPeersBar();
-        if (typeof renderWallpaperGrid === 'function') renderWallpaperGrid();
         syncDevChipBar();
       }, 20);
     });
@@ -14441,7 +13478,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function setPrivacyFeatureEnabled(on) {
     try { localStorage.setItem(PRIVACY_ENABLED_KEY, on ? '1' : '0'); } catch (_) {}
-    syncPrivacySettingsUI();
+    window._syncPrivacyPhraseDisplay();
     if (!on && typeof setPrivacyMode === 'function') setPrivacyMode(false);
   }
   function getCustomPrivacyPhrase() {
@@ -14459,34 +13496,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bubble.textContent = custom || (isEnLang() ? DEFAULT_PHRASE_EN : DEFAULT_PHRASE_AR);
   };
 
-  function syncPrivacySettingsUI() {
-    const enabled = isPrivacyFeatureEnabled();
-    const tog = document.getElementById('privacyScreenToggle');
-    const wrap = document.getElementById('privacyPhraseWrap');
-    const inp = document.getElementById('privacyPhraseInput');
-    if (tog) {
-      tog.classList.toggle('on', enabled);
-      tog.setAttribute('aria-checked', enabled ? 'true' : 'false');
-    }
-    if (wrap) wrap.hidden = !enabled;
-    if (inp && document.activeElement !== inp) {
-      inp.value = getCustomPrivacyPhrase();
-    }
-    window._syncPrivacyPhraseDisplay();
-  }
-
-  const privToggle = document.getElementById('privacyScreenToggle');
-  if (privToggle) {
-    privToggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setPrivacyFeatureEnabled(!isPrivacyFeatureEnabled());
-    });
-  }
-  const privInput = document.getElementById('privacyPhraseInput');
-  if (privInput) {
-    privInput.addEventListener('input', (e) => setCustomPrivacyPhrase(e.target.value));
-  }
-  syncPrivacySettingsUI();
+  window._syncPrivacyPhraseDisplay();
 
   let tapCount = 0;
   let lastTapTime = 0;
@@ -14879,21 +13889,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.KnitNative.setAmoledMode(Boolean(isDark && on));
       }
     } catch (_) {}
-    const row = document.getElementById('amoledModeRow');
-    const tog = document.getElementById('amoledModeToggle');
-    if (row) row.hidden = !isDark;
-    if (tog) {
-      tog.classList.toggle('on', on);
-      tog.setAttribute('aria-checked', on ? 'true' : 'false');
-    }
   };
-  const tog = document.getElementById('amoledModeToggle');
-  if (tog) {
-    tog.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setAmoledOn(!isAmoledOn());
-    });
-  }
   window._syncAmoledModeUI();
 
   // 120Hz Keyboard/IME smoothness: pause heavy glass blur only during the ~260ms keyboard open/close slide

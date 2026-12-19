@@ -1,0 +1,374 @@
+/* === Hidden wallpaper file input === */
+<input type="file" id="wallpaperInput" accept="image/*" hidden />
+
+
+/* === #settingsModal === */
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 data-i18n-ar="الإعدادات" data-i18n-en="Settings">الإعدادات</h2>
+      <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-group-title" data-i18n-ar="عام واللغة" data-i18n-en="General & Language">عام واللغة</div>
+      <div class="settings-card">
+        <div class="setting-row" id="appLangRow" style="cursor:pointer;">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
+            <div class="setting-sub" id="appLangCurrentLabel" data-i18n-ar="العربية" data-i18n-en="English">العربية</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" id="shareAppRow" style="cursor:pointer;">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="مشاركة التطبيق" data-i18n-en="Share App">مشاركة التطبيق</div>
+            <div class="setting-desc" data-i18n-ar="أرسل تطبيق Wavon مباشرة إلى هاتف آخر" data-i18n-en="Send the Wavon app directly to another phone">أرسل تطبيق Wavon مباشرة إلى هاتف آخر</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+      </div>
+
+      <div class="settings-group-title" data-i18n-ar="الخصوصية والأمان" data-i18n-en="Privacy & Security">الخصوصية والأمان</div>
+      <div class="settings-card">
+        <div class="setting-row" id="privacyScreenSettingRow">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="شاشة الخصوصية" data-i18n-en="Privacy Screen">شاشة الخصوصية</div>
+            <div class="setting-desc" data-i18n-ar="اضغط مرتين متتاليتين في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها" data-i18n-en="Double-tap an empty area in chat to hide or reveal messages">اضغط مرتين متتاليتين في مكان فارغ داخل المحادثة لإخفاء الرسائل أو إظهارها</div>
+          </div>
+          <div class="toggle" id="privacyScreenToggle" role="switch" aria-checked="false"></div>
+        </div>
+        <div class="privacy-phrase-wrap" id="privacyPhraseWrap" hidden>
+          <label class="privacy-phrase-label" for="privacyPhraseInput" data-i18n-ar="العبارة المخصصة في شاشة الخصوصية" data-i18n-en="Custom Privacy Screen Message">العبارة المخصصة في شاشة الخصوصية</label>
+          <input type="text" class="privacy-phrase-input" id="privacyPhraseInput" maxlength="90"
+            placeholder="ممكن تشوف شوية لهيه عفاك"
+            data-i18n-placeholder-ar="ممكن تشوف شوية لهيه عفاك"
+            data-i18n-placeholder-en="Could you look away for a sec, please?" />
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="blockedUsers">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="قائمة المحظورين" data-i18n-en="Blocked Users">قائمة المحظورين</div>
+            <div class="setting-desc" data-i18n-ar="إدارة المستخدمين المحظورين" data-i18n-en="Manage blocked contacts">إدارة المستخدمين المحظورين</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="backup">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="النسخ الاحتياطي والاستعادة" data-i18n-en="Backup & Restore">النسخ الاحتياطي والاستعادة</div>
+            <div class="setting-desc" data-i18n-ar="حفظ أو استرجاع هويتك ومحادثاتك المشفرة" data-i18n-en="Save or restore your encrypted identity and chats">حفظ أو استرجاع هويتك ومحادثاتك المشفرة</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+      </div>
+
+      <div class="settings-group-title" data-i18n-ar="المظهر والمحادثة" data-i18n-en="Appearance & Chat">المظهر والمحادثة</div>
+      <div class="settings-card">
+        <div style="padding:12px 14px; border-bottom:1px solid var(--border);">
+          <div class="theme-mode-tabs" id="themeModeTabs" style="margin:0;">
+            <button type="button" class="theme-mode-tab" id="lightModeBtn" data-mode="light">
+              <svg class="theme-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <span data-i18n-ar="الوضع العادي" data-i18n-en="Light Mode">الوضع العادي</span>
+            </button>
+            <button type="button" class="theme-mode-tab" id="darkModeBtn" data-mode="dark">
+              <svg class="theme-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span data-i18n-ar="الوضع الليلي" data-i18n-en="Dark Mode">الوضع الليلي</span>
+            </button>
+          </div>
+        </div>
+        <div class="setting-row" id="amoledModeRow" hidden>
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="الأسود الحقيقي (AMOLED)" data-i18n-en="True Black (AMOLED)">الأسود الحقيقي (AMOLED)</div>
+            <div class="setting-desc" data-i18n-ar="خلفية سوداء نقية 100% لشاشات AMOLED وتوفير البطارية" data-i18n-en="Pure 100% black surfaces for AMOLED screens & battery savings">خلفية سوداء نقية 100% لشاشات AMOLED وتوفير البطارية</div>
+          </div>
+          <div class="toggle" id="amoledModeToggle" role="switch" aria-checked="false"></div>
+        </div>
+        <div class="setting-row" id="liquidGlassSettingRow">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="الزجاج السائل (Liquid Glass)" data-i18n-en="Liquid Glass">الزجاج السائل (Liquid Glass)</div>
+            <div class="setting-desc" data-i18n-ar="مظهر زجاجي متكامل مع كبسولات عائمة في جميع واجهات التطبيق" data-i18n-en="Full-app frosted glass aesthetic with floating capsules">مظهر زجاجي متكامل مع كبسولات عائمة في جميع واجهات التطبيق</div>
+          </div>
+          <div class="toggle" id="liquidGlassToggle" role="switch" aria-checked="false"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="السحب التفاعلي للرجوع" data-i18n-en="Interactive Swipe Back">السحب التفاعلي للرجوع</div>
+            <div class="setting-desc" data-i18n-ar="اسحب من حافة الشاشة للرجوع للخلف بسلاسة" data-i18n-en="Swipe from the screen edge to go back smoothly">اسحب من حافة الشاشة للرجوع للخلف بسلاسة</div>
+          </div>
+          <div class="toggle" id="swipeBackToggle"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="أصوات الإشعارات داخل المحادثة" data-i18n-en="In-chat Notification Sounds">أصوات الإشعارات داخل المحادثة</div>
+            <div class="setting-desc" data-i18n-ar="تشغيل نغمة عند وصول رسالة" data-i18n-en="Play a tone when a message arrives">تشغيل نغمة عند وصول رسالة</div>
+          </div>
+          <div class="toggle" id="soundToggle"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="الإرسال بمفتاح Enter" data-i18n-en="Send with Enter Key">الإرسال بمفتاح Enter</div>
+            <div class="setting-desc" data-i18n-ar="Enter يرسل، Shift+Enter سطر جديد" data-i18n-en="Enter sends, Shift+Enter adds a new line">Enter يرسل، Shift+Enter سطر جديد</div>
+          </div>
+          <div class="toggle" id="enterToggle"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="الرسائل المصغرة" data-i18n-en="Tiny Text">الرسائل المصغرة</div>
+            <div class="setting-desc" data-i18n-ar="الحجم والشفافية" data-i18n-en="Size and opacity">الحجم والشفافية</div>
+          </div>
+          <button class="btn btn-secondary" id="customizeTinyBtn" type="button" data-i18n-ar="تخصيص الحجم" data-i18n-en="Customize Size">تخصيص الحجم</button>
+        </div>
+        <div class="mode-panel" id="wallpaperModePanel" style="margin:0; border:none; border-radius:0; border-top:1px solid var(--border); padding:12px 14px;">
+          <div class="mode-panel-title">
+            <span id="wallpaperModeTitle" data-i18n-ar="خلفية الوضع العادي" data-i18n-en="Light Mode Wallpaper">خلفية الوضع العادي</span>
+            <span style="font-weight:400;opacity:0.8;" data-i18n-ar="مستقلة لكل وضع" data-i18n-en="Independent per theme mode">مستقلة لكل وضع</span>
+          </div>
+          <div class="wallpaper-choices" id="wallpaperGrid"></div>
+        </div>
+      </div>
+
+      <div class="settings-group-title" data-i18n-ar="شبكة Wavon والاتصال" data-i18n-en="Wavon Mesh & Connectivity">شبكة Wavon والاتصال</div>
+      <div class="settings-card">
+        <div class="setting-row" style="cursor:pointer;" data-native-route="relays">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="مرحّلات الإنترنت" data-i18n-en="Internet Relays">مرحّلات الإنترنت</div>
+            <div class="setting-desc" data-i18n-ar="التواصل مع أصدقائك عن بُعد عبر الإنترنت" data-i18n-en="Reach friends remotely over the Internet">التواصل مع أصدقائك عن بُعد عبر الإنترنت</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="lora">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="راديو LoRa / Meshtastic" data-i18n-en="LoRa / Meshtastic Radio">راديو LoRa / Meshtastic</div>
+            <div class="setting-desc" data-i18n-ar="الاتصال بعيد المدى بدون إنترنت" data-i18n-en="Long-range offline communication">الاتصال بعيد المدى بدون إنترنت</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="yourMesh">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="حالة شبكتك" data-i18n-en="Your Mesh">حالة شبكتك</div>
+            <div class="setting-desc" data-i18n-ar="الأجهزة المتصلة والرسائل المحمولة" data-i18n-en="Connected devices and relayed messages">الأجهزة المتصلة والرسائل المحمولة</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="diagnostics">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="تشخيص الراديو والشبكة" data-i18n-en="Radio & Network Diagnostics">تشخيص الراديو والشبكة</div>
+            <div class="setting-desc" data-i18n-ar="فحص البلوتوث و Wi-Fi Aware والسجلات" data-i18n-en="Inspect Bluetooth, Wi-Fi Aware, and logs">فحص البلوتوث و Wi-Fi Aware والسجلات</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+      </div>
+
+      <div class="settings-group-title" data-i18n-ar="التحديثات والنظام" data-i18n-en="Updates & System">التحديثات والنظام</div>
+      <div class="settings-card">
+        <div class="setting-row" id="autoDownloadUpdatesRow">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="التنزيل التلقائي للتحديثات من الأجهزة القريبة" data-i18n-en="Auto-download updates from nearby devices">التنزيل التلقائي للتحديثات من الأجهزة القريبة</div>
+            <div class="setting-desc" data-i18n-ar="تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت" data-i18n-en="Automatically download verified updates in the background from nearby peers">تنزيل التحديثات الموثّقة تلقائياً في الخلفية بدون إنترنت</div>
+          </div>
+          <div class="toggle on" id="autoDownloadUpdatesToggle"></div>
+        </div>
+        <div class="setting-row" id="p2pUpdateProgressRow" style="display:none; flex-direction:column; align-items:stretch; gap:6px; cursor:pointer;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div class="setting-label" id="p2pUpdateProgressText" style="font-size:13px; color:var(--accent);"></div>
+            <div id="p2pUpdateProgressPct" style="font-size:12px; font-weight:700; color:var(--accent);">0%</div>
+          </div>
+          <div id="p2pUpdateProgressBarWrap" style="height:5px; border-radius:999px; background:var(--surface-2, rgba(128,128,128,0.2)); overflow:hidden;">
+            <div id="p2pUpdateProgressBarFill" style="height:100%; width:0%; background:var(--accent); transition:width 0.2s ease;"></div>
+          </div>
+        </div>
+        <div class="setting-row" id="p2pUpdateStatusNavRow" style="cursor:pointer;">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="حالة توزيع التحديثات (P2P)" data-i18n-en="Update Distribution Status">حالة توزيع التحديثات (P2P)</div>
+            <div class="setting-desc" data-i18n-ar="إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة" data-i18n-en="Installed version, peer update transfer progress, and verified chunks">إصدار التطبيق، حالة النقل من الأجهزة القريبة، والأجزاء المتحققة</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" data-native-route="settings">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="إعدادات النظام المتقدمة والبطارية" data-i18n-en="Advanced System & Battery Settings">إعدادات النظام المتقدمة والبطارية</div>
+            <div class="setting-desc" data-i18n-ar="توفير الطاقة، الأذونات، وإعدادات المكالمات" data-i18n-en="Battery optimization, permissions, and call settings">توفير الطاقة، الأذونات، وإعدادات المكالمات</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+        <div class="setting-row" id="devSettingsEntryRow" style="cursor:pointer;" hidden>
+          <div class="setting-info">
+            <div class="setting-label" data-i18n-ar="خيارات المطور" data-i18n-en="Developer Options">خيارات المطور</div>
+            <div class="setting-desc" data-i18n-ar="إعدادات وأدوات المطور المفعّلة" data-i18n-en="Activated developer tools and settings">إعدادات وأدوات المطور المفعّلة</div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+      </div>
+
+      <div style="padding: 14px 0 4px;">
+        <button class="btn btn-danger btn-block" id="clearDataBtn">
+          <svg style="width:16px;height:16px;"><use href="#i-trash"/></svg>
+          <span data-i18n-ar="تسجيل الخروج ومسح جميع البيانات" data-i18n-en="Sign Out & Erase All Data">تسجيل الخروج ومسح جميع البيانات</span>
+        </button>
+      </div>
+
+      <div style="padding: 10px 0 18px;">
+        <div class="setting-row" id="openDeveloperInfoBtn" role="button" tabindex="0" style="cursor:pointer; border-radius:16px; padding:12px 14px; background:var(--surface-2, var(--surface)); border:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:0;">
+            <div style="width:36px; height:36px; border-radius:10px; background:rgba(10,132,255,0.12); color:var(--accent, #0a84ff); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg style="width:18px;height:18px;"><use href="#i-info"/></svg>
+            </div>
+            <div class="setting-info" style="min-width:0;">
+              <div class="setting-label" data-i18n-ar="معلومات التطبيق والمطور" data-i18n-en="App & Developer Info">معلومات التطبيق والمطور</div>
+              <div class="setting-desc" data-i18n-ar="DEYAA — ضياء · ISTA Maamora — OFPPT" data-i18n-en="DEYAA · ISTA Maamora — OFPPT">DEYAA — ضياء · ISTA Maamora — OFPPT</div>
+            </div>
+          </div>
+          <svg class="settings-chevron"><use href="#i-back"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tinyCustomModal">
+
+/* === #tinyCustomModal === */
+<div class="modal-overlay" id="tinyCustomModal">
+  <div class="modal" style="max-width: 420px;">
+    <div class="modal-header">
+      <h2 data-i18n-ar="تخصيص الرسائل المصغرة" data-i18n-en="Tiny Text Settings">تخصيص الرسائل المصغرة</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; justify-content:space-between; align-items:baseline;">
+        <div class="setting-label" data-i18n-ar="حجم النص" data-i18n-en="Text Size">حجم النص</div>
+        <div style="font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;" id="tinySizeValue" dir="ltr">80</div>
+      </div>
+      <input type="range" min="1" max="100" step="1" class="slider" id="tinySizeSlider" dir="ltr" />
+      <div class="slider-labels" dir="ltr"><span>1</span><span>20</span><span>50</span><span>80</span><span>100</span></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:18px;">
+        <div class="setting-label" data-i18n-ar="شفافية الرسالة المصغرة" data-i18n-en="Tiny Message Opacity">شفافية الرسالة المصغرة</div>
+        <div style="font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;" id="tinyOpacityValue" dir="ltr">100</div>
+      </div>
+      <input type="range" min="0" max="100" step="1" class="slider" id="tinyOpacitySlider" dir="ltr" />
+      <div class="slider-labels" dir="ltr"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+
+      <div class="tiny-preview-box" style="margin-top:16px; min-height:64px;">
+        <span class="tiny-preview-label" data-i18n-ar="معاينة:" data-i18n-en="Preview:">معاينة:</span>
+        <span id="tinyPreviewBubble" style="display:inline-block; padding:4px 9px; border-radius:10px; background:rgba(10,132,255,0.11); border:1px solid rgba(10,132,255,0.14); transition: opacity .2s;">
+          <span id="tinyPreviewBox" style="display:block; position:relative; overflow:hidden; min-width:14px; min-height:8px;"><span class="tiny-preview-sample" id="tinyPreviewSample" style="position:absolute; top:0; inset-inline-start:0; white-space:nowrap; font-size:14px; line-height:1.25;" data-i18n-ar="مرحباً! هذه رسالة تجريبية 👋" data-i18n-en="Hello! This is a preview message 👋">مرحباً! هذه رسالة تجريبية 👋</span></span>
+        </span>
+      </div>
+      <div class="setting-desc" style="margin-top:10px;" data-i18n-ar="100 = الحجم الطبيعي، 1 = أصغر حجم. الضغط المطول على الرسالة المصغرة يكبّرها دائماً، والإعدادان مستقلان." data-i18n-en="100 = normal size, 1 = smallest size. Long-pressing a tiny message always enlarges it, and both sliders work independently.">100 = الحجم الطبيعي، 1 = أصغر حجم. الضغط المطول على الرسالة المصغرة يكبّرها دائماً، والإعدادان مستقلان.</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal">
+
+/* === #languagePageModal === */
+<div class="modal-overlay" id="languagePageModal">
+  <div class="modal">
+    <div class="modal-header">
+      <button type="button" class="icon-btn" id="languagePageBack" aria-label="رجوع"><svg><use href="#i-back"/></svg></button>
+      <div class="modal-title" data-i18n-ar="لغة التطبيق" data-i18n-en="App Language">لغة التطبيق</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px; color:var(--text-2); margin-bottom:16px; line-height:1.5;" data-i18n-ar="اختر لغة واجهة التطبيق وجميع شاشات إعدادات النظام. يُطبّق الاختيار فوراً دون الحاجة لإعادة التشغيل." data-i18n-en="Choose the language for the app interface and all native system settings screens. Changes apply immediately without restarting.">اختر لغة واجهة التطبيق وجميع شاشات إعدادات النظام. يُطبّق الاختيار فوراً دون الحاجة لإعادة التشغيل.</div>
+      <button type="button" class="lang-option-card" data-lang-option="ar" id="langOptionAr">
+        <div>
+          <div class="lang-option-primary">العربية</div>
+          <div class="lang-option-sub">Arabic</div>
+        </div>
+        <span class="lang-option-check" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="lang-option-card" data-lang-option="en" id="langOptionEn">
+        <div>
+          <div class="lang-option-primary">English</div>
+          <div class="lang-option-sub">الإنجليزية</div>
+        </div>
+        <span class="lang-option-check" aria-hidden="true">✓</span>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="context-menu" id="contextMenu">
+
+/* === #devCodeModal === */
+<div class="modal-overlay" id="devCodeModal">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n-ar="رمز المطورين" data-i18n-en="Developer Code">رمز المطورين</div>
+      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body" style="padding:16px;">
+      <p style="font-size:13px;color:var(--text-2);margin:0 0 12px;" data-i18n-ar="أدخل الرمز السري لفتح إعدادات المطورين المحلية." data-i18n-en="Enter the secret code to unlock local developer settings.">أدخل الرمز السري لفتح إعدادات المطورين المحلية.</p>
+      <input type="text" id="devCodeInput" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="••••• ••••• ••••• ••••• ••••• •••••" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:15px;font-family:monospace;direction:ltr;text-align:center;" />
+      <div id="devCodeError" style="font-size:12px;color:var(--red);margin-top:8px;min-height:16px;"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+        <button type="button" class="btn secondary" data-close data-i18n-ar="إلغاء" data-i18n-en="Cancel">إلغاء</button>
+        <button type="button" class="btn primary" id="devCodeSubmitBtn" data-i18n-ar="تأكيد" data-i18n-en="Confirm">تأكيد</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="avatarCropModal"
+
+/* === #p2pUpdateStatusModal === */
+<div class="modal-overlay" id="p2pUpdateStatusModal">
+  <div class="modal" style="max-width:460px;max-height:86vh;display:flex;flex-direction:column;">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n-ar="حالة توزيع التحديثات (P2P)" data-i18n-en="Update Distribution Status">حالة توزيع التحديثات (P2P)</div>
+      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body" style="padding:14px 16px;overflow-y:auto;flex:1;">
+      <div class="p2p-stat-grid">
+        <div class="p2p-stat-card">
+          <div class="p2p-stat-label" data-i18n-ar="الإصدار المثبّت" data-i18n-en="Installed Version">الإصدار المثبّت</div>
+          <div class="p2p-stat-value" id="p2pStatusInstalledVer">—</div>
+        </div>
+        <div class="p2p-stat-card">
+          <div class="p2p-stat-label" data-i18n-ar="الحالة الحالية" data-i18n-en="Current Phase">الحالة الحالية</div>
+          <div class="p2p-stat-value" id="p2pStatusPhase">—</div>
+        </div>
+      </div>
+      <div id="p2pStatusIdleBox" style="padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);text-align:center;color:var(--text-2);font-size:13px;line-height:1.5;">
+        <div style="font-weight:700;color:var(--text);margin-bottom:4px;" data-i18n-ar="لا توجد تحديثات نشطة حالياً" data-i18n-en="No Active Peer Update">لا توجد تحديثات نشطة حالياً</div>
+        <div data-i18n-ar="عند توفر إصدار أحدث وموقّع على جهاز قريب، سيظهر هنا تلقائياً مع نسبة النقل والأجزاء المتحققة." data-i18n-en="When a newer cryptographically signed build is detected on a nearby peer, transfer progress and verified chunks appear here.">عند توفر إصدار أحدث وموقّع على جهاز قريب، سيظهر هنا تلقائياً مع نسبة النقل والأجزاء المتحققة.</div>
+      </div>
+      <div id="p2pStatusActiveBox" style="display:none;">
+        <div class="p2p-stat-grid">
+          <div class="p2p-stat-card">
+            <div class="p2p-stat-label" data-i18n-ar="الإصدار المتوفر" data-i18n-en="Available Version">الإصدار المتوفر</div>
+            <div class="p2p-stat-value" id="p2pStatusAvailVer">—</div>
+          </div>
+          <div class="p2p-stat-card">
+            <div class="p2p-stat-label" data-i18n-ar="النقل النشط" data-i18n-en="Active Transport">النقل النشط</div>
+            <div class="p2p-stat-value" id="p2pStatusTransport">—</div>
+          </div>
+          <div class="p2p-stat-card">
+            <div class="p2p-stat-label" data-i18n-ar="الأجزاء المتحققة" data-i18n-en="Verified Chunks">الأجزاء المتحققة</div>
+            <div class="p2p-stat-value" id="p2pStatusVerifiedChunks">0 / 0</div>
+          </div>
+          <div class="p2p-stat-card">
+            <div class="p2p-stat-label" data-i18n-ar="الأجزاء المتبقية" data-i18n-en="Missing Chunks">الأجزاء المتبقية</div>
+            <div class="p2p-stat-value" id="p2pStatusMissingChunks">0</div>
+          </div>
+        </div>
+        <div style="margin:10px 0;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+            <span data-i18n-ar="نسبة التقدم" data-i18n-en="Transfer Progress">نسبة التقدم</span>
+            <strong id="p2pStatusPct">0%</strong>
+          </div>
+          <div style="height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden;">
+            <div id="p2pStatusBarFill" style="height:100%;width:0%;background:var(--accent);transition:width 0.2s ease;"></div>
+          </div>
+        </div>
+        <div id="p2pStatusErrorBox" style="display:none;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.12);color:#EF4444;font-size:12px;"></div>
+        <button type="button" class="btn btn-primary btn-block" id="p2pStatusInstallBtn" style="display:none;margin-top:12px;" data-i18n-ar="تثبيت التحديث الجاهز الآن" data-i18n-en="Install Ready Update Now">تثبيت التحديث الجاهز الآن</button>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-2);">
+        <span data-i18n-ar="التنزيل التلقائي من الأجهزة القريبة:" data-i18n-en="Auto-download from nearby peers:">التنزيل التلقائي من الأجهزة القريبة:</span>
+        <strong id="p2pStatusAutoDlLabel">—</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="devConfirmModal"

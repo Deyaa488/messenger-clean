@@ -77,7 +77,6 @@ import app.getknit.knit.data.message.MessageEntity
 import app.getknit.knit.data.message.PeerRename
 import app.getknit.knit.data.message.StatusNotices
 import app.getknit.knit.data.settings.AppUiPrefsStore
-import app.getknit.knit.data.settings.NativeSettingsFeatureFlag
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.invite.ShareStorageException
 import app.getknit.knit.ui.invite.launchApkShareChooser
@@ -2401,9 +2400,6 @@ class KnitBridge(
     }
 
     /** TEMPORARY feature flag check (removed in Phase 5). */
-    @JavascriptInterface
-    fun isNativeSettingsEnabled(): Boolean = NativeSettingsFeatureFlag.isEnabled(context)
-
     /** Opens the native Jetpack Compose AppSettingsScreen when feature flag is enabled. */
     @JavascriptInterface
     fun openAppSettings() {
