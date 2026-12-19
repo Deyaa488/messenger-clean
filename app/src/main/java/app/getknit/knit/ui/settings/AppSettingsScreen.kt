@@ -184,6 +184,7 @@ fun AppSettingsScreen(
         onSwipeBackChanged = viewModel::setSwipeBack,
         onSoundChanged = viewModel::setSound,
         onSendOnEnterChanged = viewModel::setSendOnEnter,
+        onLowQualityPhotoUploadChanged = viewModel::setLowQualityPhotoUpload,
         onOpenTinyCustomDialog = { showTinyDialog = true },
         onSelectPlainWallpaper = { mode -> viewModel.setWallpaperPlain(mode) },
         onPickCustomWallpaper = { mode ->
@@ -280,6 +281,7 @@ internal fun AppSettingsContent(
     onSwipeBackChanged: (Boolean) -> Unit,
     onSoundChanged: (Boolean) -> Unit,
     onSendOnEnterChanged: (Boolean) -> Unit,
+    onLowQualityPhotoUploadChanged: (Boolean) -> Unit = {},
     onOpenTinyCustomDialog: () -> Unit,
     onSelectPlainWallpaper: (mode: String) -> Unit,
     onPickCustomWallpaper: (mode: String) -> Unit,
@@ -587,6 +589,18 @@ internal fun AppSettingsContent(
                                 checked = prefs.sendOnEnter,
                                 palette = palette,
                                 onCheckedChange = onSendOnEnterChanged,
+                            )
+                            SettingsCardDivider(palette = palette)
+                            SettingsToggleRow(
+                                title = t("إرسال الصور بأقل جودة ممكنة", "Send Photos at Lowest Quality"),
+                                subtitle =
+                                    t(
+                                        "ضغط الصور تلقائياً إلى 65% لسرعة الإرسال والفتح (ما لم يتم تفعيل HD)",
+                                        "Automatically compress photos to 65% for faster sending & opening (unless HD is on)",
+                                    ),
+                                checked = prefs.lowQualityPhotoUpload,
+                                palette = palette,
+                                onCheckedChange = onLowQualityPhotoUploadChanged,
                             )
                             SettingsCardDivider(palette = palette)
 

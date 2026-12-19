@@ -143,6 +143,10 @@ class AppSettingsViewModel(
         uiPrefsStore.setSendOnEnter(enabled)
     }
 
+    fun setLowQualityPhotoUpload(enabled: Boolean) {
+        uiPrefsStore.setLowQualityPhotoUpload(enabled)
+    }
+
     fun setTinyScale(scale: Int) {
         uiPrefsStore.setTinyScale(scale)
     }
