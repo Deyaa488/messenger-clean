@@ -2238,15 +2238,14 @@ class KnitBridge(
             val sb = StringBuilder(140_000)
             context.assets.open("emoji/emoji_en.tsv").bufferedReader(Charsets.UTF_8).use { reader ->
                 reader.forEachLine { line ->
-                    if (line.isNotEmpty() && !(line.startsWith("#") && '	' !in line)) {
-                        val t1 = line.indexOf('	')
+                    if (line.isNotEmpty() && !(line.startsWith("#") && '\t' !in line)) {
+                        val t1 = line.indexOf('\t')
                         if (t1 > 0) {
-                            val t2 = line.indexOf('	', t1 + 1)
+                            val t2 = line.indexOf('\t', t1 + 1)
                             if (t2 > t1) {
-                                val t3 = line.indexOf('	', t2 + 1)
+                                val t3 = line.indexOf('\t', t2 + 1)
                                 if (t3 > t2 && line.substring(t2 + 1, t3) == "0") {
-                                    sb.append(line).append('
-')
+                                    sb.append(line).append('\n')
                                 }
                             }
                         }
