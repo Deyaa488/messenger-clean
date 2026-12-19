@@ -100,7 +100,7 @@ test('8. Full Unicode 17.0.0 Emoji Catalog (1,914 base emojis across 9 groups + 
   assert.ok(kb.includes('fun getEmojiCatalogTsv(): String'), 'KnitBridge missing getEmojiCatalogTsv');
   assert.ok(html.includes('function loadFullEmojiCatalog()'), 'index.html missing loadFullEmojiCatalog');
   assert.ok(html.includes('function recordRecentEmoji(emoji)'), 'index.html missing recordRecentEmoji');
-  assert.ok(html.includes('overflow-x: auto; flex-wrap: nowrap;'), '.emoji-cats must scroll horizontally');
+  assert.ok(/\.emoji-cats\s*\{[\s\S]*?overflow-x:\s*auto;[\s\S]*?flex-wrap:\s*nowrap;/.test(html), '.emoji-cats must scroll horizontally');
 
   const tsv = fs.readFileSync('app/src/main/assets/emoji/emoji_en.tsv', 'utf8');
   const groups = new Map();

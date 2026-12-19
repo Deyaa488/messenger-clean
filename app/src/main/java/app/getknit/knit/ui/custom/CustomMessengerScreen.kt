@@ -425,6 +425,12 @@ fun CustomMessengerScreen(
                    else topModal.classList.remove('active');
                    return true;
                }
+               var emojiKb = document.getElementById('emojiPicker');
+               if (emojiKb && emojiKb.classList.contains('active')) {
+                   if (window.closeEmojiPicker) window.closeEmojiPicker();
+                   else emojiKb.classList.remove('active');
+                   return true;
+               }
                var chatSearch = document.getElementById('chatSearchWrap');
                if (chatSearch && chatSearch.classList.contains('active')) {
                    chatSearch.classList.remove('active');

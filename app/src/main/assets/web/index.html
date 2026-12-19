@@ -1216,52 +1216,165 @@ input[type="range"].slider::-moz-range-thumb {
 /* ============================================================
    EMOJI PICKER
    ============================================================ */
+@keyframes emojiKbUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .emoji-picker {
-  position: absolute; bottom: calc(100% + 8px); inset-inline-end: 14px;
-  width: 340px; height: 400px;
-  background: var(--surface);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border-radius: 16px; box-shadow: var(--shadow-lg);
-  border: 1px solid var(--border); display: none;
-  flex-direction: column; z-index: 55; overflow: hidden;
-  animation: menuIn 0.2s var(--ease);
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  height: var(--emoji-kb-height, 300px);
+  max-height: 46vh;
+  background: var(--sidebar-bg, var(--surface));
+  border-top: 1px solid var(--border);
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  display: none;
+  flex-direction: column;
+  z-index: 30;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  animation: emojiKbUp 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .emoji-picker.active { display: flex; }
-.emoji-search-row { padding: 8px 10px 4px; }
+.emoji-search-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px 6px;
+  flex: 0 0 auto;
+}
 .emoji-search-row input {
-  width: 100%; padding: 7px 12px;
-  background: var(--surface-2); border-radius: 9px;
-  font-size: 13px; color: var(--text);
+  width: 100%;
+  padding: 8px 34px 8px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
 }
 .emoji-search-row input::placeholder { color: var(--text-2); }
+.emoji-search-clear {
+  position: absolute;
+  inset-inline-end: 18px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  background: transparent;
+  font-size: 14px;
+}
+.emoji-search-clear[hidden] { display: none; }
+.emoji-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow-x: hidden !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 8px 8px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  align-content: start;
+}
+.emoji-grid::-webkit-scrollbar { width: 4px; }
+.emoji-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.emoji-btn {
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  font-size: 24px;
+  line-height: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  transition: background 0.1s, transform 0.1s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.emoji-btn:active { background: var(--hover); transform: scale(0.9); }
+.emoji-btn img.emoji { width: 25px; height: 25px; margin: 0; pointer-events: none; }
+.emoji-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 12px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.emoji-bottom-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 6px;
+  border-top: 1px solid var(--border);
+  background: var(--sidebar-bg, var(--surface));
+}
 .emoji-cats {
-  display: flex; gap: 3px; padding: 4px 8px;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto; flex-wrap: nowrap;
-  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
 }
 .emoji-cats::-webkit-scrollbar { display: none; }
 .emoji-cat {
-  flex: 0 0 auto; min-width: 34px; padding: 6px; border-radius: 8px;
-  font-size: 16px; transition: background 0.15s;
-  display: flex; align-items: center; justify-content: center;
+  flex: 1 0 34px;
+  height: 36px;
+  padding: 4px;
+  border-radius: 10px;
+  font-size: 17px;
+  opacity: 0.62;
+  transition: background 0.14s, opacity 0.14s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.emoji-cat:hover { background: var(--hover); }
-.emoji-cat.active { background: var(--surface-2); }
-.emoji-cat img.emoji { width: 20px; height: 20px; margin: 0; }
-.emoji-grid {
-  flex: 1; overflow-y: auto; padding: 8px;
-  display: grid; grid-template-columns: repeat(7, 1fr);
-  gap: 2px; align-content: start;
+.emoji-cat:hover { background: var(--hover); opacity: 0.9; }
+.emoji-cat.active {
+  background: var(--surface-2);
+  opacity: 1;
+  box-shadow: inset 0 -2px 0 var(--accent, #0a84ff);
 }
-.emoji-grid::-webkit-scrollbar { width: 5px; }
-.emoji-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-.emoji-btn {
-  aspect-ratio: 1; font-size: 22px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 8px; transition: background 0.12s, transform 0.12s;
+.emoji-cat img.emoji { width: 19px; height: 19px; margin: 0; pointer-events: none; }
+.emoji-backspace-btn {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  background: var(--surface-2);
+  transition: background 0.12s, color 0.12s, transform 0.1s;
 }
+.emoji-backspace-btn:active {
+  background: var(--hover);
+  color: var(--text);
+  transform: scale(0.92);
+}
+.emoji-backspace-btn svg { width: 20px; height: 20px; }
+#emojiBtn.kb-mode { color: var(--accent, #0a84ff); }
 .emoji-btn:hover { background: var(--hover); transform: scale(1.18); }
 .emoji-btn:active { transform: scale(0.9); }
 .emoji-btn img.emoji { width: 24px; height: 24px; margin: 0; vertical-align: middle; }
@@ -1486,7 +1599,6 @@ body.native-app .back-btn { display: flex; }
   .back-btn { display: flex; }
   .msg { max-width: 85%; }
   .messages { padding: 12px; }
-  .emoji-picker { width: calc(100vw - 28px); inset-inline-end: 14px; height: 340px; }
   .chat-header { padding: 8px 10px; min-height: 56px; gap: 6px; }
   .composer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
   .composer-row { gap: 2px; }
@@ -1625,7 +1737,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    .sys-notif-dismiss:hover { background: var(--hover); color: var(--text); }
    /* Item 7 Audit fixes: narrow-screen composer comfort, emoji picker overflow guard, and scroll compositing */
    .composer-input-wrap { flex: 1; min-width: 0; }
-   .emoji-picker { max-width: calc(100vw - 16px); }
    /* ============================================================
       V3 DEVELOPER COSMETICS (PEER-VISIBLE BADGE, FRAMES, PROFILE FX,
       CONNECTED DEVICES HOLD GRADIENT, ANIMATED BUBBLE STYLES)
@@ -4227,6 +4338,7 @@ body.liquid-glass #imageViewerReply {
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
 <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21 12-8.5 8.5a5 5 0 0 1-7-7L14 5a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L16 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12.5h.01M10 12.5h.01M14 12.5h.01M18 12.5h.01M8 16h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M2 2l20 20M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.2 1.7M12 18v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
@@ -4462,12 +4574,18 @@ body.liquid-glass #imageViewerReply {
           <audio id="voicePreviewAudio" preload="metadata" hidden></audio>
         </div>
 
-        <div class="emoji-picker" id="emojiPicker">
-          <div class="emoji-search-row">
-            <input id="emojiSearch" placeholder="ابحث عن إيموجي..." data-i18n-placeholder-ar="ابحث عن إيموجي..." data-i18n-placeholder-en="Search emojis..." />
-          </div>
+      </div>
+      <div class="emoji-picker" id="emojiPicker" aria-label="لوحة الإيموجي">
+        <div class="emoji-search-row">
+          <input id="emojiSearch" placeholder="ابحث عن إيموجي..." data-i18n-placeholder-ar="ابحث عن إيموجي..." data-i18n-placeholder-en="Search emojis..." autocomplete="off" />
+          <button type="button" class="emoji-search-clear" id="emojiSearchClear" hidden aria-label="مسح البحث">✕</button>
+        </div>
+        <div class="emoji-grid" id="emojiGrid"></div>
+        <div class="emoji-bottom-bar">
           <div class="emoji-cats" id="emojiCats"></div>
-          <div class="emoji-grid" id="emojiGrid"></div>
+          <button type="button" class="emoji-backspace-btn" id="emojiBackspaceBtn" title="حذف" data-i18n-title-ar="حذف" data-i18n-title-en="Delete" aria-label="حذف">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+          </button>
         </div>
       </div>
       <div class="privacy-overlay" id="privacyOverlay" aria-hidden="true">
@@ -8969,6 +9087,7 @@ function cleanupTransientUI(opts) {
       clearTimeout(uiState.longPressTimer);
       uiState.longPressTimer = null;
       if (window.resetMessageGestures) window.resetMessageGestures();
+      if (window.closeEmojiPicker) window.closeEmojiPicker();
       hideContextMenu();
       const ep = $('#emojiPicker'); if (ep) ep.classList.remove('active');
       const iv = $('#imageViewer');
@@ -9024,6 +9143,10 @@ function updateViewportMetrics() {
   if (!window._privacyFullH || (!isKeyboardOpen && h > window._privacyFullH * 0.88)) {
     window._privacyFullH = Math.max(window._privacyFullH || 0, h, window.innerHeight);
     document.documentElement.style.setProperty('--privacy-full-h', window._privacyFullH + 'px');
+  }
+  if (isKeyboardOpen && window._privacyFullH && h < window._privacyFullH - 140) {
+    const kbH = Math.max(268, Math.min(356, Math.round(window._privacyFullH - h)));
+    document.documentElement.style.setProperty('--emoji-kb-height', kbH + 'px');
   }
 }
 function positionPrivacyCharacter() {}
@@ -10897,38 +11020,188 @@ function bindEvents() {
     e.target.value = '';
   });
 
+  function setEmojiBtnMode(isOpen) {
+    const btn = $('#emojiBtn');
+    if (!btn) return;
+    btn.classList.toggle('kb-mode', isOpen);
+    const useEl = btn.querySelector('use');
+    if (useEl) useEl.setAttribute('href', isOpen ? '#i-keyboard' : '#i-smile');
+    btn.setAttribute('aria-label', isOpen ? _t('لوحة المفاتيح', 'Keyboard') : _t('إيموجي', 'Emoji'));
+  }
+
+  window.openEmojiPicker = function() {
+    const picker = $('#emojiPicker');
+    if (!picker) return;
+    const toolsSheet = $('#composerToolsSheet');
+    if (toolsSheet && !toolsSheet.hidden) {
+      toolsSheet.hidden = true;
+      $('#composerMoreBtn')?.classList.remove('open');
+      $('#composerMoreBtn')?.setAttribute('aria-expanded', 'false');
+    }
+    const msgInput = $('#msgInput');
+    if (document.activeElement === msgInput) msgInput.blur();
+    picker.classList.add('active');
+    setEmojiBtnMode(true);
+    const searchEl = $('#emojiSearch');
+    if (searchEl) searchEl.value = '';
+    const clearBtn = $('#emojiSearchClear');
+    if (clearBtn) clearBtn.hidden = true;
+    renderEmojiPicker();
+    requestAnimationFrame(() => {
+      const msgs = $('#messages');
+      if (msgs && (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) < 220) {
+        msgs.scrollTop = msgs.scrollHeight;
+      }
+    });
+  };
+
+  window.closeEmojiPicker = function() {
+    const picker = $('#emojiPicker');
+    if (!picker) return;
+    if (picker.classList.contains('active')) {
+      picker.classList.remove('active');
+    }
+    setEmojiBtnMode(false);
+  };
+
+  function deleteOneGraphemeAtCursor() {
+    const input = $('#msgInput');
+    if (!input) return;
+    const val = input.value || '';
+    const start = typeof input.selectionStart === 'number' ? input.selectionStart : val.length;
+    const end = typeof input.selectionEnd === 'number' ? input.selectionEnd : val.length;
+    if (end > start) {
+      input.value = val.slice(0, start) + val.slice(end);
+      input.selectionStart = input.selectionEnd = start;
+    } else if (start > 0) {
+      const before = val.slice(0, start);
+      let delLen = 1;
+      try {
+        if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+          const segs = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(before));
+          if (segs.length) delLen = segs[segs.length - 1].segment.length;
+        } else {
+          const chars = Array.from(before);
+          if (chars.length) delLen = chars[chars.length - 1].length;
+        }
+      } catch {}
+      const newPos = Math.max(0, start - delLen);
+      input.value = val.slice(0, newPos) + val.slice(end);
+      input.selectionStart = input.selectionEnd = newPos;
+    }
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    updateSendBtn();
+  }
+
   $('#emojiBtn').addEventListener('click', (e) => {
     e.stopPropagation();
     const picker = $('#emojiPicker');
-    picker.classList.toggle('active');
+    if (!picker) return;
     if (picker.classList.contains('active')) {
-      $('#emojiSearch').value = '';
-      renderEmojiPicker();
-      document.activeElement?.blur?.();
+      window.closeEmojiPicker();
+      setTimeout(() => { $('#msgInput')?.focus(); }, 30);
+    } else {
+      window.openEmojiPicker();
     }
   });
-  $('#emojiPicker')?.addEventListener('click', (e) => e.stopPropagation()); $('#emojiCats').addEventListener('click', (e) => { e.stopPropagation();
+
+  // Tapping the text input smoothly swaps emoji keyboard -> system keyboard with zero overlap
+  $('#msgInput')?.addEventListener('pointerdown', () => {
+    if ($('#emojiPicker')?.classList.contains('active')) {
+      window.closeEmojiPicker();
+    }
+  });
+  $('#msgInput')?.addEventListener('focus', () => {
+    if ($('#emojiPicker')?.classList.contains('active')) {
+      window.closeEmojiPicker();
+    }
+  });
+
+  // Tapping the messages area dismisses the emoji keyboard cleanly like WhatsApp
+  $('#messages')?.addEventListener('pointerdown', () => {
+    if ($('#emojiPicker')?.classList.contains('active')) {
+      window.closeEmojiPicker();
+    }
+  });
+
+  // Isolate gestures inside the docked emoji keyboard so Swipe-Back never interferes
+  const _epEl = $('#emojiPicker');
+  if (_epEl) {
+    _epEl.addEventListener('click', (e) => e.stopPropagation());
+    _epEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    _epEl.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    _epEl.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
+  }
+
+  $('#emojiCats').addEventListener('click', (e) => {
+    e.stopPropagation();
     const cat = e.target.closest('.emoji-cat');
     if (!cat) return;
     currentEmojiCat = cat.dataset.cat;
-    $('#emojiSearch').value = '';
+    const searchEl = $('#emojiSearch');
+    if (searchEl) searchEl.value = '';
+    const clearBtn = $('#emojiSearchClear');
+    if (clearBtn) clearBtn.hidden = true;
     renderEmojiPicker();
+    const grid = $('#emojiGrid');
+    if (grid) grid.scrollTop = 0;
   });
-  $('#emojiSearch').addEventListener('input', debounce(() => renderEmojiPicker(), 120));
+
+  $('#emojiSearch').addEventListener('input', debounce(() => {
+    const clearBtn = $('#emojiSearchClear');
+    if (clearBtn) clearBtn.hidden = !($('#emojiSearch').value || '').length;
+    renderEmojiPicker();
+    const grid = $('#emojiGrid');
+    if (grid) grid.scrollTop = 0;
+  }, 120));
+
+  $('#emojiSearchClear')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const searchEl = $('#emojiSearch');
+    if (searchEl) searchEl.value = '';
+    e.currentTarget.hidden = true;
+    renderEmojiPicker();
+    const grid = $('#emojiGrid');
+    if (grid) grid.scrollTop = 0;
+  });
+
   $('#emojiGrid').addEventListener('click', (e) => {
     const btn = e.target.closest('.emoji-btn');
     if (!btn) return;
     const input = $('#msgInput');
     const emoji = btn.dataset.emoji;
-  if (typeof recordRecentEmoji === 'function') recordRecentEmoji(emoji);
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    const val = input.value;
+    if (typeof recordRecentEmoji === 'function') recordRecentEmoji(emoji);
+    const val = input.value || '';
+    const start = typeof input.selectionStart === 'number' ? input.selectionStart : val.length;
+    const end = typeof input.selectionEnd === 'number' ? input.selectionEnd : val.length;
     input.value = val.slice(0, start) + emoji + val.slice(end);
     input.selectionStart = input.selectionEnd = start + emoji.length;
-    
+    input.dispatchEvent(new Event('input', { bubbles: true }));
     updateSendBtn();
   });
+
+  // Backspace button with press-and-hold continuous delete
+  const _bsBtn = $('#emojiBackspaceBtn');
+  if (_bsBtn) {
+    let _bsDelay = null;
+    let _bsRepeat = null;
+    const stopBs = () => {
+      if (_bsDelay) { clearTimeout(_bsDelay); _bsDelay = null; }
+      if (_bsRepeat) { clearInterval(_bsRepeat); _bsRepeat = null; }
+    };
+    _bsBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      deleteOneGraphemeAtCursor();
+      stopBs();
+      _bsDelay = setTimeout(() => {
+        _bsRepeat = setInterval(deleteOneGraphemeAtCursor, 70);
+      }, 360);
+    });
+    _bsBtn.addEventListener('pointerup', stopBs);
+    _bsBtn.addEventListener('pointercancel', stopBs);
+    _bsBtn.addEventListener('pointerleave', stopBs);
+  }
 
   $$('[data-close]').forEach(btn => btn.addEventListener('click', closeAllModals));
   document.addEventListener('click', (e) => {
@@ -11444,8 +11717,8 @@ function bindEvents() {
 
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#contextMenu') && !e.target.closest('#chatMoreBtn') && !e.target.closest('#attachBtn')) hideContextMenu();
-    if (!e.target.closest('#emojiPicker') && !e.target.closest('#emojiBtn')) {
-      $('#emojiPicker').classList.remove('active');
+    if (!e.target.closest('#emojiPicker') && !e.target.closest('#emojiBtn') && !e.target.closest('#composerRow')) {
+      if (window.closeEmojiPicker) window.closeEmojiPicker();
     }
   });
 window.closeImageViewer = function(fromBackground) {
@@ -11521,7 +11794,7 @@ window.addEventListener('pagehide', () => { if (state.activeConversationId) reco
     if (e.key === 'Escape') {
       closeAllModals();
       hideContextMenu();
-      $('#emojiPicker').classList.remove('active');
+      if (window.closeEmojiPicker) window.closeEmojiPicker();
       $('#chatSearchWrap').classList.remove('active');
       $('#imageViewer').classList.remove('active');
       if (uiState.activeReplyTo) { uiState.activeReplyTo = null; updateReplyPreview(); }
@@ -13876,8 +14149,7 @@ document.addEventListener('DOMContentLoaded', () => {
     moreBtn.classList.toggle('open', open);
     moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
-      const ep = document.getElementById('emojiPicker');
-      if (ep) ep.classList.remove('active');
+      if (window.closeEmojiPicker) window.closeEmojiPicker();
     }
   }
 
