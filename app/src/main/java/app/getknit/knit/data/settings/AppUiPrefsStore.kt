@@ -510,6 +510,6 @@ class AppUiPrefsStore private constructor(
         fun clampTinyOpacity(value: Int): Int = value.coerceIn(AppUiPrefs.MIN_TINY_OPACITY, AppUiPrefs.MAX_TINY_OPACITY)
 
         fun sanitizePrivacyPhrase(raw: String): String =
-            raw.replace("\r", " ").replace("\n", " ").trim().take(AppUiPrefs.MAX_PRIVACY_PHRASE_LEN)
+            raw.replace("\r", " ").replace("\n", " ").take(AppUiPrefs.MAX_PRIVACY_PHRASE_LEN)
     }
 }
