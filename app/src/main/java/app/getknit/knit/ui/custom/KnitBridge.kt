@@ -358,6 +358,8 @@ class KnitBridge(
 
     @Volatile
     private var activeConversationIdState: String = initialConversationId ?: Conversations.NEARBY
+    @Volatile
+    private var activeReplyToState: String = ""
 
     @Volatile
     private var shouldOpenMobileChat: Boolean = !initialConversationId.isNullOrBlank()
@@ -530,6 +532,11 @@ class KnitBridge(
         debugLog("[JS->KT] onMobileChatClosed()")
         shouldOpenMobileChat = false
         notifier?.setVisibleConversation(null)
+    }
+
+    @JavascriptInterface
+    fun setActiveReplyTo(msgId: String) {
+        activeReplyToState = msgId.trim()
     }
 
     @JavascriptInterface
@@ -1984,7 +1991,14 @@ class KnitBridge(
                     }
                 }
 
-                for (item in items) {
+                val pendingReplyId = activeReplyToState
+                activeReplyToState = ""
+                if (pendingReplyId.isNotEmpty()) {
+                    evaluateJs("if (window.clearActiveReplyFromNative) window.clearActiveReplyFromNative();")
+                }
+                val firstReplyRef = if (pendingReplyId.isNotEmpty()) resolveReplyRef(pendingReplyId) else null
+
+                for ((itemIdx, item) in items.withIndex()) {
                     val staged = stagedAttachments.remove(item.token)
                     val ingestResult =
                         when {
@@ -2020,7 +2034,7 @@ class KnitBridge(
                                 attachment = ingestResult.ingested,
                                 recipientId = recipientId,
                                 group = groupInfo,
-                                replyTo = null,
+                                replyTo = if (itemIdx == 0) firstReplyRef else null,
                             )
                         debugLog("[KT->ENGINE] sendNativeMediaEditorBatch sent=$sent preset=${item.qualityPreset} hash=${ingestResult.ingested.hash}")
                         if (!sent) {

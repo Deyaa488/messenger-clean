@@ -7345,15 +7345,17 @@ function toggleReaction(msgId, emoji) {
 function updateReplyPreview() {
   const el = $('#replyPreview');
   const conv = getActiveConv();
-  if (!uiState.activeReplyTo || !conv) { el.hidden = true; return; }
+  if (!uiState.activeReplyTo || !conv) { el.hidden = true; try { window.KnitNative?.setActiveReplyTo?.(''); } catch (_) {} return; }
   const msg = conv.messages.find(m => m.id === uiState.activeReplyTo);
-  if (!msg) { el.hidden = true; return; }
+  if (!msg) { el.hidden = true; try { window.KnitNative?.setActiveReplyTo?.(''); } catch (_) {} return; }
+  try { window.KnitNative?.setActiveReplyTo?.(String(uiState.activeReplyTo)); } catch (_) {}
   const contact = getContact(conv.contactId);
   const senderName = msg.senderId === 'me' ? state.currentUser.name : contact.name;
   $('#replyPreviewName').textContent = senderName; let rThumb = el.querySelector('.reply-preview-thumb'); if (msg.type === 'image' && msg.data && !msg.viewOnce) { if (!rThumb) { rThumb = document.createElement('img'); rThumb.className = 'reply-preview-thumb'; rThumb.style.cssText = 'width:34px;height:34px;border-radius:6px;object-fit:cover;margin-inline-end:8px;flex-shrink:0;'; el.insertBefore(rThumb, el.firstChild); } rThumb.src = msg.data; rThumb.hidden = false; } else if (rThumb) { rThumb.hidden = true; }
   if (msg.isTiny || /^\u2063TINY/.test(msg.text || '')) { const sc = clampTinyScale(state.settings?.tinyScale ?? 80); const tk = Math.max(0.0005, tinyScaleToPx(sc) / TINY_REF_PX); $('#replyPreviewText').innerHTML = `<span class="tiny-text" data-tiny-scale="${sc}" data-tiny-k="${tk}"><span class="tiny-inner" style="transform:scale(${tk});">${escapeHtml(previewText(msg))}</span></span>`; requestAnimationFrame(() => layoutTinyTexts(el)); } else { $('#replyPreviewText').textContent = previewText(msg); }
   el.hidden = false;
 }
+window.clearActiveReplyFromNative = function() { uiState.activeReplyTo = null; updateReplyPreview(); };
 
 function updateAttachmentPreview() {
   const el = $('#attachmentPreview');
