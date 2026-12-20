@@ -81,6 +81,11 @@ import app.getknit.knit.data.settings.AppUiPrefsStore
 import app.getknit.knit.ui.mediaeditor.MediaEditorInput
 import app.getknit.knit.ui.mediaeditor.MediaEditorSendItem
 import app.getknit.knit.ui.mediaeditor.NativeMediaEditorFeatureFlag
+import app.getknit.knit.ui.home.HomeConnectedPeer
+import app.getknit.knit.ui.home.HomeConversationRow
+import app.getknit.knit.ui.home.HomeMessageTick
+import app.getknit.knit.ui.home.HomeUiState
+import app.getknit.knit.ui.home.HomeUserHeader
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.invite.ShareStorageException
 import app.getknit.knit.ui.invite.launchApkShareChooser
@@ -361,6 +366,12 @@ class KnitBridge(
     @Volatile
     private var activeReplyToState: String = ""
 
+    private val _homeState = MutableStateFlow(HomeUiState())
+    val homeState: StateFlow<HomeUiState> = _homeState.asStateFlow()
+
+    private val _isHomeOverlayVisible = MutableStateFlow(!shouldOpenMobileChat)
+    val isHomeOverlayVisible: StateFlow<Boolean> = _isHomeOverlayVisible.asStateFlow()
+
     @Volatile
     private var shouldOpenMobileChat: Boolean = !initialConversationId.isNullOrBlank()
 
@@ -537,6 +548,169 @@ class KnitBridge(
     @JavascriptInterface
     fun setActiveReplyTo(msgId: String) {
         activeReplyToState = msgId.trim()
+    }
+
+    @JavascriptInterface
+    fun notifyHomeOverlayVisible(visible: Boolean) {
+        _isHomeOverlayVisible.value = visible
+    }
+
+    fun showNativeHomeOverlay() {
+        _isHomeOverlayVisible.value = true
+    }
+
+    fun openConversationFromHome(conversationId: String) {
+        activeConversationIdState = conversationId
+        _isHomeOverlayVisible.value = false
+        evaluateJs(
+            "if (typeof selectConversation === 'function') selectConversation('${escapeJs(conversationId)}');",
+        )
+    }
+
+    fun openHomeWebAction(jsCall: String) {
+        _isHomeOverlayVisible.value = false
+        evaluateJs(jsCall)
+    }
+
+    fun togglePinFromHome(
+        conversationId: String,
+        pinned: Boolean,
+    ) {
+        pinStore.setPinned(conversationId, pinned)
+        _homeState.value =
+            _homeState.value.copy(
+                conversations =
+                    _homeState.value.conversations.map {
+                        if (it.id == conversationId) it.copy(pinned = pinned) else it
+                    },
+            )
+    }
+
+    fun toggleMuteFromHome(
+        conversationId: String,
+        muted: Boolean,
+    ) {
+        evaluateJs("if (typeof toggleConvMute === 'function') toggleConvMute('${escapeJs(conversationId)}', $muted);")
+        _homeState.value =
+            _homeState.value.copy(
+                conversations =
+                    _homeState.value.conversations.map {
+                        if (it.id == conversationId) it.copy(muted = muted) else it
+                    },
+            )
+    }
+
+    fun toggleArchiveFromHome(
+        conversationId: String,
+        archived: Boolean,
+    ) {
+        evaluateJs("if (typeof toggleConvArchive === 'function') toggleConvArchive('${escapeJs(conversationId)}', $archived);")
+        _homeState.value =
+            _homeState.value.copy(
+                conversations =
+                    _homeState.value.conversations.map {
+                        if (it.id == conversationId) it.copy(archived = archived) else it
+                    },
+            )
+    }
+
+    fun markReadFromHome(conversationId: String) {
+        markConversationRead(conversationId)
+        _homeState.value =
+            _homeState.value.copy(
+                conversations =
+                    _homeState.value.conversations.map {
+                        if (it.id == conversationId) it.copy(unread = 0) else it
+                    },
+            )
+    }
+
+    fun deleteConversationFromHome(conversationId: String) {
+        deleteConversationThread(conversationId)
+        _homeState.value =
+            _homeState.value.copy(
+                conversations = _homeState.value.conversations.filterNot { it.id == conversationId },
+            )
+    }
+
+    fun startMeshFromHome() {
+        scope.launch { settingsStore.setMeshEnabled(true) }
+        _homeState.value = _homeState.value.copy(meshEnabled = true)
+    }
+
+    private fun buildHomeUiState(data: UiInitialData): HomeUiState {
+        val contactsById = data.contacts.associateBy { it.id }
+        val rows =
+            data.conversations.map { conv ->
+                val peer = contactsById[conv.contactId]
+                val lastMsg = conv.messages.lastOrNull { !it.deleted }
+                val preview =
+                    when {
+                        lastMsg == null -> ""
+                        lastMsg.viewOnce -> tr("📷 صورة للعرض مرة واحدة", "📷 View once photo")
+                        lastMsg.type == "image" -> tr("📷 صورة", "📷 Photo")
+                        lastMsg.type == "video" -> tr("🎥 فيديو", "🎥 Video")
+                        lastMsg.type == "voice" -> tr("🎤 رسالة صوتية", "🎤 Voice message")
+                        lastMsg.type == "file" -> "📎 ${lastMsg.fileName ?: tr("ملف", "File")}"
+                        else -> lastMsg.text.replace("
+", " ").trim()
+                    }
+                val fromMe = lastMsg?.senderId == "me"
+                val tick =
+                    when {
+                        lastMsg == null || !fromMe -> HomeMessageTick.NONE
+                        lastMsg.failed -> HomeMessageTick.FAILED
+                        lastMsg.read -> HomeMessageTick.READ
+                        lastMsg.delivered -> HomeMessageTick.DELIVERED
+                        lastMsg.pending -> HomeMessageTick.PENDING
+                        else -> HomeMessageTick.SENT
+                    }
+                val title =
+                    when {
+                        conv.title.isNotBlank() -> conv.title
+                        peer != null -> peer.name
+                        else -> conv.id.take(10)
+                    }
+                HomeConversationRow(
+                    id = conv.id,
+                    contactId = conv.contactId,
+                    title = title,
+                    avatar = peer?.avatar,
+                    isGroup = conv.isGroup,
+                    isRoom = conv.isRoom,
+                    online = peer?.online == true,
+                    verified = peer?.verified == true,
+                    pinned = conv.pinned,
+                    archived = conv.archived,
+                    muted = conv.muted,
+                    unread = conv.unread,
+                    lastMessagePreview = preview,
+                    lastMessageTs = lastMsg?.ts ?: 0L,
+                    lastMessageFromMe = fromMe,
+                    lastMessageTick = tick,
+                )
+            }
+        val connected =
+            data.contacts
+                .filter { it.online && !it.isRoom && !it.isGroup }
+                .take(12)
+                .map { HomeConnectedPeer(id = it.id, name = it.name, avatar = it.avatar, online = true) }
+
+        return HomeUiState(
+            currentUser =
+                HomeUserHeader(
+                    id = data.currentUser.nodeId,
+                    name = data.currentUser.name.ifBlank { data.currentUser.alias },
+                    status = data.currentUser.bio,
+                    avatar = data.currentUser.avatar,
+                    verified = data.currentUser.cosmetics?.verified == true,
+                ),
+            conversations = rows,
+            connectedPeers = connected,
+            requestCount = data.requestCount,
+            meshEnabled = data.meshEnabled,
+            isLoaded = true,
+        )
     }
 
     @JavascriptInterface
@@ -1080,6 +1254,7 @@ class KnitBridge(
                     "[KT->JS] onInitialData: contacts=${uiContacts.size} convs=${uiConversations.size} " +
                         "active=$targetActiveId forceOpen=$explicitOpenId requests=$pendingRequestsCount",
                 )
+                _homeState.value = buildHomeUiState(initialData)
                 val jsonStr = sanitizeJsonForJs(json.encodeToString(initialData))
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onInitialData($jsonStr);")
             } catch (e: Exception) {

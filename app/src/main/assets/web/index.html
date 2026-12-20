@@ -10108,6 +10108,7 @@ function bindEvents() {
       _lgComposerResizeObserver = null;
     }
     document.body.classList.remove('chat-view-active');
+    try { window.KnitNative?.notifyHomeOverlayVisible?.(true); } catch (_) {}
     document.documentElement.style.removeProperty('--lg-composer-h');
   }
 
@@ -10117,6 +10118,7 @@ function bindEvents() {
       return;
     }
     document.body.classList.add('chat-view-active');
+    try { window.KnitNative?.notifyHomeOverlayVisible?.(false); } catch (_) {}
     if (!document.body.classList.contains('liquid-glass')) {
       if (_lgComposerResizeObserver) {
         try { _lgComposerResizeObserver.disconnect(); } catch (_) {}

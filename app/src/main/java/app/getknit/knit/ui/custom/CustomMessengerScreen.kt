@@ -57,6 +57,8 @@ import app.getknit.knit.data.settings.AppUiPrefsStore
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.mediaeditor.MediaEditorInput
 import app.getknit.knit.ui.mediaeditor.MediaEditorScreen
+import app.getknit.knit.ui.home.HomeScreen
+import app.getknit.knit.ui.home.NativeHomeFeatureFlag
 import app.getknit.knit.di.CALLS_WIRED
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.StartupThemeSync
@@ -357,6 +359,9 @@ fun CustomMessengerScreen(
     var showInAppCamera by remember { mutableStateOf(false) }
     var activeMediaEditorInputs by remember { mutableStateOf<List<MediaEditorInput>?>(null) }
     val uiPrefs by remember(context) { AppUiPrefsStore.getInstance(context).state }.collectAsStateWithLifecycle()
+    val homeState by bridge.homeState.collectAsStateWithLifecycle()
+    val isHomeOverlayVisible by bridge.isHomeOverlayVisible.collectAsStateWithLifecycle()
+    val nativeHomeEnabled = remember(context) { NativeHomeFeatureFlag.isEnabled(context) }
 
     DisposableEffect(bridge, onNavigateRoute) {
         bridge.onOpenCamera = { showInAppCamera = true }
@@ -648,6 +653,29 @@ fun CustomMessengerScreen(
             factory = { webView },
             modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding().imePadding(),
         )
+        if (nativeHomeEnabled && isHomeOverlayVisible && !showInAppCamera && activeMediaEditorInputs == null) {
+            HomeScreen(
+                state = homeState,
+                isDark = isDark,
+                isAmoled = isAmoledActive,
+                isLiquidGlass = uiPrefs.liquidGlass,
+                isEnglish = uiPrefs.language == AppLocaleManager.LANG_EN,
+                onOpenConversation = { convId -> bridge.openConversationFromHome(convId) },
+                onOpenProfile = { bridge.openHomeWebAction("document.getElementById('profileBtn')?.click();") },
+                onOpenSystemNotifications = { bridge.openHomeWebAction("document.getElementById('systemNotifBtn')?.click();") },
+                onOpenQrAddContact = { bridge.openHomeWebAction("document.getElementById('qrAddContactBtn')?.click();") },
+                onOpenNewChat = { bridge.openHomeWebAction("document.getElementById('newChatBtn')?.click();") },
+                onOpenSettings = { onNavigateRoute("appSettings", null) },
+                onStartMesh = { bridge.startMeshFromHome() },
+                onOpenRequests = { bridge.openHomeWebAction("document.getElementById('requestsBanner')?.click();") },
+                onOpenConnectedPeer = { peerId -> bridge.openConversationFromHome(peerId) },
+                onTogglePin = { id, pinned -> bridge.togglePinFromHome(id, pinned) },
+                onToggleMute = { id, muted -> bridge.toggleMuteFromHome(id, muted) },
+                onToggleArchive = { id, archived -> bridge.toggleArchiveFromHome(id, archived) },
+                onMarkRead = { id -> bridge.markReadFromHome(id) },
+                onDeleteConversation = { id -> bridge.deleteConversationFromHome(id) },
+            )
+        }
         if (showInAppCamera) {
             PhotoCapture(
                 onCaptured = { jpegBytes ->
