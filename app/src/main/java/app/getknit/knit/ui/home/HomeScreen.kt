@@ -1477,7 +1477,7 @@ private fun ConversationRowItem(
                     val touchSlop = viewConfiguration.touchSlop
                     val longPressTimeout = viewConfiguration.longPressTimeoutMillis
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = true)
                         var longPressed = false
                         var movedBeyondSlop = false
                         var liftedEarly = false
@@ -1585,8 +1585,9 @@ private fun ConversationRowItem(
                                 modifier = Modifier.size(13.dp),
                             )
                         }
+                        val styledTitle = remember(displayName, emojiFont) { AppEmojiFont.styleEmojis(displayName, emojiFont) }
                         Text(
-                            text = AppEmojiFont.styleEmojis(displayName, emojiFont),
+                            text = styledTitle,
                             color = palette.textPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1612,8 +1613,12 @@ private fun ConversationRowItem(
                         }
                     }
                     Spacer(Modifier.width(8.dp))
+                    val formattedTime =
+                        remember(conv.lastMessageTs, isEnglish) {
+                            HomeConversationLogic.formatTimestamp(conv.lastMessageTs, isEnglish = isEnglish)
+                        }
                     Text(
-                        text = HomeConversationLogic.formatTimestamp(conv.lastMessageTs, isEnglish = isEnglish),
+                        text = formattedTime,
                         color = if (showBadge) palette.accent else palette.textTertiary,
                         fontSize = 11.5.sp,
                         fontWeight = if (showBadge) FontWeight.SemiBold else FontWeight.Normal,
@@ -1694,8 +1699,9 @@ private fun ConversationRowItem(
                                 }
                             }
 
+                        val styledPreview = remember(previewText, emojiFont) { AppEmojiFont.styleEmojis(previewText, emojiFont) }
                         Text(
-                            text = AppEmojiFont.styleEmojis(previewText, emojiFont),
+                            text = styledPreview,
                             color = palette.textSecondary,
                             fontSize = if (conv.lastMessageIsTiny) 11.5.sp else 13.sp,
                             maxLines = 1,

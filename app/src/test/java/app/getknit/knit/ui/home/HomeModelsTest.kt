@@ -1,6 +1,9 @@
 package app.getknit.knit.ui.home
 
+import app.getknit.knit.ui.theme.AppEmojiFont
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeModelsTest {
@@ -44,5 +47,23 @@ class HomeModelsTest {
         assertEquals("?", HomeConversationLogic.initialsOf(""))
         assertEquals("W", HomeConversationLogic.initialsOf("Wavon"))
         assertEquals("DA", HomeConversationLogic.initialsOf("Deyaa Ahmed"))
+    }
+
+    @Test
+    fun `unread badge respects muted and lastMessageFromMe flags`() {
+        assertTrue(HomeConversationLogic.shouldShowUnreadBadge(unread = 3, muted = false, lastMessageFromMe = false))
+        assertFalse(HomeConversationLogic.shouldShowUnreadBadge(unread = 3, muted = true, lastMessageFromMe = false))
+        assertFalse(HomeConversationLogic.shouldShowUnreadBadge(unread = 3, muted = false, lastMessageFromMe = true))
+        assertFalse(HomeConversationLogic.shouldShowUnreadBadge(unread = 0, muted = false, lastMessageFromMe = false))
+    }
+
+    @Test
+    fun `community title localizes cleanly and emoji detector catches standard and keycap emojis`() {
+        val comm = HomeConversationRow(id = "nearby", contactId = "nearby", title = "Nearby", isCommunity = true)
+        assertEquals("المجتمع", HomeConversationLogic.displayTitleFor(comm, isEnglish = false))
+        assertEquals("Community", HomeConversationLogic.displayTitleFor(comm, isEnglish = true))
+        assertTrue(AppEmojiFont.hasPotentialEmoji("مرحبا 😂"))
+        assertTrue(AppEmojiFont.hasPotentialEmoji("1️⃣ test"))
+        assertFalse(AppEmojiFont.hasPotentialEmoji("Wavon مرحبا 123"))
     }
 }

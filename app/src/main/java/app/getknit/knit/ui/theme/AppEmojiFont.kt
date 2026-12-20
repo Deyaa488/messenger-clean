@@ -62,10 +62,22 @@ object AppEmojiFont {
             (cp in 0x1F3FB..0x1F3FF) || // Skin tone modifiers
             (cp in 0xE0020..0xE007F) // Tag characters (flags)
 
+    private fun isKeycapBase(cp: Int): Boolean =
+        (cp in '0'.code..'9'.code) || cp == '#'.code || cp == '*'.code
+
+    private fun keycapLengthAt(text: String, index: Int): Int {
+        val n = text.length
+        if (index >= n || !isKeycapBase(text[index].code)) return 0
+        if (index + 1 < n && text[index + 1].code == 0x20E3) return 2
+        if (index + 2 < n && text[index + 1].code == 0xFE0F && text[index + 2].code == 0x20E3) return 3
+        return 0
+    }
+
     fun hasPotentialEmoji(text: String): Boolean {
         var i = 0
         val n = text.length
         while (i < n) {
+            if (keycapLengthAt(text, i) > 0) return true
             val c = text[i]
             if (Character.isHighSurrogate(c) || c.code >= 0x203C) {
                 val cp = Character.codePointAt(text, i)
@@ -91,6 +103,12 @@ object AppEmojiFont {
             var i = 0
             val n = text.length
             while (i < n) {
+                val kcLen = keycapLengthAt(text, i)
+                if (kcLen > 0) {
+                    addStyle(span, i, i + kcLen)
+                    i += kcLen
+                    continue
+                }
                 val cp = Character.codePointAt(text, i)
                 val step = Character.charCount(cp)
                 if (isEmojiCodePoint(cp)) {
