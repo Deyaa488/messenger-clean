@@ -249,20 +249,29 @@ fun rememberChatPalette(
  */
 fun resolveDevBubbleBrush(token: String?): Brush? {
     val clean = token?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+    val normalized = clean.removePrefix("fx:")
     return when {
-        clean == "gold" || clean == "royal_gold" ->
-            Brush.linearGradient(listOf(Color(0xFFF59E0B), Color(0xFFD97706)))
-        clean == "purple" || clean == "violet" || clean == "plasma_violet" ->
-            Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF6D28D9)))
-        clean == "emerald" || clean == "green" ->
-            Brush.linearGradient(listOf(Color(0xFF10B981), Color(0xFF059669)))
-        clean == "crimson" || clean == "rose" || clean == "red" ->
-            Brush.linearGradient(listOf(Color(0xFFF43F5E), Color(0xFFBE123C)))
-        clean == "sunset" ->
-            Brush.linearGradient(listOf(Color(0xFFF97316), Color(0xFFEC4899)))
-        clean == "ocean" || clean == "aurora" ->
-            Brush.linearGradient(listOf(Color(0xFF06B6D4), Color(0xFF2563EB)))
-        clean == "obsidian" || clean == "midnight" ->
+        normalized == "grad_sunset" || normalized == "sunset" ->
+            Brush.linearGradient(listOf(Color(0xFFF97316), Color(0xFFE11D48), Color(0xFF9333EA)))
+        normalized == "grad_ocean" || normalized == "ocean" ->
+            Brush.linearGradient(listOf(Color(0xFF0284C7), Color(0xFF0D9488), Color(0xFF2563EB)))
+        normalized == "grad_aurora" || normalized == "aurora" ->
+            Brush.linearGradient(listOf(Color(0xFF10B981), Color(0xFF6366F1), Color(0xFFEC4899)))
+        normalized == "grad_gold" || normalized == "gold" || normalized == "royal_gold" ->
+            Brush.linearGradient(listOf(Color(0xFFB45309), Color(0xFFF59E0B), Color(0xFFFDE047)))
+        normalized == "grad_cyber" ->
+            Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFFEC4899), Color(0xFF06B6D4)))
+        normalized == "wave_mint" || normalized == "emerald" || normalized == "green" ->
+            Brush.linearGradient(listOf(Color(0xFF0D9488), Color(0xFF10B981), Color(0xFF34D399)))
+        normalized == "wave_rose" || normalized == "crimson" || normalized == "rose" || normalized == "red" ->
+            Brush.linearGradient(listOf(Color(0xFFDB2777), Color(0xFFF43F5E), Color(0xFFFB7185)))
+        normalized == "wave_indigo" || normalized == "purple" || normalized == "violet" || normalized == "plasma_violet" ->
+            Brush.linearGradient(listOf(Color(0xFF4338CA), Color(0xFF6366F1), Color(0xFF818CF8)))
+        normalized == "glass_prism" ->
+            Brush.linearGradient(listOf(Color(0xE638BDF8), Color(0xE0A855F7), Color(0xE6F472B6)))
+        normalized == "pulse_ember" ->
+            Brush.linearGradient(listOf(Color(0xFF9A3412), Color(0xFFEA580C), Color(0xFFF97316)))
+        normalized == "obsidian" || normalized == "midnight" ->
             Brush.linearGradient(listOf(Color(0xFF1E293B), Color(0xFF0F172A)))
         clean.startsWith("#") -> {
             runCatching {

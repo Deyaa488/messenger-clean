@@ -154,4 +154,15 @@ class ChatModelsTest {
         assertEquals("", deleteLastGrapheme("👨‍👩‍👧‍👦"))
         assertEquals("hi ", deleteLastGrapheme("hi ❤️"))
     }
+
+    @Test
+    fun devBubblePresets_allNonDefaultTokensResolveToBrush() {
+        val nonDefault = DEV_BUBBLE_PRESETS.filter { it.token != null }
+        assertTrue(nonDefault.isNotEmpty())
+        nonDefault.forEach { preset ->
+            assertTrue("Expected brush for ${preset.token}", resolveDevBubbleBrush(preset.token) != null)
+        }
+        assertEquals(null, resolveDevBubbleBrush(null))
+        assertEquals(null, resolveDevBubbleBrush(""))
+    }
 }

@@ -58,6 +58,7 @@ import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.mediaeditor.MediaEditorInput
 import app.getknit.knit.ui.mediaeditor.MediaEditorScreen
 import app.getknit.knit.ui.home.HomeScreen
+import app.getknit.knit.ui.chat.NativeChatHost
 import app.getknit.knit.di.CALLS_WIRED
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.StartupThemeSync
@@ -611,6 +612,12 @@ fun CustomMessengerScreen(
     val themeMode = settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.System).value
     val liquidGlass = settingsStore.liquidGlass.collectAsStateWithLifecycle(initialValue = false).value
     val amoledMode by bridge.amoledMode.collectAsStateWithLifecycle()
+    val isNativeChatVisible by bridge.isNativeChatVisible.collectAsStateWithLifecycle()
+    val nativeChatState by bridge.nativeChatState.collectAsStateWithLifecycle()
+    val nativeForwardTargets by bridge.nativeForwardTargets.collectAsStateWithLifecycle()
+    val nativeVoicePlayback by bridge.nativeVoicePlayback.collectAsStateWithLifecycle()
+    val nativeVoiceRecorder by bridge.nativeVoiceRecorder.collectAsStateWithLifecycle()
+    var privacyShieldActive by remember { mutableStateOf(false) }
     LaunchedEffect(bridge, liquidGlass) {
         bridge.pushLiquidGlassState(liquidGlass)
     }
@@ -678,6 +685,90 @@ fun CustomMessengerScreen(
                 onClearMessages = { id -> bridge.clearMessagesFromHome(id) },
                 onOpenConversationDetails = { id, isGroup -> bridge.openConversationDetailsFromHome(id, isGroup) },
                 onDeleteConversation = { id -> bridge.deleteConversationFromHome(id) },
+            )
+        }
+        val activeChat = nativeChatState
+        if (isNativeChatVisible && activeChat != null && !isHomeOverlayVisible && !showInAppCamera && activeMediaEditorInputs == null) {
+            val themedChat =
+                activeChat.copy(
+                    isDark = isDark,
+                    isAmoled = isAmoledActive,
+                    isLiquidGlass = uiPrefs.liquidGlass,
+                    isEnglish = uiPrefs.language == AppLocaleManager.LANG_EN,
+                    activeVoicePlayback = nativeVoicePlayback,
+                )
+            val convId = themedChat.header.conversationId
+            NativeChatHost(
+                state = themedChat,
+                forwardTargets = nativeForwardTargets,
+                activeVoicePlayback = nativeVoicePlayback,
+                voiceRecorderState = nativeVoiceRecorder,
+                devUnlocked = bridge.isDevUnlocked(),
+                privacyShieldActive = privacyShieldActive,
+                onRevealPrivacyShield = { privacyShieldActive = false },
+                onBack = {
+                    if (onBackFromChat != null) {
+                        onBackFromChat()
+                    } else {
+                        bridge.showHomeOverlay()
+                    }
+                },
+                onOpenPeerProfile = {
+                    bridge.openConversationDetailsFromHome(convId, themedChat.header.isGroup)
+                },
+                onStartCall = {
+                    if (themedChat.header.canCall && themedChat.header.peerId.isNotBlank()) {
+                        bridge.startVoiceCall(themedChat.header.peerId)
+                    }
+                },
+                onOpenChatMoreMenu = {
+                    bridge.openConversationDetailsFromHome(convId, themedChat.header.isGroup)
+                },
+                onLoadOlderMessages = {
+                    val oldest = themedChat.messages.firstOrNull()
+                    if (oldest != null) {
+                        bridge.loadOlderMessages(convId, oldest.sentAtMs, oldest.id, 60)
+                    }
+                },
+                onSendText = { text, replyToId, isTiny, tinyScale, devBubbleColor ->
+                    bridge.sendNativeChatText(convId, text, replyToId, isTiny, tinyScale, devBubbleColor)
+                },
+                onSendTypingIndicator = { bridge.sendTypingIndicator(convId) },
+                onPickCamera = { bridge.openInAppCamera() },
+                onPickPhoto = { bridge.openFilePicker("image") },
+                onPickFile = { bridge.openFilePicker("file") },
+                onStartVoiceRecord = { bridge.startNativeVoiceRecord() },
+                onPauseResumeVoiceRecord = { bridge.pauseResumeNativeVoiceRecord() },
+                onStopVoiceRecordToPreview = { bridge.stopNativeVoiceToPreview() },
+                onCancelVoiceRecord = { bridge.cancelNativeVoiceRecord() },
+                onSendVoiceRecord = { bridge.sendNativeVoiceRecord() },
+                onToggleVoicePreviewPlay = { },
+                onSeekVoicePreview = { },
+                onDeleteVoicePreview = { bridge.cancelNativeVoiceRecord() },
+                onSendVoicePreview = { bridge.sendNativeVoicePreview() },
+                onPlayPauseVoiceMessage = { msg ->
+                    if (nativeVoicePlayback?.messageId == msg.id && nativeVoicePlayback?.isPlaying == true) {
+                        bridge.pauseVoice()
+                    } else {
+                        bridge.playVoiceMessage(msg.id)
+                    }
+                },
+                onSeekVoiceMessage = { msgId, posMs -> bridge.seekVoice(msgId, posMs) },
+                onToggleReaction = { msgId, emoji -> bridge.toggleReaction(msgId, emoji) },
+                onTogglePinMessage = { msgId, pin -> bridge.togglePinCommunityMessage(convId, msgId, pin) },
+                onForwardMessage = { msgId, targetConvId ->
+                    bridge.forwardMessage(msgId, "[\"$targetConvId\"]")
+                },
+                onDeleteMessage = { msgId, forEveryone -> bridge.deleteMessage(msgId, forEveryone) },
+                onRetryMessage = { msgId -> bridge.retryMessage(msgId) },
+                onSaveOrOpenAttachment = { msgId -> bridge.saveOrOpenAttachment(msgId) },
+                onOpenViewOnceImage = { msgId -> bridge.openViewOnceImage(msgId) },
+                onCloseViewOnceImage = { msgId -> bridge.closeViewOnceImage(msgId) },
+                onSenderHeaderClick = { senderId ->
+                    if (senderId.isNotBlank() && senderId != "me") {
+                        bridge.openConversationDetailsFromHome(senderId, false)
+                    }
+                },
             )
         }
         if (showInAppCamera) {

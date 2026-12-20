@@ -45,6 +45,18 @@ import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.data.ModerationSnapshot
 import app.getknit.knit.data.SharedPrefsModerationStorage
 import app.getknit.knit.ui.theme.AppLocaleManager
+import app.getknit.knit.ui.chat.ChatActiveVoicePlayback
+import app.getknit.knit.ui.chat.ChatForwardTarget
+import app.getknit.knit.ui.chat.ChatHeaderInfo
+import app.getknit.knit.ui.chat.ChatMessageItem
+import app.getknit.knit.ui.chat.ChatMessageLogic
+import app.getknit.knit.ui.chat.ChatMessageStatus
+import app.getknit.knit.ui.chat.ChatMessageType
+import app.getknit.knit.ui.chat.ChatPinnedMessage
+import app.getknit.knit.ui.chat.ChatReplyQuote
+import app.getknit.knit.ui.chat.ChatUiState
+import app.getknit.knit.ui.chat.ChatVoiceRecorderMode
+import app.getknit.knit.ui.chat.ChatVoiceRecorderState
 import app.getknit.knit.ui.theme.StartupThemeSync
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -374,6 +386,27 @@ class KnitBridge(
     private val _isHomeOverlayVisible = MutableStateFlow(!shouldOpenMobileChat)
     val isHomeOverlayVisible: StateFlow<Boolean> = _isHomeOverlayVisible.asStateFlow()
 
+    private val _nativeChatState = MutableStateFlow<ChatUiState?>(null)
+    val nativeChatState: StateFlow<ChatUiState?> = _nativeChatState.asStateFlow()
+
+    private val _isNativeChatVisible = MutableStateFlow(shouldOpenMobileChat)
+    val isNativeChatVisible: StateFlow<Boolean> = _isNativeChatVisible.asStateFlow()
+
+    private val _nativeForwardTargets = MutableStateFlow<List<ChatForwardTarget>>(emptyList())
+    val nativeForwardTargets: StateFlow<List<ChatForwardTarget>> = _nativeForwardTargets.asStateFlow()
+
+    private val _nativeVoicePlayback = MutableStateFlow<ChatActiveVoicePlayback?>(null)
+    val nativeVoicePlayback: StateFlow<ChatActiveVoicePlayback?> = _nativeVoicePlayback.asStateFlow()
+
+    private val _nativeVoiceRecorder = MutableStateFlow(ChatVoiceRecorderState())
+    val nativeVoiceRecorder: StateFlow<ChatVoiceRecorderState> = _nativeVoiceRecorder.asStateFlow()
+
+    @Volatile
+    private var latestInitialData: UiInitialData? = null
+    private var nativeVoiceTimerJob: Job? = null
+    private var nativeRecordedVoiceBytes: ByteArray? = null
+    private var nativeRecordedVoiceDurationSec: Int = 0
+
     private var initialDataJob: Job? = null
     private var openConversationJob: Job? = null
     private var meshStatusJob: Job? = null
@@ -495,6 +528,9 @@ class KnitBridge(
         debugLog("[NATIVE->KT] openConversationFromNative(conversationId=$conversationId)")
         activeConversationIdState = conversationId
         shouldOpenMobileChat = true
+        _isHomeOverlayVisible.value = false
+        _isNativeChatVisible.value = true
+        latestInitialData?.let { snap -> _nativeChatState.value = buildChatUiState(snap, conversationId) }
         notifier?.setVisibleConversation(conversationId)
         scope.launch {
             withContext(Dispatchers.IO) {
@@ -566,26 +602,357 @@ class KnitBridge(
     }
 
     fun showHomeOverlay() {
+        _isNativeChatVisible.value = false
         _isHomeOverlayVisible.value = true
         evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
     }
 
     fun openConversationFromHome(conversationId: String) {
         activeConversationIdState = conversationId
+        markConversationRead(conversationId)
+        latestInitialData?.let { snap ->
+            _nativeChatState.value = buildChatUiState(snap, conversationId)
+        }
+        _isHomeOverlayVisible.value = false
+        _isNativeChatVisible.value = true
         evaluateJs(
             "if (typeof window.openConversationFromNative === 'function') window.openConversationFromNative('${escapeJs(conversationId)}'); else if (typeof startConversation === 'function') startConversation('${escapeJs(conversationId)}');",
         )
-        // Safety fallback in case JS callback doesn't fire within 180ms
-        mainHandler.postDelayed({
-            if (activeConversationIdState == conversationId && _isHomeOverlayVisible.value) {
-                _isHomeOverlayVisible.value = false
-            }
-        }, 180L)
     }
 
     fun openHomeWebAction(jsCall: String) {
+        _isNativeChatVisible.value = false
         evaluateJs(jsCall)
         _isHomeOverlayVisible.value = false
+    }
+
+    fun isDevUnlocked(): Boolean = devLocalPrefs.getBoolean("unlocked", false)
+
+    fun sendNativeChatText(
+        conversationId: String,
+        text: String,
+        replyToId: String,
+        isTiny: Boolean,
+        tinyScale: Int,
+        devBubbleColor: String?,
+    ) {
+        val clean = text.trim()
+        if (clean.isEmpty() || conversationId.isBlank()) return
+        val wireText =
+            if (!isTiny && !devBubbleColor.isNullOrBlank()) {
+                "\u2063BG:${devBubbleColor.trim()}\u2063$clean"
+            } else {
+                clean
+            }
+        sendTextMessage(conversationId, wireText, replyToId, isTiny, tinyScale)
+    }
+
+    fun startNativeVoiceRecord() {
+        val hasAudioPerm =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (!hasAudioPerm) {
+            mainHandler.post { onRequestAudioPermission?.invoke() }
+            return
+        }
+        mainHandler.post {
+            val started = voiceRecorder.start()
+            if (started) {
+                nativeRecordedVoiceBytes = null
+                nativeRecordedVoiceDurationSec = 0
+                _nativeVoiceRecorder.value = ChatVoiceRecorderState(mode = ChatVoiceRecorderMode.RECORDING, elapsedSec = 0)
+                nativeVoiceTimerJob?.cancel()
+                nativeVoiceTimerJob =
+                    scope.launch {
+                        while (true) {
+                            kotlinx.coroutines.delay(250L)
+                            val cur = _nativeVoiceRecorder.value
+                            if (cur.mode == ChatVoiceRecorderMode.RECORDING) {
+                                _nativeVoiceRecorder.value = cur.copy(elapsedSec = (voiceRecorder.elapsedMs() / 1000L).toInt())
+                            } else if (cur.mode != ChatVoiceRecorderMode.PAUSED) {
+                                break
+                            }
+                        }
+                    }
+            }
+        }
+    }
+
+    fun pauseResumeNativeVoiceRecord() {
+        val cur = _nativeVoiceRecorder.value
+        mainHandler.post {
+            if (cur.mode == ChatVoiceRecorderMode.RECORDING) {
+                if (voiceRecorder.pause()) {
+                    _nativeVoiceRecorder.value =
+                        cur.copy(
+                            mode = ChatVoiceRecorderMode.PAUSED,
+                            elapsedSec = (voiceRecorder.elapsedMs() / 1000L).toInt(),
+                        )
+                }
+            } else if (cur.mode == ChatVoiceRecorderMode.PAUSED) {
+                if (voiceRecorder.resume()) {
+                    _nativeVoiceRecorder.value = cur.copy(mode = ChatVoiceRecorderMode.RECORDING)
+                }
+            }
+        }
+    }
+
+    fun stopNativeVoiceToPreview() {
+        nativeVoiceTimerJob?.cancel()
+        val elapsedMs = voiceRecorder.elapsedMs()
+        if (elapsedMs < MIN_VOICE_RECORD_MS) {
+            voiceRecorder.cancel()
+            _nativeVoiceRecorder.value = ChatVoiceRecorderState()
+            return
+        }
+        scope.launch {
+            val bytes = voiceRecorder.stop()
+            val durationMs = bytes?.let { VoiceAudio.durationMs(it) }
+            if (bytes == null || durationMs == null || durationMs < MIN_VOICE_RECORD_MS) {
+                _nativeVoiceRecorder.value = ChatVoiceRecorderState()
+                return@launch
+            }
+            val sec = (durationMs / 1000).coerceAtLeast(1)
+            nativeRecordedVoiceBytes = bytes
+            nativeRecordedVoiceDurationSec = sec
+            _nativeVoiceRecorder.value =
+                ChatVoiceRecorderState(
+                    mode = ChatVoiceRecorderMode.PREVIEW,
+                    elapsedSec = sec,
+                    previewDurationSec = sec,
+                )
+        }
+    }
+
+    fun cancelNativeVoiceRecord() {
+        nativeVoiceTimerJob?.cancel()
+        nativeRecordedVoiceBytes = null
+        nativeRecordedVoiceDurationSec = 0
+        mainHandler.post { voiceRecorder.cancel() }
+        _nativeVoiceRecorder.value = ChatVoiceRecorderState()
+    }
+
+    fun sendNativeVoiceRecord() {
+        val convId = activeConversationIdState.ifBlank { Conversations.NEARBY }
+        nativeVoiceTimerJob?.cancel()
+        val elapsedMs = voiceRecorder.elapsedMs()
+        if (elapsedMs < MIN_VOICE_RECORD_MS) {
+            voiceRecorder.cancel()
+            _nativeVoiceRecorder.value = ChatVoiceRecorderState()
+            return
+        }
+        scope.launch {
+            val bytes = voiceRecorder.stop()
+            val durationMs = bytes?.let { VoiceAudio.durationMs(it) }
+            _nativeVoiceRecorder.value = ChatVoiceRecorderState()
+            if (bytes == null || durationMs == null || durationMs < MIN_VOICE_RECORD_MS) return@launch
+            val sec = (durationMs / 1000).coerceAtLeast(1)
+            val b64 = "data:${VoiceAudio.MIME};base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            sendAttachment(convId, "voice", b64, "voice.m4a", bytes.size.toLong(), sec, false, "")
+        }
+    }
+
+    fun sendNativeVoicePreview() {
+        val convId = activeConversationIdState.ifBlank { Conversations.NEARBY }
+        val bytes = nativeRecordedVoiceBytes
+        val sec = nativeRecordedVoiceDurationSec.coerceAtLeast(1)
+        nativeRecordedVoiceBytes = null
+        nativeRecordedVoiceDurationSec = 0
+        _nativeVoiceRecorder.value = ChatVoiceRecorderState()
+        if (bytes == null || bytes.isEmpty()) return
+        val b64 = "data:${VoiceAudio.MIME};base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+        sendAttachment(convId, "voice", b64, "voice.m4a", bytes.size.toLong(), sec, false, "")
+    }
+
+    private fun buildForwardTargets(data: UiInitialData): List<ChatForwardTarget> {
+        val contactsById = data.contacts.associateBy { it.id }
+        val verifiedIds = data.moderation?.verifiedUsers.orEmpty()
+        return data.conversations.map { conv ->
+            val peer = contactsById[conv.contactId]
+            val isCommunity = conv.id == Conversations.NEARBY || conv.isRoom
+            val title =
+                when {
+                    conv.title.isNotBlank() -> conv.title
+                    peer != null -> peer.name
+                    else -> conv.id.take(10)
+                }
+            val subtitle =
+                when {
+                    isCommunity -> tr("المجتمع المحلي", "Nearby Community")
+                    conv.isGroup -> tr("مجموعة", "Group")
+                    peer?.online == true -> tr("متصل الآن", "Online")
+                    else -> peer?.status.orEmpty()
+                }
+            ChatForwardTarget(
+                conversationId = conv.id,
+                title = title,
+                subtitle = subtitle,
+                avatarData = peer?.avatar,
+                isVerified = (peer?.verified == true) || (conv.contactId in verifiedIds),
+                isGroup = conv.isGroup,
+                isCommunity = isCommunity,
+            )
+        }
+    }
+
+    private fun buildChatUiState(
+        data: UiInitialData,
+        conversationId: String,
+    ): ChatUiState? {
+        val conv = data.conversations.firstOrNull { it.id == conversationId } ?: return null
+        val contactsById = data.contacts.associateBy { it.id }
+        val peer = contactsById[conv.contactId]
+        val mod = data.moderation
+        val verifiedIds = mod?.verifiedUsers.orEmpty()
+        val devNodeId = mod?.developerNodeId
+        val isCommunity = conv.id == Conversations.NEARBY || conv.isRoom
+        val isEnglish = data.settings["lang"] == "en" || AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
+        val title =
+            when {
+                conv.title.isNotBlank() -> conv.title
+                peer != null -> peer.name
+                else -> conv.id.take(10)
+            }
+        val subtitle =
+            when {
+                isCommunity -> tr("البث العام لجميع الأجهزة المجاورة", "Public broadcast to nearby devices")
+                conv.isGroup -> peer?.status.orEmpty().ifBlank { tr("مجموعة", "Group") }
+                peer?.online == true -> tr("متصل الآن", "Online")
+                else -> peer?.status.orEmpty().ifBlank { tr("غير متصل", "Offline") }
+            }
+
+        val rawById = conv.messages.associateBy { it.id }
+        val bgRegex = Regex("^\u2063BG:(#[0-9A-Fa-f]{6}|FX:[a-z0-9_]{2,24})\u2063([\\s\\S]*)$")
+
+        val mappedMessages =
+            conv.messages.map { m ->
+                val isMine = m.senderId == "me" || m.senderId == data.currentUser.id
+                var displayText = m.text
+                var bubbleToken = m.bubbleColor
+                if (bubbleToken.isNullOrBlank()) {
+                    val match = bgRegex.find(displayText)
+                    if (match != null) {
+                        bubbleToken = match.groupValues[1]
+                        displayText = match.groupValues[2]
+                    }
+                }
+                val replyTarget = m.replyTo?.takeIf { it.isNotBlank() }?.let { rawById[it] }
+                val replyQuote =
+                    replyTarget?.let { rt ->
+                        val rtType = ChatMessageType.fromRaw(rt.type)
+                        val rtPreview =
+                            when {
+                                rt.text.isNotBlank() -> rt.text
+                                rtType == ChatMessageType.IMAGE -> tr("صورة", "Photo")
+                                rtType == ChatMessageType.VOICE -> tr("رسالة صوتية", "Voice message")
+                                rtType == ChatMessageType.FILE -> rt.fileName ?: tr("ملف", "File")
+                                else -> ""
+                            }
+                        ChatReplyQuote(
+                            messageId = rt.id,
+                            senderName = rt.senderName.ifBlank { if (rt.senderId == "me") data.currentUser.name else title },
+                            previewText = rtPreview,
+                            thumbnailData = if (rtType == ChatMessageType.IMAGE && !rt.viewOnce) rt.data else null,
+                            isImage = rtType == ChatMessageType.IMAGE,
+                            isVoice = rtType == ChatMessageType.VOICE,
+                            isTiny = rt.isTiny,
+                        )
+                    }
+                val status =
+                    when {
+                        m.failed -> ChatMessageStatus.FAILED
+                        m.read -> ChatMessageStatus.READ
+                        m.delivered -> ChatMessageStatus.DELIVERED
+                        m.pending -> ChatMessageStatus.PENDING
+                        else -> ChatMessageStatus.SENT
+                    }
+                val groupedReactions =
+                    ChatMessageLogic.aggregateReactions(
+                        m.reactionEntries.map { Triple(it.emoji, it.userId, it.isMine) },
+                    )
+                val senderPeer = contactsById[m.senderId]
+                ChatMessageItem(
+                    id = m.id,
+                    senderId = m.senderId,
+                    senderName = m.senderName.ifBlank { if (isMine) data.currentUser.name else (senderPeer?.name ?: title) },
+                    isMine = isMine,
+                    timestampMs = m.ts,
+                    sentAtMs = m.sentAt,
+                    arrivedAtMs = m.arrivedAt,
+                    text = displayText,
+                    type = ChatMessageType.fromRaw(m.type),
+                    mediaData = m.data,
+                    attachmentHash = m.attachmentHash,
+                    blobAvailable = m.blobAvailable,
+                    fileName = m.fileName,
+                    fileSizeBytes = m.fileSize,
+                    voiceDurationSec = m.duration,
+                    voiceDurationMs = m.durationMs,
+                    voicePeaks = m.voicePeaks.orEmpty(),
+                    viewOnce = m.viewOnce,
+                    viewed = m.viewed,
+                    isTiny = m.isTiny,
+                    tinyScale = m.tinyScale,
+                    bubbleColorToken = bubbleToken,
+                    senderVerified = (!isMine && ((senderPeer?.verified == true) || (m.senderId in verifiedIds))) || (isMine && data.currentUser.id in verifiedIds),
+                    senderDevBadge = m.senderId == devNodeId || (isMine && isDevUnlocked()),
+                    replyToId = m.replyTo,
+                    replyQuote = replyQuote,
+                    status = status,
+                    reactions = groupedReactions,
+                    deleted = m.deleted,
+                )
+            }
+
+        val pinnedIds = mod?.pinnedByConv?.get(conv.id).orEmpty()
+        val pinnedList =
+            pinnedIds.mapNotNull { pid ->
+                val target = mappedMessages.firstOrNull { it.id == pid && !it.deleted } ?: return@mapNotNull null
+                ChatPinnedMessage(
+                    messageId = target.id,
+                    senderName = target.senderName,
+                    snippet = target.text.ifBlank { target.fileName ?: tr("مرفق", "Attachment") },
+                )
+            }
+
+        val myId = data.currentUser.id
+        val isDev = isDevUnlocked()
+        val canModPin = isCommunity && (isDev || mod?.moderators?.contains(myId) == true)
+        val activeMute = if (isCommunity && !isDev) moderationEngine.activeMuteFor(myId) else null
+        val muteNotice =
+            if (activeMute != null) {
+                val mins = ((activeMute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
+                tr("تم كتمك مؤقتاً في المجتمع (المتبقي ~$mins دقيقة)", "You are muted in Community (~$mins min left)")
+            } else {
+                ""
+            }
+
+        return ChatUiState(
+            header =
+                ChatHeaderInfo(
+                    conversationId = conv.id,
+                    peerId = conv.contactId,
+                    title = title,
+                    subtitle = subtitle,
+                    avatar = peer?.avatar,
+                    online = peer?.online == true,
+                    isTyping = false,
+                    isGroup = conv.isGroup,
+                    isCommunity = isCommunity,
+                    verified = (peer?.verified == true) || (conv.contactId in verifiedIds),
+                    devBadge = conv.contactId == devNodeId,
+                    canCall = !isCommunity && !conv.isGroup,
+                ),
+            messages = mappedMessages,
+            pinnedMessages = pinnedList,
+            unreadCountOnOpen = conv.unread,
+            hasMoreHistory = conv.hasMoreHistory,
+            isCommunityMuted = activeMute != null,
+            communityMuteNotice = muteNotice,
+            canUnpinMessages = canModPin,
+            devBubbleToolsEnabled = isDev,
+            activeVoicePlayback = _nativeVoicePlayback.value,
+            isEnglish = isEnglish,
+        )
     }
 
     fun togglePinFromHome(
@@ -1318,6 +1685,12 @@ class KnitBridge(
                         "active=$targetActiveId forceOpen=$explicitOpenId requests=$pendingRequestsCount",
                 )
                 _homeState.value = buildHomeUiState(initialData)
+                latestInitialData = initialData
+                _nativeForwardTargets.value = buildForwardTargets(initialData)
+                if (_isNativeChatVisible.value || !explicitOpenId.isNullOrBlank()) {
+                    val chatTargetId = explicitOpenId ?: activeConversationIdState.ifBlank { targetActiveId }
+                    _nativeChatState.value = buildChatUiState(initialData, chatTargetId)
+                }
             if (_isHomeOverlayVisible.value) evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
                 val jsonStr = sanitizeJsonForJs(json.encodeToString(initialData))
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onInitialData($jsonStr);")
@@ -3723,10 +4096,12 @@ class KnitBridge(
                 if (pb != null) {
                     val mId = lastPlayingMsgId ?: activeMsgId ?: return@collect
                     activeMsgId = mId
+_nativeVoicePlayback.value = ChatActiveVoicePlayback(mId, pb.playing, pb.positionMs, pb.durationMs)
                     evaluateJs("window.KnitBridge && window.KnitBridge.onVoicePlaybackState && window.KnitBridge.onVoicePlaybackState('${escapeJs(mId)}', ${pb.playing}, ${pb.positionMs}, ${pb.durationMs});")
                 } else if (activeMsgId != null) {
                     val endedId = activeMsgId ?: return@collect
                     activeMsgId = null
+_nativeVoicePlayback.value = null
                     evaluateJs("window.KnitBridge && window.KnitBridge.onVoicePlaybackState && window.KnitBridge.onVoicePlaybackState('${escapeJs(endedId)}', false, 0, 0);")
                 }
             }
