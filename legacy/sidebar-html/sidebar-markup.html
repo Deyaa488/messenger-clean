@@ -1,0 +1,60 @@
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <button class="me-btn" id="profileBtn">
+        <div class="avatar" id="myAvatar"></div>
+        <div class="me-info">
+          <div class="me-name" id="myName"></div>
+          <div class="me-status" id="myStatus"></div>
+        </div>
+      </button>
+      <button class="icon-btn" id="systemNotifBtn" title="إشعارات النظام" aria-label="إشعارات النظام">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="sys-notif-badge" id="systemNotifBadge" hidden>0</span>
+      </button>
+      <button class="icon-btn" id="qrAddContactBtn" title="إضافة صديق (QR أو رابط)" data-i18n-title-ar="إضافة صديق (QR أو رابط)" data-i18n-title-en="Add Friend (QR / Link)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      </button>
+      <button class="icon-btn" id="newChatBtn" title="محادثة أو مجموعة جديدة" data-i18n-title-ar="محادثة أو مجموعة جديدة" data-i18n-title-en="New Chat or Group">
+        <svg><use href="#i-plus"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" title="الإعدادات" data-i18n-title-ar="الإعدادات" data-i18n-title-en="Settings">
+        <svg><use href="#i-settings"/></svg>
+      </button>
+    </div>
+
+    <div class="search-wrap">
+      <svg><use href="#i-search"/></svg>
+      <input class="search-input" id="searchInput" placeholder="بحث في المحادثات والرسائل..." data-i18n-placeholder-ar="بحث في المحادثات والرسائل..." data-i18n-placeholder-en="Search chats and messages..." />
+    </div>
+
+    <div class="filter-tabs" id="filterTabs">
+      <button class="filter-tab active" data-filter="all" data-i18n-ar="الكل" data-i18n-en="All">الكل</button>
+      <button class="filter-tab" data-filter="unread" data-i18n-ar="غير مقروء" data-i18n-en="Unread">غير مقروء</button>
+      <button class="filter-tab" data-filter="archived" data-i18n-ar="مؤرشف" data-i18n-en="Archived">مؤرشف</button>
+    </div>
+
+    <div id="startMeshBanner" hidden style="margin: 0 12px 8px; padding: 10px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+      <div style="display:flex; align-items:center; gap:8px; min-width:0; font-size:13px; font-weight:600; color:var(--text-1);">
+        <span style="width:8px;height:8px;border-radius:50%;background:var(--red, #ff3b30);flex-shrink:0;"></span>
+        <span id="startMeshBannerText" data-i18n-ar="خدمة الشبكة متوقفة" data-i18n-en="Mesh service is off">خدمة الشبكة متوقفة</span>
+      </div>
+      <button type="button" id="startMeshBannerBtn" class="btn btn-primary" style="padding:6px 14px; font-size:12.5px; border-radius:999px; flex-shrink:0;" data-i18n-ar="تشغيل" data-i18n-en="Start">تشغيل</button>
+    </div>
+
+    <div id="requestsBanner" hidden style="margin: 0 12px 8px; padding: 10px 14px; background: rgba(0, 122, 255, 0.12); border: 1px solid rgba(0, 122, 255, 0.25); border-radius: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
+      <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--accent);">
+        <svg style="width:16px;height:16px;"><use href="#i-message"/></svg>
+        <span id="requestsBannerText" data-i18n-ar="طلبات مراسلة جديدة" data-i18n-en="New message requests">طلبات مراسلة جديدة</span>
+      </div>
+      <span class="conv-badge" id="requestsBadgeCount">0</span>
+    </div>
+
+    <div id="nearbyPeersBar" hidden style="padding: 6px 12px 8px; border-bottom: 1px solid var(--border);">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <span style="font-size:11.5px; font-weight:700; color:var(--accent);" data-i18n-ar="الأجهزة المتصلة" data-i18n-en="Connected Devices">الأجهزة المتصلة</span>
+        <span id="nearbyPeersCountBadge" style="font-size:11px; color:var(--text-2);">0</span>
+      </div>
+      <div id="nearbyPeersChips" style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none;"></div>
+    </div>
+    <div class="conv-list" id="convList"></div>
+  </aside>

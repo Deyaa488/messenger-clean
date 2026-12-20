@@ -58,7 +58,6 @@ import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.mediaeditor.MediaEditorInput
 import app.getknit.knit.ui.mediaeditor.MediaEditorScreen
 import app.getknit.knit.ui.home.HomeScreen
-import app.getknit.knit.ui.home.NativeHomeFeatureFlag
 import app.getknit.knit.di.CALLS_WIRED
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.StartupThemeSync
@@ -361,7 +360,6 @@ fun CustomMessengerScreen(
     val uiPrefs by remember(context) { AppUiPrefsStore.getInstance(context).state }.collectAsStateWithLifecycle()
     val homeState by bridge.homeState.collectAsStateWithLifecycle()
     val isHomeOverlayVisible by bridge.isHomeOverlayVisible.collectAsStateWithLifecycle()
-    val nativeHomeEnabled = remember(context) { NativeHomeFeatureFlag.isEnabled(context) }
 
     DisposableEffect(bridge, onNavigateRoute) {
         bridge.onOpenCamera = { showInAppCamera = true }
@@ -410,12 +408,6 @@ fun CustomMessengerScreen(
         webView.evaluateJavascript(
             """
             (function() {
-               const medEd = document.getElementById('mediaEditorModal');
-               if (medEd && medEd.classList.contains('active')) {
-                   if (window.closeMediaEditor) window.closeMediaEditor();
-                   else medEd.classList.remove('active');
-                   return true;
-               }
                const imgv = document.getElementById('imageViewer');
                if (imgv && imgv.classList.contains('active')) {
                    if (window.closeImageViewer) window.closeImageViewer();
@@ -471,7 +463,7 @@ fun CustomMessengerScreen(
                }
                var ep = document.querySelector('#emojiPicker.active');
                if (ep) { ep.classList.remove('active'); return true; }
-               if (typeof closeChatOnMobile === 'function' && document.getElementById('sidebar') && document.getElementById('sidebar').classList.contains('hidden')) {
+               if (typeof closeChatOnMobile === 'function' && (document.body.classList.contains('chat-view-active') || (document.getElementById('chatActive') && !document.getElementById('chatActive').hidden))) {
                    closeChatOnMobile();
                    return true;
                }
@@ -481,9 +473,9 @@ fun CustomMessengerScreen(
         ) { handled ->
             logUi("BackHandler JS handled=$handled")
             if (handled == "true") {
-                if (nativeHomeEnabled && !isHomeOverlayVisible) {
+                if (!isHomeOverlayVisible) {
                     webView.evaluateJavascript(
-                        "(function(){ var sb = document.getElementById('sidebar'); var anyModal = document.querySelector('.modal-overlay.active, .confirm-modal.active'); return (sb && !sb.classList.contains('hidden') && !anyModal); })();",
+                        "(function(){ var inChat = document.body.classList.contains('chat-view-active') || (document.getElementById('chatActive') && !document.getElementById('chatActive').hidden); var anyModal = document.querySelector('.modal-overlay.active, .confirm-modal.active'); return (!inChat && !anyModal); })();",
                     ) { shouldShowHome ->
                         if (shouldShowHome == "true") {
                             bridge.showHomeOverlay()
@@ -663,7 +655,7 @@ fun CustomMessengerScreen(
             factory = { webView },
             modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding().imePadding(),
         )
-        if (nativeHomeEnabled && isHomeOverlayVisible && !showInAppCamera && activeMediaEditorInputs == null) {
+        if (isHomeOverlayVisible && !showInAppCamera && activeMediaEditorInputs == null) {
             HomeScreen(
                 state = homeState,
                 isDark = isDark,
@@ -672,9 +664,9 @@ fun CustomMessengerScreen(
                 isEnglish = uiPrefs.language == AppLocaleManager.LANG_EN,
                 onOpenConversation = { convId -> bridge.openConversationFromHome(convId) },
                 onOpenProfile = { bridge.navigateToNativeScreen("profile", "") },
-                onOpenSystemNotifications = { bridge.openHomeWebAction("document.getElementById('systemNotifBtn')?.click();") },
+                onOpenSystemNotifications = { bridge.openHomeWebAction("if (typeof window.openSystemNotifModalFromNative === 'function') window.openSystemNotifModalFromNative();") },
                 onOpenQrAddContact = { bridge.navigateToNativeScreen("addContact", "") },
-                onOpenNewChat = { bridge.openHomeWebAction("document.getElementById('newChatBtn')?.click();") },
+                onOpenNewChat = { bridge.openHomeWebAction("if (typeof window.openNewChatModalFromNative === 'function') window.openNewChatModalFromNative();") },
                 onOpenSettings = { onNavigateRoute("appSettings", null) },
                 onStartMesh = { bridge.startMeshFromHome() },
                 onOpenRequests = { bridge.navigateToNativeScreen("messageRequests", "") },

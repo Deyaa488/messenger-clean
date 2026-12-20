@@ -99,6 +99,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.getknit.knit.data.ImageQualityPreset
+import app.getknit.knit.ui.theme.AppEmojiFont
+import app.getknit.knit.ui.theme.EmojiVisualTransformation
+import app.getknit.knit.ui.theme.rememberAppEmojiFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -140,6 +143,8 @@ fun MediaEditorScreen(
     onSendBatch: (List<MediaEditorSendItem>) -> Unit,
 ) {
     val context = LocalContext.current
+    val emojiFont = rememberAppEmojiFontFamily(context)
+    val emojiVisualTransform = remember(emojiFont) { EmojiVisualTransformation(emojiFont) }
     val scope = rememberCoroutineScope()
     val stateHolder = remember(inputs) {
         MediaEditorStateHolder(lowQualitySettingEnabled = lowQualitySettingEnabled).apply {
@@ -443,6 +448,7 @@ fun MediaEditorScreen(
                                     value = textDraft,
                                     onValueChange = { if (it.length <= MediaEditorPalette.MAX_TEXT_LENGTH) textDraft = it },
                                     singleLine = true,
+                                    visualTransformation = emojiVisualTransform,
                                     textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                     keyboardActions =
@@ -524,7 +530,7 @@ fun MediaEditorScreen(
                                     modifier = Modifier.clickable { stateHolder.addEmojiOverlay(emoji) },
                                 ) {
                                     Text(
-                                        text = emoji,
+                                        text = AppEmojiFont.styleEmojis(emoji, emojiFont),
                                         fontSize = 22.sp,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     )
@@ -797,7 +803,7 @@ fun MediaEditorScreen(
                                     when (overlay) {
                                         is EditorOverlay.EmojiOverlay -> {
                                             Text(
-                                                text = overlay.emoji,
+                                                text = AppEmojiFont.styleEmojis(overlay.emoji, emojiFont),
                                                 fontSize = baseEmojiSp,
                                                 textAlign = TextAlign.Center,
                                             )
@@ -805,7 +811,7 @@ fun MediaEditorScreen(
 
                                         is EditorOverlay.TextOverlay -> {
                                             Text(
-                                                text = overlay.text,
+                                                text = AppEmojiFont.styleEmojis(overlay.text, emojiFont),
                                                 color = Color(overlay.colorArgb),
                                                 fontSize = baseTextSp,
                                                 fontWeight = FontWeight.Bold,

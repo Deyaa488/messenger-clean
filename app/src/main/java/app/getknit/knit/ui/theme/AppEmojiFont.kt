@@ -24,20 +24,29 @@ object AppEmojiFont {
     private var loaded: Boolean = false
 
     @Volatile
+    private var cachedTypeface: Typeface? = null
+
+    @Volatile
     private var cachedFontFamily: FontFamily? = null
 
-    fun getFontFamily(context: Context): FontFamily? {
-        if (loaded) return cachedFontFamily
+    fun getTypeface(context: Context): Typeface? {
+        if (loaded) return cachedTypeface
         synchronized(this) {
-            if (loaded) return cachedFontFamily
-            cachedFontFamily =
+            if (loaded) return cachedTypeface
+            val tf =
                 runCatching {
-                    val tf = Typeface.createFromAsset(context.applicationContext.assets, ASSET_PATH)
-                    FontFamily(tf)
+                    Typeface.createFromAsset(context.applicationContext.assets, ASSET_PATH)
                 }.getOrNull()
+            cachedTypeface = tf
+            cachedFontFamily = tf?.let { FontFamily(it) }
             loaded = true
-            return cachedFontFamily
+            return cachedTypeface
         }
+    }
+
+    fun getFontFamily(context: Context): FontFamily? {
+        if (!loaded) getTypeface(context)
+        return cachedFontFamily
     }
 
     fun isEmojiCodePoint(cp: Int): Boolean =

@@ -80,7 +80,6 @@ import app.getknit.knit.data.message.StatusNotices
 import app.getknit.knit.data.settings.AppUiPrefsStore
 import app.getknit.knit.ui.mediaeditor.MediaEditorInput
 import app.getknit.knit.ui.mediaeditor.MediaEditorSendItem
-import app.getknit.knit.ui.mediaeditor.NativeMediaEditorFeatureFlag
 import app.getknit.knit.ui.home.HomeConnectedPeer
 import app.getknit.knit.ui.home.HomeConversationRow
 import app.getknit.knit.ui.home.HomeMessageTick
@@ -558,6 +557,14 @@ class KnitBridge(
         evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive($visible);")
     }
 
+    @JavascriptInterface
+    fun setSystemNotificationCount(count: Int) {
+        val safeCount = count.coerceAtLeast(0)
+        if (_homeState.value.systemNotificationCount != safeCount) {
+            _homeState.value = _homeState.value.copy(systemNotificationCount = safeCount)
+        }
+    }
+
     fun showHomeOverlay() {
         _isHomeOverlayVisible.value = true
         evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
@@ -749,6 +756,7 @@ class KnitBridge(
                 .map { HomeConnectedPeer(id = it.id, name = it.name, avatar = it.avatar, online = true) }
 
         return HomeUiState(
+            systemNotificationCount = _homeState.value.systemNotificationCount,
             currentUser =
                 HomeUserHeader(
                     id = data.currentUser.nodeId,
@@ -1876,7 +1884,7 @@ class KnitBridge(
         scope.launch(Dispatchers.IO) {
             try {
                 val contentResolver = context.contentResolver
-                val useNativeEditor = NativeMediaEditorFeatureFlag.isEnabled(context) && onOpenNativeMediaEditor != null
+                val useNativeEditor = onOpenNativeMediaEditor != null
                 val nativeInputs = mutableListOf<MediaEditorInput>()
                 val items = mutableListOf<Map<String, String>>()
                 for ((idx, uri) in capped.withIndex()) {
@@ -2125,7 +2133,7 @@ class KnitBridge(
                         mime = "image/jpeg",
                         inMemoryBytes = jpegBytes,
                     )
-                val useNativeEditor = NativeMediaEditorFeatureFlag.isEnabled(context) && onOpenNativeMediaEditor != null
+                val useNativeEditor = onOpenNativeMediaEditor != null
                 if (useNativeEditor) {
                     val input =
                         MediaEditorInput(

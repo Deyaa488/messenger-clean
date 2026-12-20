@@ -12,6 +12,7 @@ import android.net.Uri
 import android.util.Log
 import app.getknit.knit.data.ImageCompressionPolicy
 import app.getknit.knit.data.ImageQualityPreset
+import app.getknit.knit.ui.theme.AppEmojiFont
 import app.getknit.knit.data.decodeOrientedBounded
 import app.getknit.knit.data.downscale
 import app.getknit.knit.data.lossyWebpFormat
@@ -128,19 +129,26 @@ object MediaImageProcessor {
             }
         }
 
-        // 2. Overlays (Emoji & Text with scale + rotation)
+        // 2. Overlays (Emoji & Text with scale + rotation, using bundled AppleColorEmoji.ttf)
         if (item.overlays.isNotEmpty()) {
             val baseEmojiSize = max(28f, minSide * 0.13f)
             val baseTextSize = max(22f, minSide * 0.065f)
+            val boldTypeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            val appleEmojiTypeface = AppEmojiFont.getTypeface(context)
+            val emojiPaint =
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    textAlign = Paint.Align.CENTER
+                    typeface = appleEmojiTypeface ?: Typeface.DEFAULT
+                }
             val textPaint =
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     textAlign = Paint.Align.CENTER
-                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    typeface = boldTypeface
                 }
             val strokePaint =
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     textAlign = Paint.Align.CENTER
-                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    typeface = boldTypeface
                     style = Paint.Style.STROKE
                     strokeJoin = Paint.Join.ROUND
                     color = Color.argb(190, 0, 0, 0)
@@ -155,10 +163,10 @@ object MediaImageProcessor {
                 canvas.scale(overlay.scale, overlay.scale)
                 when (overlay) {
                     is EditorOverlay.EmojiOverlay -> {
-                        textPaint.textSize = baseEmojiSize
-                        textPaint.color = Color.WHITE
-                        val baseline = -(textPaint.descent() + textPaint.ascent()) / 2f
-                        canvas.drawText(overlay.emoji, 0f, baseline, textPaint)
+                        emojiPaint.textSize = baseEmojiSize
+                        emojiPaint.color = Color.WHITE
+                        val baseline = -(emojiPaint.descent() + emojiPaint.ascent()) / 2f
+                        canvas.drawText(overlay.emoji, 0f, baseline, emojiPaint)
                     }
 
                     is EditorOverlay.TextOverlay -> {
@@ -167,8 +175,34 @@ object MediaImageProcessor {
                         strokePaint.textSize = baseTextSize
                         strokePaint.strokeWidth = max(3f, baseTextSize * 0.14f)
                         val baseline = -(textPaint.descent() + textPaint.ascent()) / 2f
-                        canvas.drawText(overlay.text, 0f, baseline, strokePaint)
-                        canvas.drawText(overlay.text, 0f, baseline, textPaint)
+                        if (appleEmojiTypeface != null && AppEmojiFont.hasPotentialEmoji(overlay.text)) {
+                            // Draw segmented runs so emojis use AppleColorEmoji and text uses bold system font
+                            val rawRuns = splitEmojiRuns(overlay.text)
+                            val runs = if (isRtlDominant(overlay.text)) rawRuns.asReversed() else rawRuns
+                            val runWidths =
+                                runs.map { (seg, isEmoji) ->
+                                    val p = if (isEmoji) emojiPaint.apply { textSize = baseTextSize } else textPaint
+                                    p.measureText(seg)
+                                }
+                            val totalWidth = runWidths.sum()
+                            var curX = -totalWidth / 2f
+                            runs.forEachIndexed { idx, (seg, isEmoji) ->
+                                val segW = runWidths[idx]
+                                val midX = curX + segW / 2f
+                                if (isEmoji) {
+                                    emojiPaint.textSize = baseTextSize
+                                    emojiPaint.color = overlay.colorArgb
+                                    canvas.drawText(seg, midX, baseline, emojiPaint)
+                                } else {
+                                    canvas.drawText(seg, midX, baseline, strokePaint)
+                                    canvas.drawText(seg, midX, baseline, textPaint)
+                                }
+                                curX += segW
+                            }
+                        } else {
+                            canvas.drawText(overlay.text, 0f, baseline, strokePaint)
+                            canvas.drawText(overlay.text, 0f, baseline, textPaint)
+                        }
                     }
                 }
                 canvas.restore()
@@ -254,4 +288,68 @@ object MediaImageProcessor {
         }
         return mime to bytes
     }
+
+    private fun isRtlDominant(text: String): Boolean {
+        var i = 0
+        while (i < text.length) {
+            val cp = Character.codePointAt(text, i)
+            val dir = Character.getDirectionality(cp)
+            if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) {
+                return true
+            }
+            if (dir == Character.DIRECTIONALITY_LEFT_TO_RIGHT) {
+                return false
+            }
+            i += Character.charCount(cp)
+        }
+        return false
+    }
+
+    private fun isKeycapBase(cp: Int): Boolean = cp in '0'.code..'9'.code || cp == '#'.code || cp == '*'.code
+
+    private fun keycapEndIndex(text: String, start: Int): Int {
+        val n = text.length
+        val cp = Character.codePointAt(text, start)
+        if (!isKeycapBase(cp)) return -1
+        var idx = start + Character.charCount(cp)
+        if (idx < n && text[idx] == '️') idx++
+        if (idx < n && text[idx] == '⃣') return idx + 1
+        return -1
+    }
+
+    private fun splitEmojiRuns(text: String): List<Pair<String, Boolean>> {
+        val out = mutableListOf<Pair<String, Boolean>>()
+        val sb = StringBuilder()
+        var currentIsEmoji: Boolean? = null
+        var i = 0
+        val n = text.length
+        while (i < n) {
+            val kcEnd = keycapEndIndex(text, i)
+            if (kcEnd > i) {
+                if (currentIsEmoji == false && sb.isNotEmpty()) {
+                    out.add(sb.toString() to false)
+                    sb.setLength(0)
+                }
+                currentIsEmoji = true
+                sb.append(text, i, kcEnd)
+                i = kcEnd
+                continue
+            }
+            val cp = Character.codePointAt(text, i)
+            val step = Character.charCount(cp)
+            val isEmoji = AppEmojiFont.isEmojiCodePoint(cp) || cp == 0x200D || cp == 0xFE0F || cp == 0x20E3 || (cp in 0x1F3FB..0x1F3FF)
+            if (currentIsEmoji != null && currentIsEmoji != isEmoji && sb.isNotEmpty()) {
+                out.add(sb.toString() to currentIsEmoji)
+                sb.setLength(0)
+            }
+            currentIsEmoji = isEmoji
+            sb.append(text, i, i + step)
+            i += step
+        }
+        if (sb.isNotEmpty() && currentIsEmoji != null) {
+            out.add(sb.toString() to currentIsEmoji)
+        }
+        return out
+    }
+
 }
