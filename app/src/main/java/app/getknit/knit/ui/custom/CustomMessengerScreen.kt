@@ -673,6 +673,8 @@ fun CustomMessengerScreen(
                 onToggleMute = { id, muted -> bridge.toggleMuteFromHome(id, muted) },
                 onToggleArchive = { id, archived -> bridge.toggleArchiveFromHome(id, archived) },
                 onMarkRead = { id -> bridge.markReadFromHome(id) },
+                onClearMessages = { id -> bridge.clearMessagesFromHome(id) },
+                onOpenConversationDetails = { id, isGroup -> bridge.openConversationDetailsFromHome(id, isGroup) },
                 onDeleteConversation = { id -> bridge.deleteConversationFromHome(id) },
             )
         }

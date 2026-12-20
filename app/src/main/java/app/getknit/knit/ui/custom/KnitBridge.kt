@@ -625,6 +625,37 @@ class KnitBridge(
             )
     }
 
+    fun clearMessagesFromHome(conversationId: String) {
+        clearConversationMessages(conversationId)
+        _homeState.value =
+            _homeState.value.copy(
+                conversations =
+                    _homeState.value.conversations.map {
+                        if (it.id == conversationId) {
+                            it.copy(
+                                lastMessagePreview = "",
+                                lastMessageTs = 0L,
+                                lastMessageFromMe = false,
+                                lastMessageIsTiny = false,
+                                lastMessageTick = HomeMessageTick.NONE,
+                                unread = 0,
+                                searchableText = "",
+                            )
+                        } else {
+                            it
+                        }
+                    },
+            )
+    }
+
+    fun openConversationDetailsFromHome(
+        conversationId: String,
+        isGroup: Boolean,
+    ) {
+        _isHomeOverlayVisible.value = false
+        navigateToNativeScreen(if (isGroup) "groupDetails" else "profileDetails", conversationId)
+    }
+
     fun deleteConversationFromHome(conversationId: String) {
         deleteConversationThread(conversationId)
         _homeState.value =
@@ -670,6 +701,16 @@ class KnitBridge(
                         peer != null -> peer.name
                         else -> conv.id.take(10)
                     }
+                val isCommunity = conv.id == "nearby" || conv.isRoom
+                val peerCosmetics = peer?.cosmetics
+                val searchable =
+                    conv.messages
+                        .asSequence()
+                        .filter { !it.deleted && it.text.isNotBlank() }
+                        .takeLast(80)
+                        .joinToString(" ") { it.text }
+                        .take(2000)
+                val isTinyMsg = lastMsg != null && (lastMsg.isTiny || lastMsg.text.startsWith("\u2063TINY:"))
                 HomeConversationRow(
                     id = conv.id,
                     contactId = conv.contactId,
@@ -677,8 +718,11 @@ class KnitBridge(
                     avatar = peer?.avatar,
                     isGroup = conv.isGroup,
                     isRoom = conv.isRoom,
+                    isCommunity = isCommunity,
                     online = peer?.online == true,
                     verified = peer?.verified == true,
+                    devBadge = peerCosmetics?.badge == true,
+                    cosmeticFrame = peerCosmetics?.frame ?: "none",
                     pinned = conv.pinned,
                     archived = conv.archived,
                     muted = conv.muted,
@@ -686,7 +730,9 @@ class KnitBridge(
                     lastMessagePreview = preview,
                     lastMessageTs = lastMsg?.ts ?: 0L,
                     lastMessageFromMe = fromMe,
+                    lastMessageIsTiny = isTinyMsg,
                     lastMessageTick = tick,
+                    searchableText = searchable,
                 )
             }
         val connected =
@@ -703,11 +749,14 @@ class KnitBridge(
                     status = data.currentUser.bio,
                     avatar = data.currentUser.avatar,
                     verified = data.currentUser.cosmetics?.badge == true,
+                    devBadge = data.currentUser.cosmetics?.badge == true,
+                    cosmeticFrame = data.currentUser.cosmetics?.frame ?: "none",
                 ),
             conversations = rows,
             connectedPeers = connected,
             requestCount = data.requestCount,
             meshEnabled = data.meshEnabled,
+            activeConversationId = data.activeConversationId ?: activeConversationIdState,
             isLoaded = true,
         )
     }

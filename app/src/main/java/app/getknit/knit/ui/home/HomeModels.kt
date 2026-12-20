@@ -19,6 +19,8 @@ data class HomeUserHeader(
     val status: String = "",
     val avatar: String? = null,
     val verified: Boolean = false,
+    val devBadge: Boolean = false,
+    val cosmeticFrame: String = "none",
 )
 
 @Immutable
@@ -46,8 +48,11 @@ data class HomeConversationRow(
     val avatar: String? = null,
     val isGroup: Boolean = false,
     val isRoom: Boolean = false,
+    val isCommunity: Boolean = false,
     val online: Boolean = false,
     val verified: Boolean = false,
+    val devBadge: Boolean = false,
+    val cosmeticFrame: String = "none",
     val pinned: Boolean = false,
     val archived: Boolean = false,
     val muted: Boolean = false,
@@ -55,6 +60,7 @@ data class HomeConversationRow(
     val lastMessagePreview: String = "",
     val lastMessageTs: Long = 0L,
     val lastMessageFromMe: Boolean = false,
+    val lastMessageIsTiny: Boolean = false,
     val lastMessageTick: HomeMessageTick = HomeMessageTick.NONE,
     val searchableText: String = "",
 )
@@ -67,6 +73,7 @@ data class HomeUiState(
     val requestCount: Int = 0,
     val systemNotificationCount: Int = 0,
     val meshEnabled: Boolean = true,
+    val activeConversationId: String? = null,
     val activeFilter: HomeFilter = HomeFilter.ALL,
     val searchQuery: String = "",
     val isLoaded: Boolean = false,
@@ -99,11 +106,27 @@ object HomeConversationLogic {
             }
             .sortedWith(
                 compareByDescending<HomeConversationRow> { it.pinned }
-                    .thenByDescending { it.isRoom }
+                    .thenByDescending { it.isRoom || it.isCommunity }
                     .thenByDescending { it.lastMessageTs },
             )
             .toList()
     }
+
+    fun shouldShowUnreadBadge(
+        unread: Int,
+        muted: Boolean,
+        lastMessageFromMe: Boolean,
+    ): Boolean = unread > 0 && !muted && !lastMessageFromMe
+
+    fun displayTitleFor(
+        conv: HomeConversationRow,
+        isEnglish: Boolean,
+    ): String =
+        if (conv.isCommunity || conv.isRoom || conv.id == "nearby") {
+            if (isEnglish) "Community" else "المجتمع"
+        } else {
+            conv.title
+        }
 
     fun formatTimestamp(
         tsMs: Long,

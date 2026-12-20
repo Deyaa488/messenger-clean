@@ -1,15 +1,30 @@
 package app.getknit.knit.ui.home
 
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.util.Base64
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +34,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -36,12 +49,16 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
@@ -51,48 +68,93 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private enum class HomeMenuAction {
+    PIN,
+    MUTE,
+    ARCHIVE,
+    DETAILS,
+    MARK_READ,
+    CLEAR_HISTORY,
+    DELETE_CHAT,
+}
+
+private data class HomeMenuItemSpec(
+    val action: HomeMenuAction,
+    val label: String,
+    val icon: ImageVector,
+    val danger: Boolean = false,
+    val accent: Boolean = false,
+    val dividerBefore: Boolean = false,
+)
+
+private enum class HomeConfirmKind {
+    CLEAR_HISTORY,
+    DELETE_CHAT,
+}
+
+private data class HomeConfirmRequest(
+    val conv: HomeConversationRow,
+    val kind: HomeConfirmKind,
+)
 
 /**
- * Pixel-accurate native Jetpack Compose implementation of the Wavon first-entry Home Screen
- * (conversations list / `#sidebar` in `index.html`).
- *
- * Mirrors header pills, bell badge, QR, New Chat, Settings, search input, filter tabs
- * (All / Unread / Archived), conditional Mesh-Off / Requests / Connected Peers banners,
- * conversation rows with online dot / ticks / pin / mute / unread badge, and long-press actions
- * across Light, Dark (Wavon Black & Blue), AMOLED, and Liquid Glass themes.
+ * Full-parity native Jetpack Compose Home Screen mirroring `index.html` `#sidebar`
+ * across Light, Dark (Wavon Black & Blue), AMOLED, and Liquid Glass themes:
+ * - True press-hold-drag-to-select context menu (`scrub-hover`) with sliding pill, haptics,
+ *   scale(1.045), and auto-dismiss when releasing outside the menu box.
+ * - Full action parity: Pin, Mute, Archive, Contact/Group Details, Mark Read, Clear History, Delete Chat.
+ * - Confirmation dialogs before Clear/Delete and Toast feedback.
+ * - Specular Liquid Glass surfaces with Android 12+ RenderEffect backdrop blur & spring press feedback.
+ * - Community badge/icon, "أنت:/You:" prefix, tiny-text indicator, cosmetic frames, gold dev & blue verified badges.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     state: HomeUiState,
@@ -113,7 +175,10 @@ fun HomeScreen(
     onToggleMute: (String, Boolean) -> Unit,
     onToggleArchive: (String, Boolean) -> Unit,
     onMarkRead: (String) -> Unit,
+    onClearMessages: (String) -> Unit,
+    onOpenConversationDetails: (String, Boolean) -> Unit,
     onDeleteConversation: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val palette =
         rememberHomePalette(
@@ -121,33 +186,255 @@ fun HomeScreen(
             isAmoled = isAmoled,
             isLiquidGlass = isLiquidGlass,
         )
-    var activeFilter by remember { mutableStateOf(state.activeFilter) }
-    var searchQuery by remember { mutableStateOf(state.searchQuery) }
-    var contextTarget by remember { mutableStateOf<HomeConversationRow?>(null) }
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val config = LocalConfiguration.current
 
-    val filteredConversations =
-        remember(state.conversations, activeFilter, searchQuery) {
-            HomeConversationLogic.filterAndSort(state.conversations, activeFilter, searchQuery)
-        }
+    var searchQuery by remember { mutableStateOf(state.searchQuery) }
+    var activeFilter by remember { mutableStateOf(state.activeFilter) }
+
+    // Floating scrub-hover context menu state
+    var contextTarget by remember { mutableStateOf<HomeConversationRow?>(null) }
+    var contextAnchorRoot by remember { mutableStateOf(Offset.Zero) }
+    var scrubPointerRoot by remember { mutableStateOf<Offset?>(null) }
+    var hoveredAction by remember { mutableStateOf<HomeMenuAction?>(null) }
+    var menuBoxBounds by remember { mutableStateOf(Rect.Zero) }
+    val itemBounds = remember { mutableStateMapOf<HomeMenuAction, Rect>() }
+
+    // Confirmation dialog state for Clear / Delete
+    var confirmRequest by remember { mutableStateOf<HomeConfirmRequest?>(null) }
 
     fun t(
         ar: String,
         en: String,
     ): String = if (isEnglish) en else ar
 
-    val layoutDir = if (isEnglish) LayoutDirection.Ltr else LayoutDirection.Rtl
+    fun toast(msg: String) {
+        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    }
 
-    CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
+    fun buildMenuItems(conv: HomeConversationRow): List<HomeMenuItemSpec> {
+        val isComm = conv.isCommunity || conv.isRoom || conv.id == "nearby"
+        return buildList {
+            add(
+                HomeMenuItemSpec(
+                    action = HomeMenuAction.PIN,
+                    label =
+                        if (conv.pinned) {
+                            t("إزالة التثبيت", "Unpin chat")
+                        } else {
+                            t("تثبيت المحادثة", "Pin chat")
+                        },
+                    icon = Icons.Outlined.PushPin,
+                ),
+            )
+            add(
+                HomeMenuItemSpec(
+                    action = HomeMenuAction.MUTE,
+                    label =
+                        if (conv.muted) {
+                            t("إلغاء الكتم", "Unmute notifications")
+                        } else {
+                            t("كتم الإشعارات", "Mute notifications")
+                        },
+                    icon = Icons.Outlined.NotificationsOff,
+                ),
+            )
+            if (!isComm) {
+                add(
+                    HomeMenuItemSpec(
+                        action = HomeMenuAction.ARCHIVE,
+                        label =
+                            if (conv.archived) {
+                                t("إلغاء الأرشفة", "Unarchive chat")
+                            } else {
+                                t("أرشفة المحادثة", "Archive chat")
+                            },
+                        icon = if (conv.archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                    ),
+                )
+                add(
+                    HomeMenuItemSpec(
+                        action = HomeMenuAction.DETAILS,
+                        label =
+                            if (conv.isGroup) {
+                                t("تفاصيل وأعضاء المجموعة", "Group details & members")
+                            } else {
+                                t("معلومات الصديق والتحقق", "Contact info & encryption")
+                            },
+                        icon = Icons.Outlined.Info,
+                        dividerBefore = true,
+                    ),
+                )
+            }
+            if (conv.unread > 0) {
+                add(
+                    HomeMenuItemSpec(
+                        action = HomeMenuAction.MARK_READ,
+                        label = t("تحديد كمقروء", "Mark as read"),
+                        icon = Icons.Outlined.DoneAll,
+                        accent = true,
+                    ),
+                )
+            }
+            add(
+                HomeMenuItemSpec(
+                    action = HomeMenuAction.CLEAR_HISTORY,
+                    label = t("مسح سجل الرسائل", "Clear message history"),
+                    icon = Icons.Outlined.CleaningServices,
+                    danger = true,
+                    dividerBefore = true,
+                ),
+            )
+            if (!isComm) {
+                add(
+                    HomeMenuItemSpec(
+                        action = HomeMenuAction.DELETE_CHAT,
+                        label = t("حذف المحادثة", "Delete chat"),
+                        icon = Icons.Outlined.DeleteOutline,
+                        danger = true,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun executeMenuAction(
+        conv: HomeConversationRow,
+        action: HomeMenuAction,
+    ) {
+        when (action) {
+            HomeMenuAction.PIN -> {
+                val next = !conv.pinned
+                onTogglePin(conv.id, next)
+                toast(
+                    if (next) {
+                        t("تم تثبيت المحادثة", "Chat pinned")
+                    } else {
+                        t("تم إلغاء التثبيت", "Chat unpinned")
+                    },
+                )
+            }
+            HomeMenuAction.MUTE -> {
+                val next = !conv.muted
+                onToggleMute(conv.id, next)
+                toast(
+                    if (next) {
+                        t("تم كتم الإشعارات", "Notifications muted")
+                    } else {
+                        t("تم إلغاء الكتم", "Notifications unmuted")
+                    },
+                )
+            }
+            HomeMenuAction.ARCHIVE -> {
+                val next = !conv.archived
+                onToggleArchive(conv.id, next)
+                toast(
+                    if (next) {
+                        t("تمت أرشفة المحادثة", "Chat archived")
+                    } else {
+                        t("تم إلغاء الأرشفة", "Chat unarchived")
+                    },
+                )
+            }
+            HomeMenuAction.DETAILS -> {
+                onOpenConversationDetails(conv.id, conv.isGroup)
+            }
+            HomeMenuAction.MARK_READ -> {
+                onMarkRead(conv.id)
+                toast(t("تم التحديد كمقروء", "Marked as read"))
+            }
+            HomeMenuAction.CLEAR_HISTORY -> {
+                confirmRequest = HomeConfirmRequest(conv, HomeConfirmKind.CLEAR_HISTORY)
+            }
+            HomeMenuAction.DELETE_CHAT -> {
+                confirmRequest = HomeConfirmRequest(conv, HomeConfirmKind.DELETE_CHAT)
+            }
+        }
+    }
+
+    fun closeContextMenu() {
+        contextTarget = null
+        scrubPointerRoot = null
+        hoveredAction = null
+        itemBounds.clear()
+        menuBoxBounds = Rect.Zero
+    }
+
+    // Real-time hit-testing while dragging finger over the floating menu
+    LaunchedEffect(scrubPointerRoot, contextTarget) {
+        val target = contextTarget ?: return@LaunchedEffect
+        val ptr = scrubPointerRoot ?: return@LaunchedEffect
+        val matched =
+            if (menuBoxBounds != Rect.Zero && menuBoxBounds.contains(ptr)) {
+                itemBounds.entries.firstOrNull { (_, rect) -> rect.contains(ptr) }?.key
+            } else {
+                null
+            }
+        if (matched != hoveredAction) {
+            hoveredAction = matched
+            if (matched != null) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
+
+    val filteredConversations =
+        remember(state.conversations, activeFilter, searchQuery) {
+            HomeConversationLogic.filterAndSort(state.conversations, activeFilter, searchQuery)
+        }
+
+    val backgroundBlurModifier =
+        if (contextTarget != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Modifier.blur(16.dp)
+        } else {
+            Modifier
+        }
+
+    val profileInteraction = remember { MutableInteractionSource() }
+    val profilePressed by profileInteraction.collectIsPressedAsState()
+    val profileScale by animateFloatAsState(
+        targetValue = if (profilePressed) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.72f),
+        label = "profileScale",
+    )
+
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(palette.background),
+    ) {
+        // Subtle ambient mesh glow behind Liquid Glass capsules
+        if (palette.isLiquidGlass) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .background(
+                            Brush.radialGradient(
+                                colors =
+                                    listOf(
+                                        palette.accent.copy(alpha = if (palette.isDark) 0.16f else 0.10f),
+                                        Color.Transparent,
+                                    ),
+                                radius = 620f,
+                            ),
+                        ),
+            )
+        }
+
+        // Main Home content (blurred gently behind floating menu on Android 12+)
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(palette.background)
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .imePadding(),
+                    .then(backgroundBlurModifier)
+                    .systemBarsPadding(),
         ) {
-            // 1. Header bar mirroring .sidebar-header (both Normal & Liquid Glass floating capsules)
+            // 1. Header bar mirroring .sidebar-header (Normal & specular Liquid Glass capsules)
             Row(
                 modifier =
                     Modifier
@@ -155,18 +442,24 @@ fun HomeScreen(
                         .background(if (palette.isLiquidGlass) Color.Transparent else palette.headerBackground)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Profile capsule button (#profileBtn)
-                Surface(
-                    color = if (palette.isLiquidGlass) palette.pillBackground else Color.Transparent,
+                GlassCapsuleContainer(
+                    palette = palette,
                     shape = RoundedCornerShape(999.dp),
-                    border = if (palette.isLiquidGlass) BorderStroke(1.dp, palette.pillBorder) else null,
                     modifier =
                         Modifier
                             .weight(1f)
+                            .graphicsLayer {
+                                scaleX = profileScale
+                                scaleY = profileScale
+                            }
                             .clip(RoundedCornerShape(999.dp))
-                            .clickable(onClick = onOpenProfile),
+                            .clickable(
+                                interactionSource = profileInteraction,
+                                indication = null,
+                                onClick = onOpenProfile,
+                            ),
                 ) {
                     Row(
                         modifier =
@@ -177,29 +470,37 @@ fun HomeScreen(
                                 bottom = 4.dp,
                             ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         HomeAvatar(
                             name = state.currentUser.name,
-                            avatarData = state.currentUser.avatar,
-                            size = 36.dp,
-                            isRoom = false,
-                            isGroup = false,
+                            avatarDataUrl = state.currentUser.avatar,
+                            size = 34.dp,
                             palette = palette,
+                            cosmeticFrame = state.currentUser.cosmeticFrame,
                         )
-                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
                                 Text(
                                     text = state.currentUser.name.ifBlank { "Wavon" },
                                     color = palette.textPrimary,
                                     fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
                                 )
+                                if (state.currentUser.devBadge) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = palette.gold,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                }
                                 if (state.currentUser.verified) {
                                     Icon(
                                         imageVector = Icons.Outlined.Verified,
@@ -222,7 +523,6 @@ fun HomeScreen(
                     }
                 }
 
-                // Header action buttons: Bell, QR, New Chat (+), Settings
                 HeaderIconAction(
                     icon = Icons.Outlined.Notifications,
                     contentDescription = t("إشعارات النظام", "System notifications"),
@@ -232,7 +532,7 @@ fun HomeScreen(
                 )
                 HeaderIconAction(
                     icon = Icons.Outlined.QrCode2,
-                    contentDescription = t("إضافة صديق", "Add Friend"),
+                    contentDescription = t("إضافة صديق (QR أو رابط)", "Add Friend (QR / Link)"),
                     badgeCount = 0,
                     palette = palette,
                     onClick = onOpenQrAddContact,
@@ -254,31 +554,34 @@ fun HomeScreen(
             }
 
             if (!palette.isLiquidGlass) {
-                HorizontalDivider(color = palette.divider, thickness = 0.8.dp)
+                HorizontalDivider(color = palette.divider, thickness = 0.5.dp)
             }
 
-            // 2. Search Bar mirroring .search-wrap
+            // 2. Search Wrap mirroring .search-wrap
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
-                Surface(
-                    color = if (palette.isLiquidGlass) palette.pillBackground else palette.surface2,
+                GlassCapsuleContainer(
+                    palette = palette,
                     shape = RoundedCornerShape(if (palette.isLiquidGlass) 999.dp else 10.dp),
-                    border = if (palette.isLiquidGlass) BorderStroke(1.dp, palette.pillBorder) else null,
+                    useSurface2WhenFlat = true,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Search,
                             contentDescription = null,
-                            tint = palette.textTertiary,
+                            tint = palette.textSecondary,
                             modifier = Modifier.size(18.dp),
                         )
                         Box(modifier = Modifier.weight(1f)) {
@@ -286,7 +589,7 @@ fun HomeScreen(
                                 Text(
                                     text = t("بحث في المحادثات والرسائل...", "Search chats and messages..."),
                                     color = palette.textSecondary,
-                                    fontSize = 14.sp,
+                                    fontSize = 13.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -295,15 +598,19 @@ fun HomeScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 singleLine = true,
+                                textStyle =
+                                    TextStyle(
+                                        color = palette.textPrimary,
+                                        fontSize = 13.5.sp,
+                                    ),
                                 cursorBrush = SolidColor(palette.accent),
-                                textStyle = TextStyle(color = palette.textPrimary, fontSize = 14.sp),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
                         if (searchQuery.isNotEmpty()) {
                             Icon(
                                 imageVector = Icons.Outlined.Close,
-                                contentDescription = t("مسح", "Clear"),
+                                contentDescription = t("مسح البحث", "Clear search"),
                                 tint = palette.textSecondary,
                                 modifier =
                                     Modifier
@@ -315,47 +622,45 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Filter Tabs mirroring #filterTabs
+            // 3. Filter tabs mirroring #filterTabs
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 14.dp, vertical = 2.dp)
-                        .padding(bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChipPill(
                     label = t("الكل", "All"),
-                    selected = activeFilter == HomeFilter.ALL,
+                    active = activeFilter == HomeFilter.ALL,
                     palette = palette,
                     onClick = { activeFilter = HomeFilter.ALL },
                 )
                 FilterChipPill(
                     label = t("غير مقروء", "Unread"),
-                    selected = activeFilter == HomeFilter.UNREAD,
+                    active = activeFilter == HomeFilter.UNREAD,
                     palette = palette,
                     onClick = { activeFilter = HomeFilter.UNREAD },
                 )
                 FilterChipPill(
                     label = t("مؤرشف", "Archived"),
-                    selected = activeFilter == HomeFilter.ARCHIVED,
+                    active = activeFilter == HomeFilter.ARCHIVED,
                     palette = palette,
                     onClick = { activeFilter = HomeFilter.ARCHIVED },
                 )
             }
 
-            // 4. Conditional Start Mesh Banner (#startMeshBanner)
-            if (!state.meshEnabled) {
+            // 4. Start Mesh Banner mirroring #startMeshBanner
+            AnimatedVisibility(visible = !state.meshEnabled) {
                 Surface(
-                    color = palette.surface2,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, palette.divider),
+                    color = if (palette.isLiquidGlass) palette.pillBackground else palette.surface2,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, if (palette.isLiquidGlass) palette.pillBorder else palette.divider),
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -381,35 +686,35 @@ fun HomeScreen(
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
-                        Surface(
-                            color = palette.accent,
+                        Button(
+                            onClick = onStartMesh,
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.clickable(onClick = onStartMesh),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier.height(32.dp),
                         ) {
                             Text(
                                 text = t("تشغيل", "Start"),
-                                color = Color.White,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                color = Color.White,
                             )
                         }
                     }
                 }
             }
 
-            // 5. Conditional Message Requests Banner (#requestsBanner)
-            if (state.requestCount > 0) {
+            // 5. Requests Banner mirroring #requestsBanner
+            AnimatedVisibility(visible = state.requestCount > 0) {
                 Surface(
                     color = palette.accentContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.25f)),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.28f)),
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 8.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable(onClick = onOpenRequests),
                 ) {
                     Row(
@@ -434,101 +739,139 @@ fun HomeScreen(
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
-                        UnreadPill(count = state.requestCount, accent = palette.accent)
+                        UnreadPill(count = state.requestCount, palette = palette)
                     }
                 }
             }
 
-            // 6. Conditional Connected Devices Bar (#nearbyPeersBar)
-            if (state.connectedPeers.isNotEmpty()) {
-                Column(
+            // 6. Connected Devices horizontal chips mirroring #nearbyPeersBar
+            AnimatedVisibility(visible = state.connectedPeers.isNotEmpty()) {
+                GlassCapsuleContainer(
+                    palette = palette,
+                    shape = RoundedCornerShape(16.dp),
+                    transparentWhenFlat = true,
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(
+                                horizontal = if (palette.isLiquidGlass) 12.dp else 0.dp,
+                                vertical = if (palette.isLiquidGlass) 4.dp else 0.dp,
+                            ),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        Text(
-                            text = t("الأجهزة المتصلة", "Connected Devices"),
-                            color = palette.accent,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = state.connectedPeers.size.toString(),
-                            color = palette.textSecondary,
-                            fontSize = 11.sp,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.connectedPeers, key = { it.id }) { peer ->
-                            Surface(
-                                color = palette.surface2,
-                                shape = RoundedCornerShape(999.dp),
-                                modifier =
-                                    Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .clickable { onOpenConnectedPeer(peer.id) },
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = t("الأجهزة المتصلة", "Connected Devices"),
+                                color = palette.accent,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = state.connectedPeers.size.toString(),
+                                color = palette.textSecondary,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.connectedPeers.forEach { peer ->
+                                Surface(
+                                    color = if (palette.isLiquidGlass) palette.activeRowBg else palette.surface2,
+                                    shape = RoundedCornerShape(999.dp),
+                                    border =
+                                        BorderStroke(
+                                            1.dp,
+                                            if (palette.isLiquidGlass) palette.pillBorder else palette.divider,
+                                        ),
+                                    modifier =
+                                        Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .clickable { onOpenConnectedPeer(peer.id) },
                                 ) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(palette.green),
-                                    )
-                                    Text(
-                                        text = peer.name,
-                                        color = palette.textPrimary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Box {
+                                            HomeAvatar(
+                                                name = peer.name,
+                                                avatarDataUrl = peer.avatar,
+                                                size = 24.dp,
+                                                palette = palette,
+                                            )
+                                            if (peer.online) {
+                                                Box(
+                                                    modifier =
+                                                        Modifier
+                                                            .align(Alignment.BottomEnd)
+                                                            .size(8.dp)
+                                                            .clip(CircleShape)
+                                                            .background(palette.green)
+                                                            .border(1.5.dp, palette.surface, CircleShape),
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = peer.name,
+                                            color = palette.textPrimary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-                HorizontalDivider(color = palette.divider, thickness = 0.8.dp)
+                if (!palette.isLiquidGlass) {
+                    HorizontalDivider(color = palette.divider, thickness = 0.5.dp)
+                }
             }
 
-            // 7. Conversation List (#convList)
+            // 7. Conversation List mirroring #convList
             if (filteredConversations.isEmpty()) {
                 Box(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .padding(32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(horizontal = 24.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.ChatBubbleOutline,
                             contentDescription = null,
-                            tint = palette.textSecondary.copy(alpha = 0.35f),
-                            modifier = Modifier.size(48.dp),
+                            tint = palette.textTertiary,
+                            modifier = Modifier.size(44.dp),
                         )
                         Text(
                             text =
-                                when {
-                                    searchQuery.isNotBlank() -> t("لا توجد نتائج مطابقة للبحث", "No matching conversations")
-                                    activeFilter == HomeFilter.UNREAD -> t("لا توجد محادثات غير مقروءة", "No unread conversations")
-                                    activeFilter == HomeFilter.ARCHIVED -> t("لا توجد محادثات مؤرشفة", "No archived conversations")
-                                    else -> t("لا توجد محادثات بعد — ابدأ محادثة جديدة", "No conversations yet — start a new chat")
+                                if (searchQuery.isNotBlank()) {
+                                    t("لا توجد نتائج مطابقة", "No matching results")
+                                } else {
+                                    t("لا توجد محادثات بعد", "No chats yet")
                                 },
                             color = palette.textSecondary,
                             fontSize = 14.sp,
@@ -547,92 +890,333 @@ fun HomeScreen(
                     items(filteredConversations, key = { it.id }) { conv ->
                         ConversationRowItem(
                             conv = conv,
+                            isActive = conv.id == state.activeConversationId,
                             palette = palette,
                             isEnglish = isEnglish,
                             onClick = { onOpenConversation(conv.id) },
-                            onLongClick = { contextTarget = conv },
+                            onLongPressStart = { rootPos ->
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                contextAnchorRoot = rootPos
+                                scrubPointerRoot = rootPos
+                                hoveredAction = null
+                                itemBounds.clear()
+                                contextTarget = conv
+                            },
+                            onLongPressMove = { rootPos ->
+                                scrubPointerRoot = rootPos
+                            },
+                            onLongPressEnd = {
+                                val target = contextTarget
+                                val selected = hoveredAction
+                                if (target != null && selected != null) {
+                                    executeMenuAction(target, selected)
+                                }
+                                closeContextMenu()
+                            },
+                            onLongPressCancel = {
+                                closeContextMenu()
+                            },
                         )
                     }
                 }
             }
         }
 
-        // Long-press action sheet dialog mirroring context menu
-        contextTarget?.let { target ->
+        // 8. True Floating Scrub-Hover Context Menu (press-hold-slide up/down, release outside to cancel)
+        AnimatedVisibility(
+            visible = contextTarget != null,
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(110)),
+        ) {
+            val target = contextTarget
+            if (target != null) {
+                val menuItems = remember(target, isEnglish) { buildMenuItems(target) }
+                val menuWidthDp = 248.dp
+                val screenWidthPx = with(density) { config.screenWidthDp.dp.toPx() }
+                val screenHeightPx = with(density) { config.screenHeightDp.dp.toPx() }
+                val menuWidthPx = with(density) { menuWidthDp.toPx() }
+                val approxMenuHeightPx = with(density) { (menuItems.size * 48 + 44).dp.toPx() }
+                val padPx = with(density) { 12.dp.toPx() }
+
+                val menuX =
+                    (contextAnchorRoot.x - menuWidthPx * 0.5f)
+                        .coerceIn(padPx, (screenWidthPx - menuWidthPx - padPx).coerceAtLeast(padPx))
+                        .roundToInt()
+                val rawY = contextAnchorRoot.y - approxMenuHeightPx - with(density) { 16.dp.toPx() }
+                val menuY =
+                    if (rawY >= padPx) {
+                        rawY
+                    } else {
+                        (contextAnchorRoot.y + with(density) { 16.dp.toPx() })
+                            .coerceAtMost((screenHeightPx - approxMenuHeightPx - padPx).coerceAtLeast(padPx))
+                    }.roundToInt()
+
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(palette.menuScrim)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { closeContextMenu() },
+                            ),
+                ) {
+                    val hoveredRect = hoveredAction?.let { itemBounds[it] }
+                    val localHoveredTopDp: Dp =
+                        if (hoveredRect != null && menuBoxBounds != Rect.Zero) {
+                            with(density) { (hoveredRect.top - menuBoxBounds.top).toDp() }
+                        } else {
+                            0.dp
+                        }
+                    val localHoveredHeightDp: Dp =
+                        if (hoveredRect != null) {
+                            with(density) { hoveredRect.height.toDp() }
+                        } else {
+                            44.dp
+                        }
+
+                    val pillY by animateDpAsState(
+                        targetValue = localHoveredTopDp,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.78f),
+                        label = "scrubPillY",
+                    )
+                    val pillH by animateDpAsState(
+                        targetValue = localHoveredHeightDp,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.78f),
+                        label = "scrubPillH",
+                    )
+                    val hoveredIsDanger =
+                        menuItems.firstOrNull { it.action == hoveredAction }?.danger == true
+
+                    Surface(
+                        color = palette.menuBg,
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, palette.pillBorder),
+                        shadowElevation = 20.dp,
+                        modifier =
+                            Modifier
+                                .offset { IntOffset(menuX, menuY) }
+                                .width(menuWidthDp)
+                                .animateEnterExit(
+                                    enter = scaleIn(initialScale = 0.90f, animationSpec = spring(dampingRatio = 0.7f)),
+                                    exit = scaleOut(targetScale = 0.92f, animationSpec = tween(100)),
+                                )
+                                .onGloballyPositioned { coords ->
+                                    menuBoxBounds = coords.boundsInRoot()
+                                },
+                    ) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            // Sliding highlight pill (.ctx-scrub-pill)
+                            if (hoveredAction != null) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 6.dp)
+                                            .offset(y = pillY)
+                                            .height(pillH)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                if (hoveredIsDanger) {
+                                                    palette.scrubPillDangerBg
+                                                } else {
+                                                    palette.scrubPillBg
+                                                },
+                                            ),
+                                )
+                            }
+
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp),
+                            ) {
+                                // Subtle header showing chat title
+                                Text(
+                                    text = HomeConversationLogic.displayTitleFor(target, isEnglish),
+                                    color = palette.textSecondary,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                )
+                                HorizontalDivider(
+                                    color = palette.divider,
+                                    thickness = 0.5.dp,
+                                    modifier = Modifier.padding(bottom = 2.dp),
+                                )
+
+                                menuItems.forEach { item ->
+                                    if (item.dividerBefore) {
+                                        HorizontalDivider(
+                                            color = palette.divider,
+                                            thickness = 0.5.dp,
+                                            modifier = Modifier.padding(vertical = 3.dp, horizontal = 10.dp),
+                                        )
+                                    }
+                                    val isHovered = hoveredAction == item.action
+                                    val itemScale by animateFloatAsState(
+                                        targetValue = if (isHovered) 1.045f else 1f,
+                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.72f),
+                                        label = "ctxScale",
+                                    )
+                                    val contentColor =
+                                        when {
+                                            item.danger -> palette.red
+                                            item.accent -> palette.accent
+                                            else -> palette.textPrimary
+                                        }
+                                    Row(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .onGloballyPositioned { coords ->
+                                                    itemBounds[item.action] = coords.boundsInRoot()
+                                                }
+                                                .graphicsLayer {
+                                                    scaleX = itemScale
+                                                    scaleY = itemScale
+                                                }
+                                                .clickable {
+                                                    executeMenuAction(target, item.action)
+                                                    closeContextMenu()
+                                                }
+                                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = null,
+                                            tint = contentColor,
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                        Text(
+                                            text = item.label,
+                                            color = contentColor,
+                                            fontSize = 14.sp,
+                                            fontWeight = if (isHovered) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 9. Confirmation Dialog for Clear History & Delete Chat
+        confirmRequest?.let { req ->
+            val isDelete = req.kind == HomeConfirmKind.DELETE_CHAT
             AlertDialog(
-                onDismissRequest = { contextTarget = null },
+                onDismissRequest = { confirmRequest = null },
                 containerColor = palette.surface,
                 title = {
                     Text(
-                        text = target.title,
+                        text =
+                            if (isDelete) {
+                                t("حذف المحادثة", "Delete chat")
+                            } else {
+                                t("مسح سجل الرسائل", "Clear message history")
+                            },
                         color = palette.textPrimary,
-                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        ContextMenuOption(
-                            icon = Icons.Outlined.PushPin,
-                            label = if (target.pinned) t("إلغاء التثبيت", "Unpin") else t("تثبيت المحادثة", "Pin chat"),
-                            color = palette.textPrimary,
-                            onClick = {
-                                onTogglePin(target.id, !target.pinned)
-                                contextTarget = null
+                    Text(
+                        text =
+                            if (isDelete) {
+                                t(
+                                    "سيتم حذف المحادثة نهائياً من جهازك.",
+                                    "This chat will be permanently deleted from your device.",
+                                )
+                            } else {
+                                t(
+                                    "سيتم حذف جميع الرسائل في هذه المحادثة من قاعدة البيانات المحلية.",
+                                    "All messages in this chat will be deleted from your local database.",
+                                )
                             },
-                        )
-                        ContextMenuOption(
-                            icon = Icons.Outlined.NotificationsOff,
-                            label = if (target.muted) t("إلغاء الكتم", "Unmute") else t("كتم الإشعارات", "Mute"),
-                            color = palette.textPrimary,
-                            onClick = {
-                                onToggleMute(target.id, !target.muted)
-                                contextTarget = null
-                            },
-                        )
-                        if (!target.isRoom) {
-                            ContextMenuOption(
-                                icon = if (target.archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
-                                label = if (target.archived) t("إخراج من الأرشيف", "Unarchive") else t("أرشفة", "Archive"),
-                                color = palette.textPrimary,
-                                onClick = {
-                                    onToggleArchive(target.id, !target.archived)
-                                    contextTarget = null
-                                },
-                            )
-                        }
-                        if (target.unread > 0) {
-                            ContextMenuOption(
-                                icon = Icons.Outlined.DoneAll,
-                                label = t("تحديد كمقروء", "Mark as read"),
-                                color = palette.accent,
-                                onClick = {
-                                    onMarkRead(target.id)
-                                    contextTarget = null
-                                },
-                            )
-                        }
-                        if (!target.isRoom) {
-                            ContextMenuOption(
-                                icon = Icons.Outlined.DeleteOutline,
-                                label = t("حذف المحادثة", "Delete chat"),
-                                color = palette.red,
-                                onClick = {
-                                    onDeleteConversation(target.id)
-                                    contextTarget = null
-                                },
-                            )
-                        }
+                        color = palette.textSecondary,
+                        fontSize = 13.5.sp,
+                    )
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmRequest = null }) {
+                        Text(t("إلغاء", "Cancel"), color = palette.textSecondary)
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { contextTarget = null }) {
-                        Text(t("إغلاق", "Close"), color = palette.accent)
+                    TextButton(
+                        onClick = {
+                            if (isDelete) {
+                                onDeleteConversation(req.conv.id)
+                                toast(t("تم حذف المحادثة", "Chat deleted"))
+                            } else {
+                                onClearMessages(req.conv.id)
+                                toast(t("تم مسح سجل الرسائل", "Message history cleared"))
+                            }
+                            confirmRequest = null
+                        },
+                    ) {
+                        Text(
+                            text = if (isDelete) t("حذف", "Delete") else t("مسح", "Clear"),
+                            color = palette.red,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun GlassCapsuleContainer(
+    palette: HomePalette,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+    useSurface2WhenFlat: Boolean = false,
+    transparentWhenFlat: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    if (palette.isLiquidGlass) {
+        Box(
+            modifier =
+                modifier
+                    .shadow(
+                        elevation = if (palette.isDark) 10.dp else 6.dp,
+                        shape = shape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = 0.22f),
+                        spotColor = Color.Black.copy(alpha = 0.24f),
+                    )
+                    .clip(shape)
+                    .background(palette.glassCapsuleBrush())
+                    .border(BorderStroke(1.dp, palette.glassBorderBrush()), shape),
+        ) {
+            content()
+        }
+    } else {
+        val bg =
+            when {
+                transparentWhenFlat -> Color.Transparent
+                useSurface2WhenFlat -> palette.surface2
+                else -> Color.Transparent
+            }
+        Box(
+            modifier =
+                modifier
+                    .clip(shape)
+                    .background(bg),
+        ) {
+            content()
         }
     }
 }
@@ -645,22 +1229,39 @@ private fun HeaderIconAction(
     palette: HomePalette,
     onClick: () -> Unit,
 ) {
-    Box {
-        Surface(
-            color = if (palette.isLiquidGlass) palette.pillBackground else Color.Transparent,
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.91f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.68f),
+        label = "headerIconScale",
+    )
+
+    Box(
+        modifier =
+            Modifier.graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+    ) {
+        GlassCapsuleContainer(
+            palette = palette,
             shape = CircleShape,
-            border = if (palette.isLiquidGlass) BorderStroke(1.dp, palette.pillBorder) else null,
             modifier =
                 Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onClick),
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = onClick,
+                    ),
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = contentDescription,
-                    tint = palette.textSecondary,
+                    tint = palette.textPrimary,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -670,15 +1271,15 @@ private fun HeaderIconAction(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
-                        .size(16.dp)
-                        .clip(CircleShape)
-                        .background(palette.red),
-                contentAlignment = Alignment.Center,
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(palette.red)
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
             ) {
                 Text(
-                    text = if (badgeCount > 9) "9+" else badgeCount.toString(),
+                    text = if (badgeCount > 99) "99+" else badgeCount.toString(),
                     color = Color.White,
-                    fontSize = 9.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -689,164 +1290,302 @@ private fun HeaderIconAction(
 @Composable
 private fun FilterChipPill(
     label: String,
-    selected: Boolean,
+    active: Boolean,
     palette: HomePalette,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.72f),
+        label = "filterScale",
+    )
+
+    val bg =
+        when {
+            active -> palette.activeTabBg
+            palette.isLiquidGlass -> palette.pillBackground
+            else -> palette.surface2
+        }
+    val border =
+        when {
+            active && palette.isLiquidGlass -> BorderStroke(1.dp, Color.White.copy(alpha = 0.34f))
+            palette.isLiquidGlass -> BorderStroke(1.dp, palette.pillBorder)
+            else -> null
+        }
+
     Surface(
-        color = if (selected) palette.activeTabBg else palette.surface2,
+        color = bg,
         shape = RoundedCornerShape(999.dp),
+        border = border,
         modifier =
             Modifier
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
                 .clip(RoundedCornerShape(999.dp))
-                .clickable(onClick = onClick),
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onClick,
+                ),
     ) {
         Text(
             text = label,
-            color = if (selected) palette.activeTabText else palette.textSecondary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+            color = if (active) palette.activeTabText else palette.textSecondary,
+            fontSize = 12.5.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         )
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ConversationRowItem(
     conv: HomeConversationRow,
+    isActive: Boolean,
     palette: HomePalette,
     isEnglish: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongPressStart: (Offset) -> Unit,
+    onLongPressMove: (Offset) -> Unit,
+    onLongPressEnd: () -> Unit,
+    onLongPressCancel: () -> Unit,
 ) {
-    Row(
+    var rowRootOrigin by remember { mutableStateOf(Offset.Zero) }
+    val isComm = conv.isCommunity || conv.isRoom || conv.id == "nearby"
+    val displayName = HomeConversationLogic.displayTitleFor(conv, isEnglish)
+    val showBadge =
+        HomeConversationLogic.shouldShowUnreadBadge(
+            unread = conv.unread,
+            muted = conv.muted,
+            lastMessageFromMe = conv.lastMessageFromMe,
+        )
+
+    val rowBg = if (isActive) palette.activeRowBg else Color.Transparent
+    val rowBorder = if (isActive && palette.isLiquidGlass) BorderStroke(1.dp, palette.activeRowBorder) else null
+
+    Surface(
+        color = rowBg,
+        shape = RoundedCornerShape(14.dp),
+        border = rowBorder,
         modifier =
             Modifier
                 .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    rowRootOrigin = coords.boundsInRoot().topLeft
+                }
                 .clip(RoundedCornerShape(14.dp))
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // Avatar + Online dot
-        Box(modifier = Modifier.size(44.dp)) {
-            HomeAvatar(
-                name = conv.title,
-                avatarData = conv.avatar,
-                size = 44.dp,
-                isRoom = conv.isRoom,
-                isGroup = conv.isGroup,
-                palette = palette,
-            )
-            if (conv.online && !conv.isGroup && !conv.isRoom) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(palette.green)
-                            .border(2.dp, palette.background, CircleShape),
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = conv.title,
-                        color = palette.textPrimary,
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (conv.verified) {
-                        Icon(
-                            imageVector = Icons.Outlined.Verified,
-                            contentDescription = null,
-                            tint = palette.accent,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
-                    if (conv.pinned) {
-                        Icon(
-                            imageVector = Icons.Outlined.PushPin,
-                            contentDescription = null,
-                            tint = palette.accent,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
-                    if (conv.muted) {
-                        Icon(
-                            imageVector = Icons.Outlined.NotificationsOff,
-                            contentDescription = null,
-                            tint = palette.textTertiary,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = HomeConversationLogic.formatTimestamp(conv.lastMessageTs, isEnglish = isEnglish),
-                    color = if (conv.unread > 0) palette.accent else palette.textSecondary,
-                    fontSize = 11.5.sp,
-                    fontWeight = if (conv.unread > 0) FontWeight.SemiBold else FontWeight.Normal,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    if (conv.lastMessageFromMe && conv.lastMessageTick != HomeMessageTick.NONE) {
-                        val (tickIcon, tickTint) =
-                            when (conv.lastMessageTick) {
-                                HomeMessageTick.PENDING -> Icons.Outlined.Schedule to palette.textTertiary
-                                HomeMessageTick.SENT -> Icons.Outlined.Check to palette.textSecondary
-                                HomeMessageTick.DELIVERED -> Icons.Outlined.DoneAll to palette.textSecondary
-                                HomeMessageTick.READ -> Icons.Outlined.DoneAll to palette.accent
-                                HomeMessageTick.FAILED -> Icons.Outlined.Close to palette.red
-                                HomeMessageTick.NONE -> Icons.Outlined.Check to palette.textSecondary
+                .pointerInput(conv.id) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val longPress = awaitLongPressOrCancellation(down.id)
+                        if (longPress != null) {
+                            onLongPressStart(rowRootOrigin + longPress.position)
+                            var finished = false
+                            while (!finished) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
+                                if (change == null) {
+                                    onLongPressCancel()
+                                    finished = true
+                                } else if (!change.pressed) {
+                                    change.consume()
+                                    onLongPressEnd()
+                                    finished = true
+                                } else {
+                                    if (abs(change.position.x - down.position.x) > 1f ||
+                                        abs(change.position.y - down.position.y) > 1f
+                                    ) {
+                                        change.consume()
+                                    }
+                                    onLongPressMove(rowRootOrigin + change.position)
+                                }
                             }
-                        Icon(
-                            imageVector = tickIcon,
-                            contentDescription = null,
-                            tint = tickTint,
-                            modifier = Modifier.size(15.dp),
-                        )
+                        } else {
+                            // Normal short tap
+                            onClick()
+                        }
                     }
-                    Text(
-                        text = conv.lastMessagePreview.ifBlank { if (isEnglish) "No messages yet" else "لا توجد رسائل بعد" },
-                        color = palette.textSecondary,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                },
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box {
+                HomeAvatar(
+                    name = displayName,
+                    avatarDataUrl = conv.avatar,
+                    size = 48.dp,
+                    palette = palette,
+                    isCommunity = isComm,
+                    cosmeticFrame = if (isComm || conv.isGroup) "none" else conv.cosmeticFrame,
+                )
+                if (conv.online) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(palette.green)
+                                .border(2.dp, palette.background, CircleShape),
                     )
                 }
-                if (conv.unread > 0) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    UnreadPill(count = conv.unread, accent = palette.accent)
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (conv.pinned) {
+                            Icon(
+                                imageVector = Icons.Outlined.PushPin,
+                                contentDescription = null,
+                                tint = palette.accent,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                        Text(
+                            text = displayName,
+                            color = palette.textPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (conv.devBadge && !isComm && !conv.isGroup) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = null,
+                                tint = palette.gold,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                        if (conv.verified && !isComm && !conv.isGroup) {
+                            Icon(
+                                imageVector = Icons.Outlined.Verified,
+                                contentDescription = null,
+                                tint = palette.accent,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = HomeConversationLogic.formatTimestamp(conv.lastMessageTs, isEnglish = isEnglish),
+                        color = if (showBadge) palette.accent else palette.textTertiary,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (showBadge) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (conv.muted) {
+                            Icon(
+                                imageVector = Icons.Outlined.NotificationsOff,
+                                contentDescription = null,
+                                tint = palette.textTertiary,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                        if (conv.lastMessageFromMe) {
+                            when (conv.lastMessageTick) {
+                                HomeMessageTick.READ ->
+                                    Icon(
+                                        imageVector = Icons.Outlined.DoneAll,
+                                        contentDescription = null,
+                                        tint = palette.accent,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                HomeMessageTick.DELIVERED ->
+                                    Icon(
+                                        imageVector = Icons.Outlined.DoneAll,
+                                        contentDescription = null,
+                                        tint = palette.textTertiary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                HomeMessageTick.SENT ->
+                                    Icon(
+                                        imageVector = Icons.Outlined.Check,
+                                        contentDescription = null,
+                                        tint = palette.textTertiary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                HomeMessageTick.PENDING ->
+                                    Icon(
+                                        imageVector = Icons.Outlined.Schedule,
+                                        contentDescription = null,
+                                        tint = palette.textTertiary,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                HomeMessageTick.FAILED ->
+                                    Icon(
+                                        imageVector = Icons.Outlined.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = palette.red,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                HomeMessageTick.NONE -> Unit
+                            }
+                        }
+
+                        val previewText =
+                            if (conv.lastMessagePreview.isBlank()) {
+                                if (isEnglish) "No messages yet" else "لا توجد رسائل بعد"
+                            } else {
+                                buildString {
+                                    if (conv.lastMessageFromMe) {
+                                        append(if (isEnglish) "You: " else "أنت: ")
+                                    }
+                                    if (conv.lastMessageIsTiny) {
+                                        append("⤓ ")
+                                    }
+                                    append(conv.lastMessagePreview)
+                                }
+                            }
+
+                        Text(
+                            text = previewText,
+                            color = palette.textSecondary,
+                            fontSize = if (conv.lastMessageIsTiny) 11.5.sp else 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    if (showBadge) {
+                        Spacer(Modifier.width(8.dp))
+                        UnreadPill(count = conv.unread, palette = palette)
+                    }
                 }
             }
         }
@@ -856,16 +1595,15 @@ private fun ConversationRowItem(
 @Composable
 private fun UnreadPill(
     count: Int,
-    accent: Color,
+    palette: HomePalette,
 ) {
     Box(
         modifier =
             Modifier
                 .widthIn(min = 20.dp)
-                .height(20.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(accent)
-                .padding(horizontal = 6.dp),
+                .background(palette.accent)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -877,54 +1615,56 @@ private fun UnreadPill(
     }
 }
 
+private fun cosmeticFrameBrush(frame: String): Brush? =
+    when (frame) {
+        "neon_blue" -> Brush.linearGradient(listOf(Color(0xFF00D4FF), Color(0xFF0A84FF), Color(0xFF38BDF8)))
+        "royal_gold" -> Brush.linearGradient(listOf(Color(0xFFFDE047), Color(0xFFF59E0B), Color(0xFFB45309)))
+        "aurora" -> Brush.linearGradient(listOf(Color(0xFF34D399), Color(0xFF38BDF8), Color(0xFFA78BFA)))
+        "crimson_pulse" -> Brush.linearGradient(listOf(Color(0xFFFB7185), Color(0xFFEF4444), Color(0xFFBE123C)))
+        "cyber_rgb" -> Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFFA855F7), Color(0xFFF43F5E)))
+        "emerald_ring" -> Brush.linearGradient(listOf(Color(0xFF6EE7B7), Color(0xFF10B981), Color(0xFF047857)))
+        "plasma_violet" -> Brush.linearGradient(listOf(Color(0xFFC084FC), Color(0xFF8B5CF6), Color(0xFFEC4899)))
+        else -> null
+    }
+
 @Composable
 private fun HomeAvatar(
     name: String,
-    avatarData: String?,
+    avatarDataUrl: String?,
     size: Dp,
-    isRoom: Boolean,
-    isGroup: Boolean,
     palette: HomePalette,
+    isCommunity: Boolean = false,
+    cosmeticFrame: String = "none",
 ) {
-    val decoded: ImageBitmap? =
-        remember(avatarData) {
-            decodeAvatarDataUrl(avatarData)
-        }
-    val gradient =
-        Brush.linearGradient(
-            colors =
-                when {
-                    isRoom -> listOf(Color(0xFF0A84FF), Color(0xFF38BDF8))
-                    isGroup -> listOf(Color(0xFF2563EB), Color(0xFF0EA5E9))
-                    else -> listOf(Color(0xFF0A84FF), Color(0xFF0066CC))
-                },
-        )
-    Box(
-        modifier =
+    val frameBrush = if (!isCommunity) cosmeticFrameBrush(cosmeticFrame) else null
+    val outerModifier =
+        if (frameBrush != null) {
             Modifier
-                .size(size)
+                .size(size + 4.dp)
                 .clip(CircleShape)
-                .background(gradient),
+                .background(frameBrush)
+                .padding(2.dp)
+        } else {
+            Modifier.size(size)
+        }
+
+    Box(
+        modifier = outerModifier,
         contentAlignment = Alignment.Center,
     ) {
-        when {
-            decoded != null -> {
-                Image(
-                    bitmap = decoded,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            isRoom -> {
-                Icon(
-                    imageVector = Icons.Outlined.WifiTethering,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(size * 0.52f),
-                )
-            }
-            isGroup -> {
+        if (isCommunity) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(size)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFF0EA5E9), Color(0xFF6366F1)),
+                            ),
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Groups,
                     contentDescription = null,
@@ -932,45 +1672,54 @@ private fun HomeAvatar(
                     modifier = Modifier.size(size * 0.52f),
                 )
             }
-            else -> {
-                Text(
-                    text = HomeConversationLogic.initialsOf(name),
-                    color = Color.White,
-                    fontSize = (size.value * 0.37f).sp,
-                    fontWeight = FontWeight.SemiBold,
+        } else {
+            val bitmap = remember(avatarDataUrl) { decodeAvatarDataUrl(avatarDataUrl) }
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier =
+                        Modifier
+                            .size(size)
+                            .clip(CircleShape),
                 )
+            } else {
+                val hue = ((name.hashCode() and 0x7FFFFFFF) % 6)
+                val gradientColors =
+                    when (hue) {
+                        0 -> listOf(Color(0xFF0A84FF), Color(0xFF0051B5))
+                        1 -> listOf(Color(0xFF0EA5E9), Color(0xFF6366F1))
+                        2 -> listOf(Color(0xFF10B981), Color(0xFF047857))
+                        3 -> listOf(Color(0xFF8B5CF6), Color(0xFF4F46E5))
+                        4 -> listOf(Color(0xFFEC4899), Color(0xFFBE185D))
+                        else -> listOf(Color(0xFF389BFF), Color(0xFF1D4ED8))
+                    }
+                Box(
+                    modifier =
+                        Modifier
+                            .size(size)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(gradientColors)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = HomeConversationLogic.initialsOf(name),
+                        color = Color.White,
+                        fontSize = (size.value * 0.36f).sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun ContextMenuOption(
-    icon: ImageVector,
-    label: String,
-    color: Color,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-        Text(text = label, color = color, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
     }
 }
 
 private fun decodeAvatarDataUrl(raw: String?): ImageBitmap? {
     if (raw.isNullOrBlank()) return null
     return runCatching {
-        val b64 = if (raw.contains("base64,")) raw.substringAfter("base64,") else return null
-        val bytes = Base64.decode(b64, Base64.DEFAULT)
+        val payload = if (raw.contains(",")) raw.substringAfter(",") else raw
+        val bytes = Base64.decode(payload, Base64.DEFAULT)
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
     }.getOrNull()
 }
