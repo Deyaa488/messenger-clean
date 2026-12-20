@@ -378,4 +378,51 @@ object ChatMessageLogic {
         }
         return emojiCount in 1..3
     }
+
+    data class SwipeReplyResult(
+        val dirSign: Int,
+        val directed: Float,
+        val limited: Float,
+        val visualDx: Float,
+        val willReply: Boolean,
+    )
+
+    /**
+     * Exact Kotlin port of `computeSwipeReply` from `index.html`:
+     * drags inward toward screen center in both RTL and LTR for sent & received bubbles.
+     */
+    fun computeSwipeReply(
+        isSent: Boolean,
+        isRtl: Boolean,
+        dx: Float,
+        maxDrag: Float = 90f,
+        activateAt: Float = 55f,
+    ): SwipeReplyResult {
+        val dirSign = if (isSent == isRtl) 1 else -1
+        val directed = dx * dirSign
+        val limited = directed.coerceIn(0f, maxDrag)
+        val visualDx = limited * dirSign
+        return SwipeReplyResult(
+            dirSign = dirSign,
+            directed = directed,
+            limited = limited,
+            visualDx = visualDx,
+            willReply = limited > activateAt,
+        )
+    }
+
+    /**
+     * Deterministic fallback waveform peaks (0.22..0.95) when a voice note has no precomputed peaks.
+     */
+    fun generateFallbackVoicePeaks(seed: String, count: Int = 28): List<Float> {
+        val safeCount = count.coerceIn(8, 64)
+        var h = seed.hashCode().toLong() and 0xFFFFFFFFL
+        if (h == 0L) h = 0x5A17C3L
+        return List(safeCount) { idx ->
+            h = (h * 1664525L + 1013904223L) and 0xFFFFFFFFL
+            val raw = ((h ushr 16) and 0xFF).toFloat() / 255f
+            val envelope = kotlin.math.sin((idx.toFloat() / safeCount) * kotlin.math.PI).toFloat().coerceAtLeast(0.25f)
+            (0.22f + raw * 0.72f * envelope).coerceIn(0.20f, 0.96f)
+        }
+    }
 }

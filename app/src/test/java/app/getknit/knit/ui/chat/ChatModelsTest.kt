@@ -106,4 +106,39 @@ class ChatModelsTest {
         assertFalse(ChatMessageLogic.isJumboEmojiOnly("مرحبا"))
         assertFalse(ChatMessageLogic.isJumboEmojiOnly("🔥🔥🔥🔥"))
     }
+
+    @Test
+    fun computeSwipeReply_respectsRtlAndLtrDirectionsAndThreshold() {
+        // LTR received -> drags right (+dx)
+        val ltrRecv = ChatMessageLogic.computeSwipeReply(isSent = false, isRtl = false, dx = 70f)
+        assertEquals(1, ltrRecv.dirSign)
+        assertTrue(ltrRecv.willReply)
+        assertEquals(70f, ltrRecv.visualDx, 0.01f)
+
+        // LTR sent -> drags left (-dx)
+        val ltrSent = ChatMessageLogic.computeSwipeReply(isSent = true, isRtl = false, dx = -60f)
+        assertEquals(-1, ltrSent.dirSign)
+        assertTrue(ltrSent.willReply)
+        assertEquals(-60f, ltrSent.visualDx, 0.01f)
+
+        // RTL sent -> drags right (+dx), clamped at maxDrag=90
+        val rtlSent = ChatMessageLogic.computeSwipeReply(isSent = true, isRtl = true, dx = 140f)
+        assertEquals(1, rtlSent.dirSign)
+        assertTrue(rtlSent.willReply)
+        assertEquals(90f, rtlSent.visualDx, 0.01f)
+
+        // Wrong direction -> clamped to 0, no reply
+        val wrongDir = ChatMessageLogic.computeSwipeReply(isSent = false, isRtl = true, dx = 80f)
+        assertFalse(wrongDir.willReply)
+        assertEquals(0f, wrongDir.visualDx, 0.01f)
+    }
+
+    @Test
+    fun generateFallbackVoicePeaks_isDeterministicAndBounded() {
+        val a = ChatMessageLogic.generateFallbackVoicePeaks("msg_42", 28)
+        val b = ChatMessageLogic.generateFallbackVoicePeaks("msg_42", 28)
+        assertEquals(28, a.size)
+        assertEquals(a, b)
+        assertTrue(a.all { it in 0.20f..0.96f })
+    }
 }
