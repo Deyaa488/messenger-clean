@@ -7017,10 +7017,19 @@ function displayToast(msg, type, duration, key) {
 /* ============================================================
    MODALS
    ============================================================ */
+function syncNativeHomeOverlayAfterModal() {
+  try {
+    const sb = document.getElementById('sidebar');
+    const anyModal = document.querySelector('.modal-overlay.active, .confirm-modal.active');
+    if (sb && !sb.classList.contains('hidden') && !anyModal) {
+      window.KnitNative?.notifyHomeOverlayVisible?.(true);
+    }
+  } catch (_) {}
+}
 function openModal(id) { const el = document.getElementById(id); if (el) { el.dataset.openedAt = String(Date.now()); el.classList.add('active'); } }
-function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); }
+function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); syncNativeHomeOverlayAfterModal(); }
 function closeAllModals() {
-$$('.modal-overlay').forEach(m => m.classList.remove('active')); }
+$$('.modal-overlay').forEach(m => m.classList.remove('active')); syncNativeHomeOverlayAfterModal(); }
 
 let confirmCallback = null;
 function confirmDialog(title, text, onOk, okText = (document.documentElement.lang === 'en' ? 'Confirm' : 'تأكيد')) {
@@ -10108,7 +10117,7 @@ function bindEvents() {
       _lgComposerResizeObserver = null;
     }
     document.body.classList.remove('chat-view-active');
-    try { window.KnitNative?.notifyHomeOverlayVisible?.(true); } catch (_) {}
+    syncNativeHomeOverlayAfterModal();
     document.documentElement.style.removeProperty('--lg-composer-h');
   }
 

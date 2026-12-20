@@ -114,6 +114,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 private enum class HomeMenuAction {
@@ -198,6 +199,8 @@ fun HomeScreen(
     var contextTarget by remember { mutableStateOf<HomeConversationRow?>(null) }
     var contextAnchorRoot by remember { mutableStateOf(Offset.Zero) }
     var scrubPointerRoot by remember { mutableStateOf<Offset?>(null) }
+    var scrubMoved by remember { mutableStateOf(false) }
+    var scrubEnteredMenu by remember { mutableStateOf(false) }
     var hoveredAction by remember { mutableStateOf<HomeMenuAction?>(null) }
     var menuBoxBounds by remember { mutableStateOf(Rect.Zero) }
     val itemBounds = remember { mutableStateMapOf<HomeMenuAction, Rect>() }
@@ -357,6 +360,8 @@ fun HomeScreen(
     fun closeContextMenu() {
         contextTarget = null
         scrubPointerRoot = null
+        scrubMoved = false
+        scrubEnteredMenu = false
         hoveredAction = null
         itemBounds.clear()
         menuBoxBounds = Rect.Zero
@@ -372,10 +377,14 @@ fun HomeScreen(
 
     // Real-time hit-testing while dragging finger over the floating menu
     LaunchedEffect(scrubPointerRoot, contextTarget) {
-        val target = contextTarget ?: return@LaunchedEffect
+        if (contextTarget == null) return@LaunchedEffect
         val ptr = scrubPointerRoot ?: return@LaunchedEffect
+        val inBox = menuBoxBounds != Rect.Zero && menuBoxBounds.contains(ptr)
+        if (inBox) {
+            scrubEnteredMenu = true
+        }
         val matched =
-            if (menuBoxBounds != Rect.Zero && menuBoxBounds.contains(ptr)) {
+            if (inBox) {
                 itemBounds.entries.firstOrNull { (_, rect) -> rect.contains(ptr) }?.key
             } else {
                 null
@@ -906,20 +915,40 @@ fun HomeScreen(
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 contextAnchorRoot = rootPos
                                 scrubPointerRoot = rootPos
+                                scrubMoved = false
+                                scrubEnteredMenu = false
                                 hoveredAction = null
                                 itemBounds.clear()
                                 contextTarget = conv
                             },
                             onLongPressMove = { rootPos ->
+                                if (hypot(rootPos.x - contextAnchorRoot.x, rootPos.y - contextAnchorRoot.y) > 10f) {
+                                    scrubMoved = true
+                                }
                                 scrubPointerRoot = rootPos
                             },
                             onLongPressEnd = {
                                 val target = contextTarget
                                 val selected = hoveredAction
-                                if (target != null && selected != null) {
-                                    executeMenuAction(target, selected)
+                                val endPtr = scrubPointerRoot ?: contextAnchorRoot
+                                val dragDistPx = hypot(endPtr.x - contextAnchorRoot.x, endPtr.y - contextAnchorRoot.y)
+                                val cancelDistPx = with(density) { 26.dp.toPx() }
+                                when {
+                                    target != null && selected != null -> {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        executeMenuAction(target, selected)
+                                        closeContextMenu()
+                                    }
+                                    scrubMoved && (scrubEnteredMenu || dragDistPx > cancelDistPx) -> {
+                                        // Dragged away outside menu box -> cancel & dismiss cleanly
+                                        closeContextMenu()
+                                    }
+                                    else -> {
+                                        // Lifted finger immediately after long-press -> keep menu open for tap
+                                        scrubPointerRoot = null
+                                        hoveredAction = null
+                                    }
                                 }
-                                closeContextMenu()
                             },
                             onLongPressCancel = {
                                 closeContextMenu()
