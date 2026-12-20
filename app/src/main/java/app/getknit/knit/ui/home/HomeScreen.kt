@@ -10,8 +10,8 @@ import app.getknit.knit.ui.theme.EmojiVisualTransformation
 import app.getknit.knit.ui.theme.rememberAppEmojiFontFamily
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -125,6 +125,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private enum class HomeMenuAction {
@@ -410,8 +411,22 @@ fun HomeScreen(
             scrubEnteredMenu = true
         }
         val matched =
-            if (inBox) {
-                itemBounds.entries.firstOrNull { (_, rect) -> rect.contains(ptr) }?.key
+            if (inBox && itemBounds.isNotEmpty()) {
+                val direct = itemBounds.entries.firstOrNull { (_, rect) -> rect.contains(ptr) }?.key
+                if (direct != null) {
+                    direct
+                } else {
+                    // Only bridge divider gaps strictly between the first and last menu items (never on the header title)
+                    val minTop = itemBounds.values.minOf { it.top }
+                    val maxBottom = itemBounds.values.maxOf { it.bottom }
+                    if (ptr.y in minTop..maxBottom) {
+                        itemBounds.entries.minByOrNull { (_, rect) ->
+                            abs(ptr.y - (rect.top + rect.bottom) * 0.5f)
+                        }?.key
+                    } else {
+                        null
+                    }
+                }
             } else {
                 null
             }
@@ -1044,30 +1059,38 @@ fun HomeScreen(
                                 onClick = { closeContextMenu() },
                             ),
                 ) {
-                    val hoveredRect = hoveredAction?.let { itemBounds[it] }
-                    val localHoveredTopDp: Dp =
-                        if (hoveredRect != null && menuBoxBounds != Rect.Zero) {
-                            with(density) { (hoveredRect.top - menuBoxBounds.top).toDp() }
-                        } else {
-                            0.dp
-                        }
-                    val localHoveredHeightDp: Dp =
-                        if (hoveredRect != null) {
-                            with(density) { hoveredRect.height.toDp() }
-                        } else {
-                            44.dp
-                        }
+                    val pillYAnim = remember(target.id) { Animatable(0f) }
+                    val pillHAnim = remember(target.id) { Animatable(44f) }
+                    var pillPositioned by remember(target.id) { mutableStateOf(false) }
 
-                    val pillY by animateDpAsState(
-                        targetValue = localHoveredTopDp,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.78f),
-                        label = "scrubPillY",
-                    )
-                    val pillH by animateDpAsState(
-                        targetValue = localHoveredHeightDp,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.78f),
-                        label = "scrubPillH",
-                    )
+                    val hoveredRect = hoveredAction?.let { itemBounds[it] }
+                    LaunchedEffect(hoveredAction, hoveredRect, menuBoxBounds) {
+                        if (hoveredAction == null || hoveredRect == null || menuBoxBounds == Rect.Zero) {
+                            if (hoveredAction == null) pillPositioned = false
+                            return@LaunchedEffect
+                        }
+                        val targetY = hoveredRect.top - menuBoxBounds.top
+                        val targetH = hoveredRect.height
+                        if (!pillPositioned) {
+                            pillYAnim.snapTo(targetY)
+                            pillHAnim.snapTo(targetH)
+                            pillPositioned = true
+                        } else {
+                            launch {
+                                pillYAnim.animateTo(
+                                    targetValue = targetY,
+                                    animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.80f),
+                                )
+                            }
+                            launch {
+                                pillHAnim.animateTo(
+                                    targetValue = targetH,
+                                    animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.80f),
+                                )
+                            }
+                        }
+                    }
+
                     val hoveredIsDanger =
                         menuItems.firstOrNull { it.action == hoveredAction }?.danger == true
 
@@ -1090,14 +1113,14 @@ fun HomeScreen(
                     ) {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             // Sliding highlight pill (.ctx-scrub-pill)
-                            if (hoveredAction != null) {
+                            if (hoveredAction != null && pillPositioned) {
                                 Box(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 6.dp)
-                                            .offset(y = pillY)
-                                            .height(pillH)
+                                            .offset { IntOffset(0, pillYAnim.value.roundToInt()) }
+                                            .height(with(density) { pillHAnim.value.toDp() })
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(
                                                 if (hoveredIsDanger) {
@@ -1440,13 +1463,9 @@ private fun ConversationRowItem(
             lastMessageFromMe = conv.lastMessageFromMe,
         )
 
-    val rowBg = if (isActive) palette.activeRowBg else Color.Transparent
-    val rowBorder = if (isActive && palette.isLiquidGlass) BorderStroke(1.dp, palette.activeRowBorder) else null
-
     Surface(
-        color = rowBg,
+        color = Color.Transparent,
         shape = RoundedCornerShape(14.dp),
-        border = rowBorder,
         modifier =
             Modifier
                 .fillMaxWidth()
