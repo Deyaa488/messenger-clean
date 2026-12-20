@@ -617,6 +617,8 @@ fun CustomMessengerScreen(
     val nativeForwardTargets by bridge.nativeForwardTargets.collectAsStateWithLifecycle()
     val nativeVoicePlayback by bridge.nativeVoicePlayback.collectAsStateWithLifecycle()
     val nativeVoiceRecorder by bridge.nativeVoiceRecorder.collectAsStateWithLifecycle()
+    val nativePendingAttachment by bridge.nativePendingAttachment.collectAsStateWithLifecycle()
+    val nativeViewOnceViewer by bridge.nativeViewOnceViewer.collectAsStateWithLifecycle()
     var privacyShieldActive by remember { mutableStateOf(false) }
     LaunchedEffect(bridge, liquidGlass) {
         bridge.pushLiquidGlassState(liquidGlass)
@@ -703,6 +705,8 @@ fun CustomMessengerScreen(
                 forwardTargets = nativeForwardTargets,
                 activeVoicePlayback = nativeVoicePlayback,
                 voiceRecorderState = nativeVoiceRecorder,
+                pendingAttachment = nativePendingAttachment,
+                viewOnceViewer = nativeViewOnceViewer,
                 devUnlocked = bridge.isDevUnlocked(),
                 privacyShieldActive = privacyShieldActive,
                 onRevealPrivacyShield = { privacyShieldActive = false },
@@ -734,6 +738,11 @@ fun CustomMessengerScreen(
                     bridge.sendNativeChatText(convId, text, replyToId, isTiny, tinyScale, devBubbleColor)
                 },
                 onSendTypingIndicator = { bridge.sendTypingIndicator(convId) },
+                onSendPendingAttachment = { caption, replyToId ->
+                    bridge.sendNativePendingAttachment(convId, caption, replyToId)
+                },
+                onTogglePendingViewOnce = { bridge.toggleNativePendingAttachmentViewOnce() },
+                onCancelPendingAttachment = { bridge.clearNativePendingAttachment() },
                 onPickCamera = { bridge.openInAppCamera() },
                 onPickPhoto = { bridge.openFilePicker("image") },
                 onPickFile = { bridge.openFilePicker("file") },
@@ -742,8 +751,8 @@ fun CustomMessengerScreen(
                 onStopVoiceRecordToPreview = { bridge.stopNativeVoiceToPreview() },
                 onCancelVoiceRecord = { bridge.cancelNativeVoiceRecord() },
                 onSendVoiceRecord = { bridge.sendNativeVoiceRecord() },
-                onToggleVoicePreviewPlay = { },
-                onSeekVoicePreview = { },
+                onToggleVoicePreviewPlay = { bridge.toggleNativeVoicePreviewPlay() },
+                onSeekVoicePreview = { bridge.seekNativeVoicePreview(it) },
                 onDeleteVoicePreview = { bridge.cancelNativeVoiceRecord() },
                 onSendVoicePreview = { bridge.sendNativeVoicePreview() },
                 onPlayPauseVoiceMessage = { msg ->

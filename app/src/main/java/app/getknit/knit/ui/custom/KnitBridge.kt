@@ -47,7 +47,10 @@ import app.getknit.knit.data.SharedPrefsModerationStorage
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.chat.ChatActiveVoicePlayback
 import app.getknit.knit.ui.chat.ChatForwardTarget
+import android.media.MediaPlayer
 import app.getknit.knit.ui.chat.ChatHeaderInfo
+import app.getknit.knit.ui.chat.ChatImageViewerState
+import app.getknit.knit.ui.chat.ChatPendingAttachment
 import app.getknit.knit.ui.chat.ChatMessageItem
 import app.getknit.knit.ui.chat.ChatMessageLogic
 import app.getknit.knit.ui.chat.ChatMessageStatus
@@ -406,6 +409,19 @@ class KnitBridge(
     private var nativeVoiceTimerJob: Job? = null
     private var nativeRecordedVoiceBytes: ByteArray? = null
     private var nativeRecordedVoiceDurationSec: Int = 0
+    private val _nativePendingAttachment = MutableStateFlow<ChatPendingAttachment?>(null)
+    val nativePendingAttachment: StateFlow<ChatPendingAttachment?> = _nativePendingAttachment.asStateFlow()
+    @Volatile
+    private var nativePendingAttachmentToken: String? = null
+
+    private val _nativeViewOnceViewer = MutableStateFlow<ChatImageViewerState?>(null)
+    val nativeViewOnceViewer: StateFlow<ChatImageViewerState?> = _nativeViewOnceViewer.asStateFlow()
+
+    @Volatile
+    private var activeTypingConvs: Set<String> = emptySet()
+    private var nativePreviewPlayer: MediaPlayer? = null
+    private var nativePreviewPlayerJob: Job? = null
+    private var nativePreviewTempFile: java.io.File? = null
 
     private var initialDataJob: Job? = null
     private var openConversationJob: Job? = null
@@ -723,12 +739,117 @@ class KnitBridge(
         }
     }
 
+    private fun releaseNativePreviewPlayer() {
+        nativePreviewPlayerJob?.cancel()
+        nativePreviewPlayerJob = null
+        runCatching { nativePreviewPlayer?.stop() }
+        runCatching { nativePreviewPlayer?.release() }
+        nativePreviewPlayer = null
+        runCatching { nativePreviewTempFile?.delete() }
+        nativePreviewTempFile = null
+    }
+
     fun cancelNativeVoiceRecord() {
         nativeVoiceTimerJob?.cancel()
+        releaseNativePreviewPlayer()
         nativeRecordedVoiceBytes = null
         nativeRecordedVoiceDurationSec = 0
         mainHandler.post { voiceRecorder.cancel() }
         _nativeVoiceRecorder.value = ChatVoiceRecorderState()
+    }
+
+    fun toggleNativeVoicePreviewPlay() {
+        val cur = _nativeVoiceRecorder.value
+        if (cur.mode != ChatVoiceRecorderMode.PREVIEW) return
+        val existing = nativePreviewPlayer
+        if (existing != null) {
+            runCatching {
+                if (existing.isPlaying) {
+                    existing.pause()
+                    _nativeVoiceRecorder.value = cur.copy(previewPlaying = false)
+                } else {
+                    existing.start()
+                    _nativeVoiceRecorder.value = cur.copy(previewPlaying = true)
+                }
+            }
+            return
+        }
+        val bytes = nativeRecordedVoiceBytes ?: return
+        runCatching {
+            val tmp = java.io.File(context.cacheDir, "wavon_voice_preview.m4a")
+            tmp.writeBytes(bytes)
+            nativePreviewTempFile = tmp
+            val mp =
+                MediaPlayer().apply {
+                    setDataSource(tmp.absolutePath)
+                    prepare()
+                    setOnCompletionListener {
+                        _nativeVoiceRecorder.value =
+                            _nativeVoiceRecorder.value.copy(previewPlaying = false, previewProgress = 0f)
+                    }
+                    start()
+                }
+            nativePreviewPlayer = mp
+            _nativeVoiceRecorder.value = cur.copy(previewPlaying = true)
+            nativePreviewPlayerJob?.cancel()
+            nativePreviewPlayerJob =
+                scope.launch {
+                    while (true) {
+                        kotlinx.coroutines.delay(100L)
+                        val player = nativePreviewPlayer ?: break
+                        val dur = runCatching { player.duration }.getOrDefault(0)
+                        val pos = runCatching { player.currentPosition }.getOrDefault(0)
+                        val playing = runCatching { player.isPlaying }.getOrDefault(false)
+                        val frac = if (dur > 0) (pos.toFloat() / dur.toFloat()).coerceIn(0f, 1f) else 0f
+                        _nativeVoiceRecorder.value =
+                            _nativeVoiceRecorder.value.copy(previewPlaying = playing, previewProgress = frac)
+                    }
+                }
+        }
+    }
+
+    fun seekNativeVoicePreview(fraction: Float) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        val player = nativePreviewPlayer
+        if (player != null) {
+            runCatching {
+                val dur = player.duration
+                if (dur > 0) {
+                    player.seekTo((dur * clamped).toInt())
+                }
+            }
+        }
+        _nativeVoiceRecorder.value = _nativeVoiceRecorder.value.copy(previewProgress = clamped)
+    }
+
+    fun toggleNativePendingAttachmentViewOnce() {
+        val cur = _nativePendingAttachment.value ?: return
+        if (!cur.isImage) return
+        _nativePendingAttachment.value = cur.copy(viewOnce = !cur.viewOnce)
+    }
+
+    fun clearNativePendingAttachment() {
+        val tok = nativePendingAttachmentToken
+        nativePendingAttachmentToken = null
+        if (!tok.isNullOrBlank()) {
+            stagedAttachments.remove(tok)
+        }
+        _nativePendingAttachment.value = null
+    }
+
+    fun sendNativePendingAttachment(
+        conversationId: String,
+        caption: String,
+        replyToId: String,
+    ) {
+        val att = _nativePendingAttachment.value ?: return
+        val tok = nativePendingAttachmentToken ?: return
+        nativePendingAttachmentToken = null
+        _nativePendingAttachment.value = null
+        sendStagedAttachment(conversationId, tok, replyToId, att.viewOnce)
+        if (caption.isNotBlank()) {
+            sendTextMessage(conversationId, caption.trim(), replyToId, false, 80)
+        }
     }
 
     fun sendNativeVoiceRecord() {
@@ -752,6 +873,7 @@ class KnitBridge(
     }
 
     fun sendNativeVoicePreview() {
+        releaseNativePreviewPlayer()
         val convId = activeConversationIdState.ifBlank { Conversations.NEARBY }
         val bytes = nativeRecordedVoiceBytes
         val sec = nativeRecordedVoiceDurationSec.coerceAtLeast(1)
@@ -935,7 +1057,7 @@ class KnitBridge(
                     subtitle = subtitle,
                     avatar = peer?.avatar,
                     online = peer?.online == true,
-                    isTyping = false,
+                    isTyping = conv.id in activeTypingConvs,
                     isGroup = conv.isGroup,
                     isCommunity = isCommunity,
                     verified = (peer?.verified == true) || (conv.contactId in verifiedIds),
@@ -953,6 +1075,148 @@ class KnitBridge(
             activeVoicePlayback = _nativeVoicePlayback.value,
             isEnglish = isEnglish,
         )
+    }
+
+    private fun mapSingleUiMessageToChatItem(
+        m: UiMessage,
+        existingById: Map<String, ChatMessageItem>,
+        fallbackTitle: String,
+    ): ChatMessageItem {
+        val snap = latestInitialData
+        val myId = snap?.currentUser?.id.orEmpty()
+        val myName = snap?.currentUser?.name.orEmpty().ifBlank { tr("أنا", "Me") }
+        val contactsById = snap?.contacts?.associateBy { it.id }.orEmpty()
+        val mod = snap?.moderation
+        val verifiedIds = mod?.verifiedUsers.orEmpty()
+        val devNodeId = mod?.developerNodeId
+        val isMine = m.senderId == "me" || (myId.isNotBlank() && m.senderId == myId)
+        val bgRegex = Regex("^\u2063BG:(#[0-9A-Fa-f]{6}|FX:[a-z0-9_]{2,24})\u2063([\\s\\S]*)$")
+        var displayText = m.text
+        var bubbleToken = m.bubbleColor
+        if (bubbleToken.isNullOrBlank()) {
+            val match = bgRegex.find(displayText)
+            if (match != null) {
+                bubbleToken = match.groupValues[1]
+                displayText = match.groupValues[2]
+            }
+        }
+        val replyQuote =
+            m.replyTo?.takeIf { it.isNotBlank() }?.let { rid -> existingById[rid] }?.let { rt ->
+                val rtPreview =
+                    when {
+                        rt.text.isNotBlank() -> rt.text
+                        rt.type == ChatMessageType.IMAGE -> tr("صورة", "Photo")
+                        rt.type == ChatMessageType.VOICE -> tr("رسالة صوتية", "Voice message")
+                        rt.type == ChatMessageType.FILE -> rt.fileName ?: tr("ملف", "File")
+                        else -> ""
+                    }
+                ChatReplyQuote(
+                    messageId = rt.id,
+                    senderName = rt.senderName,
+                    previewText = rtPreview,
+                    thumbnailData = if (rt.type == ChatMessageType.IMAGE && !rt.viewOnce) rt.mediaData else null,
+                    isImage = rt.type == ChatMessageType.IMAGE,
+                    isVoice = rt.type == ChatMessageType.VOICE,
+                    isTiny = rt.isTiny,
+                )
+            }
+        val status =
+            when {
+                m.failed -> ChatMessageStatus.FAILED
+                m.read -> ChatMessageStatus.READ
+                m.delivered -> ChatMessageStatus.DELIVERED
+                m.pending -> ChatMessageStatus.PENDING
+                else -> ChatMessageStatus.SENT
+            }
+        val groupedReactions =
+            ChatMessageLogic.aggregateReactions(
+                m.reactionEntries.map { Triple(it.emoji, it.userId, it.isMine) },
+            )
+        val senderPeer = contactsById[m.senderId]
+        return ChatMessageItem(
+            id = m.id,
+            senderId = m.senderId,
+            senderName = m.senderName.ifBlank { if (isMine) myName else (senderPeer?.name ?: fallbackTitle) },
+            isMine = isMine,
+            timestampMs = m.ts,
+            sentAtMs = m.sentAt,
+            arrivedAtMs = m.arrivedAt,
+            text = displayText,
+            type = ChatMessageType.fromRaw(m.type),
+            mediaData = m.data,
+            attachmentHash = m.attachmentHash,
+            blobAvailable = m.blobAvailable,
+            fileName = m.fileName,
+            fileSizeBytes = m.fileSize,
+            voiceDurationSec = m.duration,
+            voiceDurationMs = m.durationMs,
+            voicePeaks = m.voicePeaks.orEmpty(),
+            viewOnce = m.viewOnce,
+            viewed = m.viewed,
+            isTiny = m.isTiny,
+            tinyScale = m.tinyScale,
+            bubbleColorToken = bubbleToken,
+            senderVerified = (!isMine && ((senderPeer?.verified == true) || (m.senderId in verifiedIds))) || (isMine && myId in verifiedIds),
+            senderDevBadge = m.senderId == devNodeId || (isMine && isDevUnlocked()),
+            replyToId = m.replyTo,
+            replyQuote = replyQuote,
+            status = status,
+            reactions = groupedReactions,
+            deleted = m.deleted,
+        )
+    }
+
+    private fun upsertNativeChatMessage(
+        convId: String,
+        uiMsg: UiMessage,
+    ) {
+        val cur = _nativeChatState.value ?: return
+        if (cur.header.conversationId != convId) return
+        val existingById = cur.messages.associateBy { it.id }
+        val mapped = mapSingleUiMessageToChatItem(uiMsg, existingById, cur.header.title)
+        val nextList =
+            if (existingById.containsKey(mapped.id)) {
+                cur.messages.map { if (it.id == mapped.id) mapped else it }
+            } else {
+                ChatMessageLogic.sortMessagesCausally(cur.messages + mapped)
+            }
+        _nativeChatState.value = cur.copy(messages = nextList)
+    }
+
+    private fun updateNativeChatReactions(
+        convId: String,
+        msgId: String,
+        entries: List<UiReaction>,
+    ) {
+        val cur = _nativeChatState.value ?: return
+        if (cur.header.conversationId != convId) return
+        val grouped = ChatMessageLogic.aggregateReactions(entries.map { Triple(it.emoji, it.userId, it.isMine) })
+        _nativeChatState.value =
+            cur.copy(
+                messages = cur.messages.map { if (it.id == msgId) it.copy(reactions = grouped) else it },
+            )
+    }
+
+    private fun prependNativeOlderMessages(
+        convId: String,
+        olderUiMsgs: List<UiMessage>,
+        hasMore: Boolean,
+    ) {
+        val cur = _nativeChatState.value ?: return
+        if (cur.header.conversationId != convId) return
+        val existingIds = cur.messages.mapTo(HashSet()) { it.id }
+        val existingById = cur.messages.associateBy { it.id }
+        val mappedOlder =
+            olderUiMsgs
+                .filter { it.id !in existingIds }
+                .map { mapSingleUiMessageToChatItem(it, existingById, cur.header.title) }
+        val merged = ChatMessageLogic.sortMessagesCausally(mappedOlder + cur.messages)
+        _nativeChatState.value =
+            cur.copy(
+                messages = merged,
+                hasMoreHistory = hasMore,
+                isLoadingOlder = false,
+            )
     }
 
     fun togglePinFromHome(
@@ -1179,6 +1443,16 @@ class KnitBridge(
                 }
                 markConversationRead(peerId)
                 loadConversationMessages(peerId)
+                _isHomeOverlayVisible.value = false
+                _isNativeChatVisible.value = true
+                latestInitialData?.let { snap ->
+                    val built = buildChatUiState(snap, peerId)
+                    if (built != null) {
+                        _nativeChatState.value = built
+                    } else {
+                        getInitialDataInternal(forceOpenId = peerId)
+                    }
+                } ?: getInitialDataInternal(forceOpenId = peerId)
                 debugLog("[KT->JS] firing onOpenConversation($peerId)")
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onOpenConversation) " +
@@ -1305,11 +1579,17 @@ class KnitBridge(
     ) {
         if (isDestroyed || convId.isBlank() || beforeSentAt <= 0L || beforeId.isBlank()) return
         val pageSize = limit.coerceIn(20, 200)
+        _nativeChatState.value?.let { cur ->
+            if (cur.header.conversationId == convId) {
+                _nativeChatState.value = cur.copy(isLoadingOlder = true)
+            }
+        }
         scope.launch(Dispatchers.IO) {
             try {
                 val myNodeId = identity.nodeId()
                 val rawPage = messageRepository.loadOlderMessages(convId, beforeSentAt, beforeId, pageSize)
                 if (rawPage.isEmpty()) {
+                    prependNativeOlderMessages(convId, emptyList(), false)
                     evaluateJs(
                         "if (window.KnitBridge && window.KnitBridge.onOlderMessagesLoaded) " +
                             "window.KnitBridge.onOlderMessagesLoaded('${escapeJs(convId)}', [], false, 0, '');",
@@ -1375,6 +1655,7 @@ class KnitBridge(
                     }
                 val nextCursorSentAt = oldestRaw?.sentAt ?: 0L
                 val nextCursorId = oldestRaw?.id.orEmpty()
+                prependNativeOlderMessages(convId, uiMsgs, hasMore)
                 val msgsJson = sanitizeJsonForJs(json.encodeToString(uiMsgs))
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onOlderMessagesLoaded) " +
@@ -2216,6 +2497,14 @@ class KnitBridge(
                     }
                 }
 
+                nativePendingAttachmentToken = token
+                _nativePendingAttachment.value =
+                    ChatPendingAttachment(
+                        name = name,
+                        sizeBytes = size,
+                        isImage = mime.startsWith("image/"),
+                        viewOnce = false,
+                    )
                 debugLog("[KT->JS] onAttachmentStaged(token=$token, name=$name, size=$size, mime=$mime)")
                 evaluateJs(
                     "if (window.KnitBridge) window.KnitBridge.onAttachmentStaged(" +
@@ -3124,6 +3413,13 @@ class KnitBridge(
                         val mime = msg.attachmentMime ?: "image/jpeg"
                         val dataUri = "data:$mime;base64," + Base64.encodeToString(result.bytes, Base64.NO_WRAP)
                         result.bytes.fill(0)
+                        _nativeViewOnceViewer.value =
+                            ChatImageViewerState(
+                                messageId = messageId,
+                                imageSource = dataUri,
+                                isViewOnce = true,
+                                devUnlocked = isDevUnlocked(),
+                            )
                         evaluateJs(
                             "if (window.KnitBridge && window.KnitBridge.onViewOnceImageReady) " +
                                 "window.KnitBridge.onViewOnceImageReady('${escapeJs(messageId)}', '${escapeJs(dataUri)}');",
@@ -3146,6 +3442,13 @@ class KnitBridge(
     @JavascriptInterface
     fun closeViewOnceImage(messageId: String) {
         debugLog("[JS->KT] closeViewOnceImage(messageId=$messageId)")
+        _nativeViewOnceViewer.value = null
+        if (!isDevVoReopenEnabled()) {
+            _nativeChatState.value?.let { cur ->
+                _nativeChatState.value =
+                    cur.copy(messages = cur.messages.map { if (it.id == messageId) it.copy(viewed = true) else it })
+            }
+        }
         scope.launch(Dispatchers.IO) {
             if (isDevVoReopenEnabled()) {
                 viewOnceManager.clearSecureFlagIfIdle()
@@ -4029,6 +4332,8 @@ class KnitBridge(
                 )
             }
             runCatching { voicePlayer.stop() }
+        releaseNativePreviewPlayer()
+        nativeVoiceTimerJob?.cancel()
             val preferMesh =
                 runCatching {
                     org.koin.core.context.GlobalContext
@@ -4200,8 +4505,15 @@ _nativeVoicePlayback.value = null
             scope.launch {
                 meshController.typing.collect { typingMap ->
                     if (isDestroyed) return@collect
-                    val activeTypingConvs = typingMap.filterValues { it.isNotEmpty() }.keys.toList()
-                    val jsonArr = sanitizeJsonForJs(json.encodeToString(activeTypingConvs))
+                    val typingList = typingMap.filterValues { it.isNotEmpty() }.keys.toList()
+                    activeTypingConvs = typingList.toSet()
+                    _nativeChatState.value?.let { cur ->
+                        val nextTyping = cur.header.conversationId in activeTypingConvs
+                        if (cur.header.isTyping != nextTyping) {
+                            _nativeChatState.value = cur.copy(header = cur.header.copy(isTyping = nextTyping))
+                        }
+                    }
+                    val jsonArr = sanitizeJsonForJs(json.encodeToString(typingList))
                     evaluateJs("if (window.KnitBridge && window.KnitBridge.onTypingChanged) window.KnitBridge.onTypingChanged($jsonArr);")
                 }
             }
@@ -4404,6 +4716,7 @@ _nativeVoicePlayback.value = null
                                 )
                             if (!isFirstEmission) {
                                 if (!messageFieldsChanged && reactionsChanged) {
+                                    updateNativeChatReactions(convId, m.id, rEntries)
                                     debugLog("[DB->KT] onMessageReactionsUpdated conv=$convId msgId=${m.id} count=${rEntries.size}")
                                     val entriesJson = sanitizeJsonForJs(json.encodeToString(rEntries))
                                     evaluateJs(
@@ -4415,6 +4728,7 @@ _nativeVoicePlayback.value = null
                                         "[DB->KT] onMessageReceived conv=$convId msgId=${m.id} " +
                                             "pending=${uiMsg.pending} delivered=${uiMsg.delivered} blob=${uiMsg.blobAvailable}",
                                     )
+                                    upsertNativeChatMessage(convId, uiMsg)
                                     val msgJson = sanitizeJsonForJs(json.encodeToString(uiMsg))
                                     evaluateJs("if (window.KnitBridge) window.KnitBridge.onMessageReceived('${escapeJs(convId)}', $msgJson);")
                                 }

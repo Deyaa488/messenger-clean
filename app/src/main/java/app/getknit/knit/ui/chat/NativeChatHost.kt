@@ -32,6 +32,8 @@ fun NativeChatHost(
     forwardTargets: List<ChatForwardTarget>,
     activeVoicePlayback: ChatActiveVoicePlayback?,
     voiceRecorderState: ChatVoiceRecorderState,
+    pendingAttachment: ChatPendingAttachment?,
+    viewOnceViewer: ChatImageViewerState?,
     devUnlocked: Boolean,
     privacyShieldActive: Boolean,
     onRevealPrivacyShield: () -> Unit,
@@ -48,6 +50,9 @@ fun NativeChatHost(
         devBubbleColor: String?,
     ) -> Unit,
     onSendTypingIndicator: () -> Unit,
+    onSendPendingAttachment: (caption: String, replyToId: String) -> Unit,
+    onTogglePendingViewOnce: () -> Unit,
+    onCancelPendingAttachment: () -> Unit,
     onPickCamera: () -> Unit,
     onPickPhoto: () -> Unit,
     onPickFile: () -> Unit,
@@ -97,13 +102,14 @@ fun NativeChatHost(
     }
 
     // Keep dynamic mute/dev/voice state synced into composer without wiping typed text
-    LaunchedEffect(state.isCommunityMuted, state.communityMuteNotice, devUnlocked, voiceRecorderState) {
+    LaunchedEffect(state.isCommunityMuted, state.communityMuteNotice, devUnlocked, voiceRecorderState, pendingAttachment) {
         composer =
             composer.copy(
                 isCommunityMuted = state.isCommunityMuted,
                 communityMuteNotice = state.communityMuteNotice,
                 devBubbleToolsEnabled = devUnlocked,
                 voiceState = voiceRecorderState,
+                pendingAttachment = pendingAttachment,
             )
     }
 
@@ -142,10 +148,13 @@ fun NativeChatHost(
     }
 
     fun closeImageViewer() {
-        val active = imageViewer
+        val activeVo = viewOnceViewer
+        val activeLocal = imageViewer
         imageViewer = null
-        if (active != null && active.isViewOnce) {
-            onCloseViewOnceImage(active.messageId)
+        if (activeVo != null) {
+            onCloseViewOnceImage(activeVo.messageId)
+        } else if (activeLocal != null && activeLocal.isViewOnce) {
+            onCloseViewOnceImage(activeLocal.messageId)
         }
     }
 
@@ -155,7 +164,7 @@ fun NativeChatHost(
             privacyShieldActive -> onRevealPrivacyShield()
             devBubbleSheetOpen -> devBubbleSheetOpen = false
             forwardMsg != null -> forwardMsg = null
-            imageViewer != null -> closeImageViewer()
+            (viewOnceViewer != null || imageViewer != null) -> closeImageViewer()
             infoDialogMsg != null -> infoDialogMsg = null
             contextMenuMsg != null -> contextMenuMsg = null
             composer.emojiPickerOpen -> composer = composer.copy(emojiPickerOpen = false)
@@ -243,10 +252,19 @@ fun NativeChatHost(
                     },
                     onSend = {
                         val trimmed = composer.text.trim()
-                        if (trimmed.isNotEmpty()) {
+                        val replyId = composer.replyTo?.messageId.orEmpty()
+                        if (composer.pendingAttachment != null) {
+                            onSendPendingAttachment(trimmed, replyId)
+                            composer =
+                                composer.copy(
+                                    text = "",
+                                    replyTo = null,
+                                    toolsSheetOpen = false,
+                                )
+                        } else if (trimmed.isNotEmpty()) {
                             onSendText(
                                 trimmed,
-                                composer.replyTo?.messageId.orEmpty(),
+                                replyId,
                                 composer.isTinyMode,
                                 composer.tinyScale,
                                 composer.activeDevBubbleColor,
@@ -274,11 +292,8 @@ fun NativeChatHost(
                             )
                     },
                     onCancelReply = { composer = composer.copy(replyTo = null) },
-                    onToggleViewOnce = {
-                        val att = composer.pendingAttachment ?: return@ChatComposerContainer
-                        composer = composer.copy(pendingAttachment = att.copy(viewOnce = !att.viewOnce))
-                    },
-                    onCancelAttachment = { composer = composer.copy(pendingAttachment = null) },
+                    onToggleViewOnce = onTogglePendingViewOnce,
+                    onCancelAttachment = onCancelPendingAttachment,
                     onCycleTinyScale = {
                         val idx = TINY_SCALE_STEPS.indexOf(composer.tinyScale)
                         val next = TINY_SCALE_STEPS[(idx + 1) % TINY_SCALE_STEPS.size]
@@ -404,7 +419,7 @@ fun NativeChatHost(
                 )
 
                 ChatImageViewerOverlay(
-                    viewer = imageViewer,
+                    viewer = viewOnceViewer ?: imageViewer,
                     palette = palette,
                     isEnglish = state.isEnglish,
                     onClose = { closeImageViewer() },
