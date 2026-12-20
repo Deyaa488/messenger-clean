@@ -97,7 +97,7 @@ class WavonFixesComprehensiveTest {
     }
 
     @Test
-    fun `10 clampGlowSpeed bounds values to 1..3`() {
+    fun `10 clampGlowSpeed bounds values between 1 and 3`() {
         assertEquals(1, DevConsoleLogic.clampGlowSpeed(0))
         assertEquals(1, DevConsoleLogic.clampGlowSpeed(-5))
         assertEquals(2, DevConsoleLogic.clampGlowSpeed(2))
