@@ -543,6 +543,8 @@ class KnitBridge(
         debugLog("[JS->KT] onMobileChatClosed()")
         shouldOpenMobileChat = false
         notifier?.setVisibleConversation(null)
+        _isHomeOverlayVisible.value = true
+        evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
     }
 
     @JavascriptInterface
@@ -554,10 +556,6 @@ class KnitBridge(
     fun notifyHomeOverlayVisible(visible: Boolean) {
         _isHomeOverlayVisible.value = visible
         evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive($visible);")
-    }
-
-    fun showNativeHomeOverlay() {
-        _isHomeOverlayVisible.value = true
     }
 
     fun showHomeOverlay() {
@@ -579,7 +577,7 @@ class KnitBridge(
     }
 
     fun openHomeWebAction(jsCall: String) {
-        evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(false); $jsCall")
+        evaluateJs(jsCall)
         _isHomeOverlayVisible.value = false
     }
 

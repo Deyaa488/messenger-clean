@@ -13221,6 +13221,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!modal) return;
       modal.classList.remove('active');
       modal.setAttribute('aria-hidden', 'true');
+      if (typeof syncNativeHomeOverlayAfterModal === 'function') syncNativeHomeOverlayAfterModal();
     }
 
     document.getElementById('systemNotifBtn')?.addEventListener('click', open);
