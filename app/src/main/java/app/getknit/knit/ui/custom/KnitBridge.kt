@@ -708,7 +708,6 @@ class KnitBridge(
                 val peerCosmetics = peer?.cosmetics
                 val searchable =
                     conv.messages
-                        .asSequence()
                         .filter { !it.deleted && it.text.isNotBlank() }
                         .takeLast(80)
                         .joinToString(" ") { it.text }
