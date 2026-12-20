@@ -780,29 +780,28 @@ class KnitBridge(
                         .map { it.trim().lowercase() }
                         .toSet()
 
-                val rows =
-                    dir.peers
-                        .asSequence()
-                        .filter { it.nodeId.isNotBlank() && it.nodeId != myId && !it.nodeId.startsWith("g-") }
-                        .map { p ->
-                            val label = dir.label(p.nodeId).text.ifBlank { displayNameFor(p.name, p.nodeId) }
-                            val isOnline = p.nodeId in onlineIds
-                            val bio = p.bio.trim()
-                            NewChatContactRow(
-                                nodeId = p.nodeId,
-                                name = label,
-                                status = bio,
-                                avatar = cachedAvatarB64(p.avatarHash),
-                                online = isOnline,
-                                verified = p.nodeId.trim().lowercase() in verifiedSet,
-                                isNearby = p.nodeId == Conversations.NEARBY,
-                            )
-                        }
-                        .sortedWith(
-                            compareByDescending<NewChatContactRow> { it.online }
-                                .thenBy { it.name.lowercase() },
-                        )
-                        .toList()
+                val rows = mutableListOf<NewChatContactRow>()
+                for (p in dir.peers) {
+                    if (p.nodeId.isBlank() || p.nodeId == myId || p.nodeId.startsWith("g-")) continue
+                    val label = dir.label(p.nodeId).text.ifBlank { displayNameFor(p.name, p.nodeId) }
+                    val isOnline = p.nodeId in onlineIds
+                    val cleanStatus = DevCosmeticsCodec.decode(p.status).cleanText.trim()
+                    rows.add(
+                        NewChatContactRow(
+                            nodeId = p.nodeId,
+                            name = label,
+                            status = cleanStatus,
+                            avatar = cachedAvatarB64(p.avatarHash),
+                            online = isOnline,
+                            verified = p.nodeId.trim().lowercase() in verifiedSet,
+                            isNearby = p.nodeId == Conversations.NEARBY,
+                        ),
+                    )
+                }
+                rows.sortWith(
+                    compareByDescending<NewChatContactRow> { it.online }
+                        .thenBy { it.name.lowercase() },
+                )
 
                 _newChatState.value =
                     NewChatUiState(
