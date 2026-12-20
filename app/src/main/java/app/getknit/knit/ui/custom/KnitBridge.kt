@@ -366,14 +366,14 @@ class KnitBridge(
     @Volatile
     private var activeReplyToState: String = ""
 
+    @Volatile
+    private var shouldOpenMobileChat: Boolean = !initialConversationId.isNullOrBlank()
+
     private val _homeState = MutableStateFlow(HomeUiState())
     val homeState: StateFlow<HomeUiState> = _homeState.asStateFlow()
 
     private val _isHomeOverlayVisible = MutableStateFlow(!shouldOpenMobileChat)
     val isHomeOverlayVisible: StateFlow<Boolean> = _isHomeOverlayVisible.asStateFlow()
-
-    @Volatile
-    private var shouldOpenMobileChat: Boolean = !initialConversationId.isNullOrBlank()
 
     private var initialDataJob: Job? = null
     private var openConversationJob: Job? = null
@@ -652,8 +652,7 @@ class KnitBridge(
                         lastMsg.type == "video" -> tr("🎥 فيديو", "🎥 Video")
                         lastMsg.type == "voice" -> tr("🎤 رسالة صوتية", "🎤 Voice message")
                         lastMsg.type == "file" -> "📎 ${lastMsg.fileName ?: tr("ملف", "File")}"
-                        else -> lastMsg.text.replace("
-", " ").trim()
+                        else -> lastMsg.text.replace("\n", " ").trim()
                     }
                 val fromMe = lastMsg?.senderId == "me"
                 val tick =
@@ -703,7 +702,7 @@ class KnitBridge(
                     name = data.currentUser.name.ifBlank { data.currentUser.alias },
                     status = data.currentUser.bio,
                     avatar = data.currentUser.avatar,
-                    verified = data.currentUser.cosmetics?.verified == true,
+                    verified = data.currentUser.cosmetics?.badge == true,
                 ),
             conversations = rows,
             connectedPeers = connected,
