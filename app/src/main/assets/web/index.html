@@ -5427,7 +5427,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     state.activeConversationId = convId;
     conv.unread = 0;
     uiState.hasUserOpenedChat = true;
-    try { closeAllModals(); } catch (_) {}
+    try { closeAllModals(true); } catch (_) {}
     try { renderAll(); } catch (e) { console.error('renderAll error in onOpenConversation', e); }
     openChatOnMobile();
   },
@@ -6900,7 +6900,7 @@ function displayToast(msg, type, duration, key) {
    ============================================================ */
 function syncNativeHomeOverlayAfterModal() {
   try {
-    const inChat = document.body.classList.contains('chat-view-active') || (document.getElementById('chatActive') && !document.getElementById('chatActive').hidden);
+    const inChat = !!(uiState && uiState.hasUserOpenedChat && state && state.activeConversationId) || document.body.classList.contains('chat-view-active') || (document.getElementById('chatActive') && !document.getElementById('chatActive').hidden);
     const anyModal = document.querySelector('.modal-overlay.active, .confirm-modal.active');
     if (!inChat && !anyModal) {
       document.body.classList.add('native-home-active');
@@ -6910,8 +6910,10 @@ function syncNativeHomeOverlayAfterModal() {
 }
 function openModal(id) { const el = document.getElementById(id); if (el) { el.dataset.openedAt = String(Date.now()); el.classList.add('active'); } }
 function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); syncNativeHomeOverlayAfterModal(); }
-function closeAllModals() {
-$$('.modal-overlay').forEach(m => m.classList.remove('active')); syncNativeHomeOverlayAfterModal(); }
+function closeAllModals(skipNativeSync) {
+  $$('.modal-overlay').forEach(m => m.classList.remove('active'));
+  if (!skipNativeSync) syncNativeHomeOverlayAfterModal();
+}
 
 let confirmCallback = null;
 function confirmDialog(title, text, onOk, okText = (document.documentElement.lang === 'en' ? 'Confirm' : 'تأكيد')) {
@@ -8450,13 +8452,12 @@ window.setNativeHomeActive = function(active) {
 };
 window.openConversationFromNative = function(convId) {
   try {
+    try { document.body.classList.remove('native-home-active'); } catch (_) {}
+    try { window.KnitNative?.notifyHomeOverlayVisible?.(false); } catch (_) {}
     if (typeof startConversation === 'function') startConversation(convId);
-    requestAnimationFrame(function() {
-      try { document.body.classList.remove('native-home-active'); } catch (_) {}
-      try { window.KnitNative?.notifyHomeOverlayVisible?.(false); } catch (_) {}
-    });
   } catch (e) {
     console.error('openConversationFromNative error', e);
+    try { document.body.classList.remove('native-home-active'); } catch (_) {}
     try { window.KnitNative?.notifyHomeOverlayVisible?.(false); } catch (_) {}
   }
 };
