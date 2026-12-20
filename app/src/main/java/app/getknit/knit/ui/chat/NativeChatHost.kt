@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import app.getknit.knit.ui.theme.EmojiVisualTransformation
 import app.getknit.knit.ui.theme.rememberAppEmojiFontFamily
@@ -80,6 +81,7 @@ fun NativeChatHost(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val emojiFont = rememberAppEmojiFontFamily(context)
     val emojiVisualTransform = remember(emojiFont) { EmojiVisualTransformation(emojiFont) }
     val palette =
@@ -278,16 +280,26 @@ fun NativeChatHost(
                         }
                     },
                     onToggleEmojiPicker = {
+                        val opening = !composer.emojiPickerOpen
+                        if (opening) {
+                            keyboardController?.hide()
+                        } else {
+                            keyboardController?.show()
+                        }
                         composer =
                             composer.copy(
-                                emojiPickerOpen = !composer.emojiPickerOpen,
+                                emojiPickerOpen = opening,
                                 toolsSheetOpen = false,
                             )
                     },
                     onToggleToolsSheet = {
+                        val opening = !composer.toolsSheetOpen
+                        if (opening) {
+                            keyboardController?.hide()
+                        }
                         composer =
                             composer.copy(
-                                toolsSheetOpen = !composer.toolsSheetOpen,
+                                toolsSheetOpen = opening,
                                 emojiPickerOpen = false,
                             )
                     },
@@ -338,6 +350,11 @@ fun NativeChatHost(
                     },
                     onEmojiBackspace = {
                         composer = composer.copy(text = deleteLastGrapheme(composer.text))
+                    },
+                    onInputFocused = {
+                        if (composer.emojiPickerOpen || composer.toolsSheetOpen) {
+                            composer = composer.copy(emojiPickerOpen = false, toolsSheetOpen = false)
+                        }
                     },
                 )
             },

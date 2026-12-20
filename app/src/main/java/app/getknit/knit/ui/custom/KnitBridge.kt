@@ -1970,7 +1970,20 @@ class KnitBridge(
                 _nativeForwardTargets.value = buildForwardTargets(initialData)
                 if (_isNativeChatVisible.value || !explicitOpenId.isNullOrBlank()) {
                     val chatTargetId = explicitOpenId ?: activeConversationIdState.ifBlank { targetActiveId }
-                    _nativeChatState.value = buildChatUiState(initialData, chatTargetId)
+                    val fresh = buildChatUiState(initialData, chatTargetId)
+                    val prev = _nativeChatState.value
+                    _nativeChatState.value =
+                        if (fresh != null && prev != null && prev.header.conversationId == fresh.header.conversationId && prev.messages.size > fresh.messages.size) {
+                            val freshIds = fresh.messages.mapTo(HashSet()) { it.id }
+                            val preservedOlder = prev.messages.filter { it.id !in freshIds }
+                            fresh.copy(
+                                messages = ChatMessageLogic.sortMessagesCausally(preservedOlder + fresh.messages),
+                                hasMoreHistory = prev.hasMoreHistory,
+                                isLoadingOlder = prev.isLoadingOlder,
+                            )
+                        } else {
+                            fresh
+                        }
                 }
             if (_isHomeOverlayVisible.value) evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
                 val jsonStr = sanitizeJsonForJs(json.encodeToString(initialData))

@@ -33,8 +33,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -89,6 +92,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -190,25 +194,80 @@ fun ChatScreen(
         }
     }
 
-    // Trigger loading older messages when scrolled to the very top
-    val shouldTriggerLoadOlder by remember(state.hasMoreHistory, state.isLoadingOlder) {
+    var newArrivedWhileScrolledUp by remember(state.header.conversationId) { mutableIntStateOf(0) }
+    LaunchedEffect(showScrollToBottom) {
+        if (!showScrollToBottom) {
+            newArrivedWhileScrolledUp = 0
+        }
+    }
+
+    // Keep latest message pinned right above the rising composer when keyboard opens
+    val density = LocalDensity.current
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
+    var prevImeBottomPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(imeBottomPx) {
+        if (imeBottomPx > prevImeBottomPx && !showScrollToBottom && timelineRows.isNotEmpty()) {
+            listState.scrollToItem(timelineRows.lastIndex)
+        }
+        prevImeBottomPx = imeBottomPx
+    }
+
+    // Preserve exact reading position when older messages are prepended, and auto-scroll on new messages
+    var prevHeadKey by remember(state.header.conversationId) { mutableStateOf<String?>(null) }
+    var prevTailKey by remember(state.header.conversationId) { mutableStateOf<String?>(null) }
+    var prevRowsSnapshot by remember(state.header.conversationId) { mutableStateOf<List<ChatTimelineRow>>(emptyList()) }
+
+    LaunchedEffect(timelineRows) {
+        val newHead = timelineRows.firstOrNull()?.key
+        val newTail = timelineRows.lastOrNull()?.key
+        val oldHead = prevHeadKey
+        val oldTail = prevTailKey
+        val oldRows = prevRowsSnapshot
+
+        if (oldHead == null && timelineRows.isNotEmpty()) {
+            // Initial open of this conversation -> jump straight to the latest message
+            listState.scrollToItem(timelineRows.lastIndex)
+        } else if (oldHead != null && newHead != null && newHead != oldHead && timelineRows.size > oldRows.size) {
+            // Older history prepended at the top -> restore exact visual anchor so scroll never jumps
+            val headerOffset = if (state.isLoadingOlder || state.hasMoreHistory) 1 else 0
+            val visIdx = (listState.firstVisibleItemIndex - headerOffset).coerceIn(0, (oldRows.size - 1).coerceAtLeast(0))
+            val anchorKey = oldRows.getOrNull(visIdx)?.key ?: oldHead
+            val savedOffset = listState.firstVisibleItemScrollOffset
+            val newAnchorIdx = timelineRows.indexOfFirst { it.key == anchorKey }
+            if (newAnchorIdx >= 0) {
+                listState.scrollToItem(newAnchorIdx + headerOffset, savedOffset)
+            }
+        } else if (oldTail != null && newTail != null && newTail != oldTail && timelineRows.isNotEmpty()) {
+            // New message arrived or sent at the bottom
+            val lastRow = timelineRows.lastOrNull()
+            val isMineNew = (lastRow as? ChatTimelineRow.MessageRow)?.message?.isMine == true
+            if (isMineNew || !showScrollToBottom) {
+                listState.animateScrollToItem(timelineRows.lastIndex)
+                newArrivedWhileScrolledUp = 0
+            } else if (lastRow is ChatTimelineRow.MessageRow) {
+                newArrivedWhileScrolledUp += 1
+            }
+        }
+
+        prevHeadKey = newHead
+        prevTailKey = newTail
+        prevRowsSnapshot = timelineRows
+    }
+
+    // Trigger loading older messages smoothly when approaching the very top (never during search)
+    val shouldTriggerLoadOlder by remember(state.hasMoreHistory, state.isLoadingOlder, searchQuery) {
         derivedStateOf {
-            state.hasMoreHistory &&
+            searchQuery.isBlank() &&
+                state.hasMoreHistory &&
                 !state.isLoadingOlder &&
-                listState.firstVisibleItemIndex == 0 &&
-                listState.firstVisibleItemScrollOffset < 80
+                timelineRows.isNotEmpty() &&
+                listState.firstVisibleItemIndex <= 1 &&
+                listState.firstVisibleItemScrollOffset < 120
         }
     }
     LaunchedEffect(shouldTriggerLoadOlder) {
         if (shouldTriggerLoadOlder) {
             onLoadOlderMessages()
-        }
-    }
-
-    // Auto-scroll to bottom when opening a conversation
-    LaunchedEffect(state.header.conversationId) {
-        if (timelineRows.isNotEmpty()) {
-            listState.scrollToItem(timelineRows.lastIndex)
         }
     }
 
@@ -253,8 +312,7 @@ fun ChatScreen(
                         Modifier
                     },
                 )
-                .imePadding()
-                .navigationBarsPadding(),
+                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // 1. Header (+ sliding in-chat search overlay)
@@ -334,6 +392,30 @@ fun ChatScreen(
                                 )
                             }
                         }
+                    } else if (state.hasMoreHistory && searchQuery.isBlank()) {
+                        item(key = "load_older_btn", contentType = "loader") {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .clip(CircleShape)
+                                            .background(palette.surface2)
+                                            .border(1.dp, palette.divider, CircleShape)
+                                            .clickable(onClick = onLoadOlderMessages)
+                                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = if (state.isEnglish) "Load older messages" else "تحميل رسائل أقدم",
+                                        color = palette.accent,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     items(
@@ -398,9 +480,10 @@ fun ChatScreen(
                             .padding(end = 14.dp, bottom = 14.dp),
                 ) {
                     ScrollToBottomButton(
-                        unreadCount = state.unreadCountOnOpen,
+                        unreadCount = newArrivedWhileScrolledUp,
                         palette = palette,
                         onClick = {
+                            newArrivedWhileScrolledUp = 0
                             if (timelineRows.isNotEmpty()) {
                                 scope.launch { listState.animateScrollToItem(timelineRows.lastIndex) }
                             }

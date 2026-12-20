@@ -64,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -160,6 +161,7 @@ fun ChatComposerContainer(
     onSendVoicePreview: () -> Unit,
     onSelectEmoji: (String) -> Unit,
     onEmojiBackspace: () -> Unit,
+    onInputFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -614,7 +616,12 @@ fun ChatComposerContainer(
                                         ),
                                     cursorBrush = SolidColor(palette.accent),
                                     maxLines = 5,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .onFocusChanged { focus ->
+                                                if (focus.isFocused) onInputFocused()
+                                            },
                                     decorationBox = { inner ->
                                         if (composer.text.isEmpty()) {
                                             Text(
