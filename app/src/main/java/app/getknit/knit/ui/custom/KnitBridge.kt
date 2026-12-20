@@ -553,6 +553,7 @@ class KnitBridge(
     @JavascriptInterface
     fun notifyHomeOverlayVisible(visible: Boolean) {
         _isHomeOverlayVisible.value = visible
+        evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive($visible);")
     }
 
     fun showNativeHomeOverlay() {
@@ -561,19 +562,25 @@ class KnitBridge(
 
     fun showHomeOverlay() {
         _isHomeOverlayVisible.value = true
+        evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
     }
 
     fun openConversationFromHome(conversationId: String) {
         activeConversationIdState = conversationId
-        _isHomeOverlayVisible.value = false
         evaluateJs(
-            "if (typeof openOrStartChat === 'function') openOrStartChat('${escapeJs(conversationId)}');",
+            "if (typeof window.openConversationFromNative === 'function') window.openConversationFromNative('${escapeJs(conversationId)}'); else if (typeof startConversation === 'function') startConversation('${escapeJs(conversationId)}');",
         )
+        // Safety fallback in case JS callback doesn't fire within 180ms
+        mainHandler.postDelayed({
+            if (activeConversationIdState == conversationId && _isHomeOverlayVisible.value) {
+                _isHomeOverlayVisible.value = false
+            }
+        }, 180L)
     }
 
     fun openHomeWebAction(jsCall: String) {
+        evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(false); $jsCall")
         _isHomeOverlayVisible.value = false
-        evaluateJs(jsCall)
     }
 
     fun togglePinFromHome(
@@ -1305,6 +1312,7 @@ class KnitBridge(
                         "active=$targetActiveId forceOpen=$explicitOpenId requests=$pendingRequestsCount",
                 )
                 _homeState.value = buildHomeUiState(initialData)
+            if (_isHomeOverlayVisible.value) evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
                 val jsonStr = sanitizeJsonForJs(json.encodeToString(initialData))
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onInitialData($jsonStr);")
             } catch (e: Exception) {

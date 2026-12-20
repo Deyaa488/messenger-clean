@@ -218,6 +218,7 @@ body {
 .filter-tab:hover { background: var(--surface-3); }
 .filter-tab.active { background: var(--text); color: var(--chat-bg); }
 
+body.native-home-active #sidebar { display: none !important; pointer-events: none !important; }
 .conv-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 8px 12px; }
 .conv-list { scrollbar-width: none; -ms-overflow-style: none; }
 .conv-list::-webkit-scrollbar { width: 0; height: 0; display: none; }
@@ -7022,6 +7023,7 @@ function syncNativeHomeOverlayAfterModal() {
     const sb = document.getElementById('sidebar');
     const anyModal = document.querySelector('.modal-overlay.active, .confirm-modal.active');
     if (sb && !sb.classList.contains('hidden') && !anyModal) {
+      document.body.classList.add('native-home-active');
       window.KnitNative?.notifyHomeOverlayVisible?.(true);
     }
   } catch (_) {}
@@ -8563,6 +8565,21 @@ function renderCreateGroupList() {
   }).join('');
 }
 
+window.setNativeHomeActive = function(active) {
+  try { document.body.classList.toggle('native-home-active', !!active); } catch (_) {}
+};
+window.openConversationFromNative = function(convId) {
+  try {
+    if (typeof startConversation === 'function') startConversation(convId);
+    requestAnimationFrame(function() {
+      try { document.body.classList.remove('native-home-active'); } catch (_) {}
+      try { window.KnitNative?.notifyHomeOverlayVisible?.(false); } catch (_) {}
+    });
+  } catch (e) {
+    console.error('openConversationFromNative error', e);
+    try { window.KnitNative?.notifyHomeOverlayVisible?.(false); } catch (_) {}
+  }
+};
 function startConversation(contactId) {
   if (!contactId) return;
   let conv = state.conversations.find(c => (c.id === contactId || c.contactId === contactId) && !c.archived);

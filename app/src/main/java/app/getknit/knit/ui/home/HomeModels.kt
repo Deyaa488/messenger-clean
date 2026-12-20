@@ -128,6 +128,9 @@ object HomeConversationLogic {
             conv.title
         }
 
+    private val timeFormat = ThreadLocal.withInitial { SimpleDateFormat("HH:mm", Locale.US) }
+    private val dateFormat = ThreadLocal.withInitial { SimpleDateFormat("dd/MM", Locale.US) }
+
     fun formatTimestamp(
         tsMs: Long,
         nowMs: Long = System.currentTimeMillis(),
@@ -140,7 +143,7 @@ object HomeConversationLogic {
             calNow.get(Calendar.YEAR) == calMsg.get(Calendar.YEAR) &&
                 calNow.get(Calendar.DAY_OF_YEAR) == calMsg.get(Calendar.DAY_OF_YEAR)
         if (sameDay) {
-            return SimpleDateFormat("HH:mm", Locale.US).format(Date(tsMs))
+            return timeFormat.get()?.format(Date(tsMs)) ?: ""
         }
         val yesterday =
             Calendar.getInstance().apply {
@@ -153,7 +156,7 @@ object HomeConversationLogic {
         if (isYesterday) {
             return if (isEnglish) "Yesterday" else "أمس"
         }
-        return SimpleDateFormat("dd/MM", Locale.US).format(Date(tsMs))
+        return dateFormat.get()?.format(Date(tsMs)) ?: ""
     }
 
     fun initialsOf(name: String): String {

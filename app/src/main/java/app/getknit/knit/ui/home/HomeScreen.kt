@@ -3,7 +3,11 @@ package app.getknit.knit.ui.home
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.util.Base64
+import android.util.LruCache
 import android.widget.Toast
+import app.getknit.knit.ui.theme.AppEmojiFont
+import app.getknit.knit.ui.theme.EmojiVisualTransformation
+import app.getknit.knit.ui.theme.rememberAppEmojiFontFamily
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -79,6 +83,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,7 +92,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -100,13 +104,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -116,6 +124,8 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private enum class HomeMenuAction {
     PIN,
@@ -139,6 +149,20 @@ private data class HomeMenuItemSpec(
 private enum class HomeConfirmKind {
     CLEAR_HISTORY,
     DELETE_CHAT,
+}
+
+private class LayoutCoordsHolder {
+    var coords: LayoutCoordinates? = null
+}
+
+private object HomeAvatarCache {
+    private val cache = LruCache<Int, ImageBitmap>(64)
+
+    fun get(raw: String): ImageBitmap? = cache.get(raw.hashCode())
+
+    fun put(raw: String, bmp: ImageBitmap) {
+        cache.put(raw.hashCode(), bmp)
+    }
 }
 
 private data class HomeConfirmRequest(
@@ -188,6 +212,8 @@ fun HomeScreen(
             isLiquidGlass = isLiquidGlass,
         )
     val context = LocalContext.current
+    val emojiFont = rememberAppEmojiFontFamily(context)
+    val emojiVisualTransform = remember(emojiFont) { EmojiVisualTransformation(emojiFont) }
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val config = LocalConfiguration.current
@@ -459,14 +485,22 @@ fun HomeScreen(
                         .background(if (palette.isLiquidGlass) Color.Transparent else palette.headerBackground)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val rawProfileName = state.currentUser.name.ifBlank { "Wavon" }
+                val profileNameFontSize =
+                    when {
+                        rawProfileName.length <= 13 -> 15.sp
+                        rawProfileName.length <= 21 -> 13.5.sp
+                        else -> 12.5.sp
+                    }
                 GlassCapsuleContainer(
                     palette = palette,
                     shape = RoundedCornerShape(999.dp),
                     modifier =
                         Modifier
                             .weight(1f)
+                            .height(42.dp)
                             .graphicsLayer {
                                 scaleX = profileScale
                                 scaleY = profileScale
@@ -480,31 +514,35 @@ fun HomeScreen(
                 ) {
                     Row(
                         modifier =
-                            Modifier.padding(
-                                start = if (palette.isLiquidGlass) 5.dp else 2.dp,
-                                end = if (palette.isLiquidGlass) 12.dp else 6.dp,
-                                top = 4.dp,
-                                bottom = 4.dp,
-                            ),
+                            Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    start = if (palette.isLiquidGlass) 4.dp else 2.dp,
+                                    end = if (palette.isLiquidGlass) 12.dp else 6.dp,
+                                ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         HomeAvatar(
-                            name = state.currentUser.name,
+                            name = rawProfileName,
                             avatarDataUrl = state.currentUser.avatar,
                             size = 34.dp,
                             palette = palette,
                             cosmeticFrame = state.currentUser.cosmeticFrame,
                         )
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.Center,
+                        ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
                                 Text(
-                                    text = state.currentUser.name.ifBlank { "Wavon" },
+                                    text = AppEmojiFont.styleEmojis(rawProfileName, emojiFont),
                                     color = palette.textPrimary,
-                                    fontSize = 14.sp,
+                                    fontSize = profileNameFontSize,
+                                    lineHeight = (profileNameFontSize.value + 2f).sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -529,9 +567,10 @@ fun HomeScreen(
                             }
                             if (state.currentUser.status.isNotBlank()) {
                                 Text(
-                                    text = state.currentUser.status,
+                                    text = AppEmojiFont.styleEmojis(state.currentUser.status, emojiFont),
                                     color = palette.textSecondary,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 11.sp,
+                                    lineHeight = 13.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -615,6 +654,7 @@ fun HomeScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 singleLine = true,
+                                visualTransformation = emojiVisualTransform,
                                 textStyle =
                                     TextStyle(
                                         color = palette.textPrimary,
@@ -845,7 +885,7 @@ fun HomeScreen(
                                             }
                                         }
                                         Text(
-                                            text = peer.name,
+                                            text = AppEmojiFont.styleEmojis(peer.name, emojiFont),
                                             color = palette.textPrimary,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium,
@@ -904,11 +944,16 @@ fun HomeScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    items(filteredConversations, key = { it.id }) { conv ->
+                    items(
+                        items = filteredConversations,
+                        key = { it.id },
+                        contentType = { if (it.isCommunity || it.isRoom || it.id == "nearby") "community" else "chat" },
+                    ) { conv ->
                         ConversationRowItem(
                             conv = conv,
                             isActive = conv.id == state.activeConversationId,
                             palette = palette,
+                            emojiFont = emojiFont,
                             isEnglish = isEnglish,
                             onClick = { onOpenConversation(conv.id) },
                             onLongPressStart = { rootPos ->
@@ -1072,7 +1117,7 @@ fun HomeScreen(
                             ) {
                                 // Subtle header showing chat title
                                 Text(
-                                    text = HomeConversationLogic.displayTitleFor(target, isEnglish),
+                                    text = AppEmojiFont.styleEmojis(HomeConversationLogic.displayTitleFor(target, isEnglish), emojiFont),
                                     color = palette.textSecondary,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -1227,13 +1272,6 @@ private fun GlassCapsuleContainer(
         Box(
             modifier =
                 modifier
-                    .shadow(
-                        elevation = if (palette.isDark) 10.dp else 6.dp,
-                        shape = shape,
-                        clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.22f),
-                        spotColor = Color.Black.copy(alpha = 0.24f),
-                    )
                     .clip(shape)
                     .background(palette.glassCapsuleBrush())
                     .border(BorderStroke(1.dp, palette.glassBorderBrush()), shape),
@@ -1286,7 +1324,7 @@ private fun HeaderIconAction(
             shape = CircleShape,
             modifier =
                 Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .clickable(
                         interactionSource = interaction,
@@ -1384,6 +1422,7 @@ private fun ConversationRowItem(
     conv: HomeConversationRow,
     isActive: Boolean,
     palette: HomePalette,
+    emojiFont: FontFamily?,
     isEnglish: Boolean,
     onClick: () -> Unit,
     onLongPressStart: (Offset) -> Unit,
@@ -1391,7 +1430,7 @@ private fun ConversationRowItem(
     onLongPressEnd: () -> Unit,
     onLongPressCancel: () -> Unit,
 ) {
-    var rowRootOrigin by remember { mutableStateOf(Offset.Zero) }
+    val coordsHolder = remember { LayoutCoordsHolder() }
     val isComm = conv.isCommunity || conv.isRoom || conv.id == "nearby"
     val displayName = HomeConversationLogic.displayTitleFor(conv, isEnglish)
     val showBadge =
@@ -1411,8 +1450,8 @@ private fun ConversationRowItem(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .onGloballyPositioned { coords ->
-                    rowRootOrigin = coords.boundsInRoot().topLeft
+                .onPlaced { coords ->
+                    coordsHolder.coords = coords
                 }
                 .clip(RoundedCornerShape(14.dp))
                 .pointerInput(conv.id) {
@@ -1449,7 +1488,8 @@ private fun ConversationRowItem(
                             onClick()
                         } else if (timedOut && !movedBeyondSlop) {
                             longPressed = true
-                            onLongPressStart(rowRootOrigin + currentPos)
+                            val origin = coordsHolder.coords?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
+                            onLongPressStart(origin + currentPos)
                             var finished = false
                             while (!finished) {
                                 val event = awaitPointerEvent()
@@ -1463,7 +1503,8 @@ private fun ConversationRowItem(
                                     finished = true
                                 } else {
                                     change.consume()
-                                    onLongPressMove(rowRootOrigin + change.position)
+                                    val moveOrigin = coordsHolder.coords?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
+                                    onLongPressMove(moveOrigin + change.position)
                                 }
                             }
                         }
@@ -1526,7 +1567,7 @@ private fun ConversationRowItem(
                             )
                         }
                         Text(
-                            text = displayName,
+                            text = AppEmojiFont.styleEmojis(displayName, emojiFont),
                             color = palette.textPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1635,7 +1676,7 @@ private fun ConversationRowItem(
                             }
 
                         Text(
-                            text = previewText,
+                            text = AppEmojiFont.styleEmojis(previewText, emojiFont),
                             color = palette.textSecondary,
                             fontSize = if (conv.lastMessageIsTiny) 11.5.sp else 13.sp,
                             maxLines = 1,
@@ -1735,7 +1776,22 @@ private fun HomeAvatar(
                 )
             }
         } else {
-            val bitmap = remember(avatarDataUrl) { decodeAvatarDataUrl(avatarDataUrl) }
+            val cachedBitmap = remember(avatarDataUrl) { avatarDataUrl?.let { HomeAvatarCache.get(it) } }
+            val bitmap by produceState<ImageBitmap?>(initialValue = cachedBitmap, key1 = avatarDataUrl) {
+                val raw = avatarDataUrl
+                if (raw.isNullOrBlank()) {
+                    value = null
+                } else {
+                    val hit = HomeAvatarCache.get(raw)
+                    if (hit != null) {
+                        value = hit
+                    } else {
+                        val decoded = withContext(Dispatchers.Default) { decodeAvatarDataUrl(raw) }
+                        if (decoded != null) HomeAvatarCache.put(raw, decoded)
+                        value = decoded
+                    }
+                }
+            }
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap,
