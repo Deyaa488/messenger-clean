@@ -330,30 +330,47 @@ class MainActivity : ComponentActivity() {
     private fun isAllowedNotificationRoute(route: String): Boolean =
         route == "requests" || (route.startsWith("chat/") && route.length > 5 && !route.contains(".."))
 
-    /** Parse an ACTION_SEND intent into the [ShareInbox]. Other intents (incl. the launcher) are ignored. */
+    /** Parse an ACTION_SEND or ACTION_SEND_MULTIPLE intent into the [ShareInbox]. Other intents are ignored. */
     private fun handleShareIntent(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-        // A shared text that IS a contact link or a relay invite is an import, not a message draft — the
-        // Android-idiomatic route for a link on 12+, where an unverified https link opens in the browser
-        // rather than here.
-        if (contactLinkFrom(intent.action, null, text) != null || relayInviteFrom(intent.action, null, text) != null) return
-        // EXTRA_STREAM is read-granted for any stream our filters accept, which since ADR 2026-09.qq2r is
-        // any type at all. It is also whatever the sender wrote: a file:// path or a URI on our own provider
-        // would be read with Knit's permissions, so it is carried here unread and the chat refuses one through
-        // OutsideUris before anything opens it (#284, ADR 2026-11.vdx4).
-        // The split is by *destination*, not by grant: an image can be attached in any
-        // thread, while a file is offered only in DMs and groups, so the two ride separate fields and the
-        // chat screen says so when it cannot take one. A video rides the image field: like a picture it is re-encoded
-        // and can go to any thread, the Nearby room included (ADR 2026-10.hmfe).
-        val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.toString()
-        val isImage = intent.type?.let { it.startsWith("image/") || it.startsWith("video/") } == true
+        if (action == Intent.ACTION_SEND &&
+            (contactLinkFrom(action, null, text) != null || relayInviteFrom(action, null, text) != null)
+        ) {
+            return
+        }
+        val collectedUris = LinkedHashSet<String>()
+        if (action == Intent.ACTION_SEND_MULTIPLE) {
+            IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?.mapNotNull { it?.toString() }
+                ?.forEach { collectedUris.add(it) }
+        } else {
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?.toString()
+                ?.let { collectedUris.add(it) }
+        }
+        if (collectedUris.isEmpty()) {
+            intent.clipData?.let { clip ->
+                for (i in 0 until clip.itemCount) {
+                    clip.getItemAt(i)?.uri?.toString()?.let { collectedUris.add(it) }
+                }
+            }
+        }
+        val uriList = collectedUris.toList().take(5)
+        val firstStream = uriList.firstOrNull()
+        val resolvedType =
+            intent.type?.takeIf { it.isNotBlank() && it != "*/*" }
+                ?: firstStream?.let { runCatching { contentResolver.getType(Uri.parse(it)) }.getOrNull() }
+                ?: intent.type
+        val isImageOrVideo = resolvedType?.let { it.startsWith("image/") || it.startsWith("video/") } == true
         shareInbox.offer(
             SharedContent(
                 text = text,
-                imageUri = stream?.takeIf { isImage },
-                fileUri = stream?.takeIf { !isImage },
-                imageType = intent.type?.takeIf { isImage && stream != null },
+                imageUri = firstStream?.takeIf { isImageOrVideo },
+                fileUri = firstStream?.takeIf { !isImageOrVideo },
+                imageType = resolvedType?.takeIf { isImageOrVideo && firstStream != null },
+                imageUris = if (isImageOrVideo) uriList else emptyList(),
             ),
         )
     }

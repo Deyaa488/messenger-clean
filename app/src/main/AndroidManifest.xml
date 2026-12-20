@@ -139,6 +139,13 @@
                 <data android:mimeType="image/*" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="image/*" />
+            </intent-filter>
             <!-- Contact links (docs/CONTACT_CARD.md): https://getknit.app/c#<card> — the card rides the
                  fragment, which never reaches the server. autoVerify needs getknit.app to publish
                  /.well-known/assetlinks.json listing BOTH signing certificates (Play App Signing and the

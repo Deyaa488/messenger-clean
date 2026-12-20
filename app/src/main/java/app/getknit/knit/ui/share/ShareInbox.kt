@@ -31,14 +31,19 @@ data class SharedContent(
     val fileUri: String? = null,
     val imageType: String? = null,
     val ownFile: OwnFile? = null,
+    val imageUris: List<String> = emptyList(),
 ) {
+    /** All shared image/video URIs in order (supports both single ACTION_SEND and ACTION_SEND_MULTIPLE). */
+    fun allImageUris(): List<String> =
+        if (imageUris.isNotEmpty()) imageUris else listOfNotNull(imageUri)
+
     /** No text worth a draft and nothing to attach. */
     val isEmpty: Boolean
-        get() = text.isNullOrBlank() && listOfNotNull(imageUri, fileUri, ownFile).isEmpty()
+        get() = text.isNullOrBlank() && imageUris.isEmpty() && listOfNotNull(imageUri, fileUri, ownFile).isEmpty()
 
     /** True when the payload is a file and nothing a room could take, so only a DM or a group can receive it. */
     val fileOnly: Boolean
-        get() = text.isNullOrBlank() && imageUri == null && (fileUri != null || ownFile != null)
+        get() = text.isNullOrBlank() && imageUri == null && imageUris.isEmpty() && (fileUri != null || ownFile != null)
 }
 
 /**

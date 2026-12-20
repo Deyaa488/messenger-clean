@@ -2985,12 +2985,12 @@ body {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(24, 30, 42, 0.86);
-  color: var(--text, #f5f7fa);
+  border: 1px solid var(--btn-circle-border, rgba(15, 23, 42, 0.12));
+  background: var(--btn-circle-bg, var(--surface, #ffffff));
+  color: var(--text, #0f172a);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4379,53 +4379,7 @@ body.liquid-glass #imageViewerReply {
 <input type="file" id="fileInput" hidden />
 <input type="file" id="avatarInput" accept="image/*" hidden />
 
-<div class="modal-overlay" id="newChatModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h2 data-i18n-ar="محادثة أو مجموعة جديدة" data-i18n-en="New Chat or Group">محادثة أو مجموعة جديدة</h2>
-      <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="modal-body">
-      <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <button class="btn btn-primary" id="addContactBtn" style="flex:1;">
-          <svg style="width:16px;height:16px;"><use href="#i-plus"/></svg>
-          <span data-i18n-ar="إضافة صديق (QR / رابط)" data-i18n-en="Add Friend (QR / Link)">إضافة صديق (QR / رابط)</span>
-        </button>
-        <button class="btn btn-secondary" id="nativeContactsGroupBtn" style="flex:1;" data-i18n-ar="إنشاء مجموعة مشفرة" data-i18n-en="Create Encrypted Group">
-          إنشاء مجموعة مشفرة
-        </button>
-      </div>
-      <div class="search-wrap" style="padding: 0 0 12px;">
-        <svg><use href="#i-search"/></svg>
-        <input class="search-input" id="newChatSearch" placeholder="ابحث في الأجهزة المتصلة وجهات الاتصال..." data-i18n-placeholder-ar="ابحث في الأجهزة المتصلة وجهات الاتصال..." data-i18n-placeholder-en="Search connected devices and contacts..." />
-      </div>
-      <div id="newChatList"></div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="createGroupModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h2 data-i18n-ar="إنشاء مجموعة مشفرة جديدة" data-i18n-en="Create Encrypted Group">إنشاء مجموعة مشفرة جديدة</h2>
-      <button class="icon-btn" data-close><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="modal-body">
-      <div class="form-group" style="margin-bottom:12px;">
-        <label data-i18n-ar="اسم المجموعة" data-i18n-en="Group Name">اسم المجموعة</label>
-        <input class="form-input" id="groupNameInput" maxlength="50" placeholder="مثال: فريق العمل، العائلة..." data-i18n-placeholder-ar="مثال: فريق العمل، العائلة..." data-i18n-placeholder-en="e.g., Team, Family..." />
-      </div>
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-        <label style="font-size:12px; font-weight:600; color:var(--text-2);" data-i18n-ar="اختر الأعضاء (حتى 7 أجهزة)" data-i18n-en="Select members (up to 7 devices)">اختر الأعضاء (حتى 7 أجهزة)</label>
-        <span id="groupSelectedCount" style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n-ar="0 محدد" data-i18n-en="0 selected">0 محدد</span>
-      </div>
-      <div id="createGroupMembersList" style="max-height:240px; overflow-y:auto; margin-bottom:14px; border:1px solid var(--border); border-radius:12px; padding:6px;"></div>
-      <button class="btn btn-primary btn-block" id="confirmCreateGroupBtn" data-i18n-ar="إنشاء المجموعة وبدء المحادثة" data-i18n-en="Create Group & Start Chat">
-        إنشاء المجموعة وبدء المحادثة
-      </button>
-    </div>
-  </div>
-</div>
+<!-- #newChatModal & #createGroupModal migrated to native Compose NewChatScreen -->
 
 <div class="modal-overlay" id="addContactModal">
   <div class="modal">
@@ -4938,14 +4892,20 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         uiState.hasUserOpenedChat = true;
       } else if (document.body.classList.contains('native-app') || window.innerWidth <= 768) {
         if (!uiState.hasUserOpenedChat) {
-          const _savedNav = (typeof loadScrollState === 'function') ? loadScrollState() : null;
-          const _restoreId = _savedNav && _savedNav.lastActiveConvId;
-          if (_restoreId && getConversation(_restoreId)) {
-            state.activeConversationId = _restoreId;
-            uiState.hasUserOpenedChat = true;
-            uiState._restoredFromProcessDeath = _restoreId;
-          } else {
+          const _nativeHomeManaged = !!(window.KnitNative && typeof window.KnitNative.notifyHomeOverlayVisible === 'function');
+          if (_nativeHomeManaged) {
             state.activeConversationId = null;
+            uiState._restoredFromProcessDeath = null;
+          } else {
+            const _savedNav = (typeof loadScrollState === 'function') ? loadScrollState() : null;
+            const _restoreId = _savedNav && _savedNav.lastActiveConvId;
+            if (_restoreId && getConversation(_restoreId)) {
+              state.activeConversationId = _restoreId;
+              uiState.hasUserOpenedChat = true;
+              uiState._restoredFromProcessDeath = _restoreId;
+            } else {
+              state.activeConversationId = null;
+            }
           }
         }
       } else if (data.activeConversationId && (!state.activeConversationId || !getConversation(state.activeConversationId))) {
@@ -6710,6 +6670,8 @@ function syncNativeHomeOverlayAfterModal() {
   try {
     const inChat = !!(uiState && uiState.hasUserOpenedChat && state && state.activeConversationId) || document.body.classList.contains('chat-view-active') || (document.getElementById('chatActive') && !document.getElementById('chatActive').hidden);
     const anyModal = document.querySelector('.modal-overlay.active, .confirm-modal.active');
+    const imgViewerOpen = !!document.querySelector('#imageViewer.active');
+    window.KnitNative?.setWebOverlayBlockingSwipe?.(!!(anyModal || imgViewerOpen));
     if (!inChat && !anyModal) {
       document.body.classList.add('native-home-active');
       window.KnitNative?.notifyHomeOverlayVisible?.(true);
@@ -6722,7 +6684,13 @@ function openModal(id) {
       window.KnitNative.openNativeDevConsole();
     }
     return;
-  } const el = document.getElementById(id); if (el) { el.dataset.openedAt = String(Date.now()); el.classList.add('active'); } }
+  }
+  if (id === 'newChatModal' || id === 'createGroupModal') {
+    if (window.KnitNative && typeof window.KnitNative.openNativeNewChat === 'function') {
+      window.KnitNative.openNativeNewChat();
+    }
+    return;
+  } const el = document.getElementById(id); if (el) { el.dataset.openedAt = String(Date.now()); el.classList.add('active'); window.KnitNative?.setWebOverlayBlockingSwipe?.(true); } }
 function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); syncNativeHomeOverlayAfterModal(); }
 function closeAllModals(skipNativeSync) {
   $$('.modal-overlay').forEach(m => m.classList.remove('active'));
@@ -8169,6 +8137,7 @@ function applyTheme() {
    ============================================================ */
 function renderNewChatList(query = '') {
   const list = $('#newChatList');
+  if (!list) return;
   const q = query.trim().toLowerCase();
   const contacts = state.contacts.filter(c => c.id !== 'nearby' && (!q || c.name.toLowerCase().includes(q)));
   if (contacts.length === 0) {
@@ -8234,6 +8203,7 @@ let selectedGroupMembers = new Set();
 function renderCreateGroupList() {
   const listEl = $('#createGroupMembersList');
   const countEl = $('#groupSelectedCount');
+  if (!listEl) return;
   if (!listEl) return;
   const peers = (state.contacts || []).filter(c => c.id !== 'nearby' && !c.isRoom && !c.isGroup);
   if (countEl) countEl.textContent = (document.documentElement.lang === 'en') ? `${selectedGroupMembers.size} selected` : `${selectedGroupMembers.size} محدد`;
@@ -8696,6 +8666,11 @@ function initInteractiveSwipeBack() {
     }
 
     const sidebar = $('#sidebar');
+    // Native Android SwipeBackWebViewContainer owns chat-level edge swipe-back in fixed coordinates
+    // so WebView translation never causes clientX feedback jitter.
+    if (!sidebar && window.KnitNative && typeof window.KnitNative.notifyHomeOverlayVisible === 'function') {
+      return null;
+    }
     const chat = $('.chat');
     const chatActive = $('#chatActive');
     const isChatOpen = (sidebar && sidebar.classList.contains('hidden')) || (chatActive && !chatActive.hidden);
@@ -9141,7 +9116,7 @@ function initMessageGestures() {
         save();
         window._activeViewOnceId = msg.id;
         $('#imageViewerImg').src = msg.data || '';
-        $('#imageViewer').classList.add('active');
+        $('#imageViewer').classList.add('active'); window.KnitNative?.setWebOverlayBlockingSwipe?.(true);
         msg.data = null;
         renderMessages();
       }
@@ -9201,7 +9176,7 @@ function initMessageGestures() {
     const img = e.target.closest('[data-view-image]');
     if (img) {
       if (Date.now() - (window._lastSwipeTs || 0) < 350) return; if (Date.now() - (window._lastContextMenuTs || 0) < 450) return; window._viewerMsgId = img.dataset.msgId; if (window._resetImageViewer) window._resetImageViewer(); $('#imageViewerImg').src = img.dataset.viewImage;
-      $('#imageViewer').classList.add('active'); window.resetMessageGestures?.();
+      $('#imageViewer').classList.add('active'); window.KnitNative?.setWebOverlayBlockingSwipe?.(true); window.resetMessageGestures?.();
       return;
     }
 
@@ -9408,8 +9383,10 @@ function updateRequestsBanner() {
   const count = state.requestCount || 0;
   if (count > 0) {
     banner.hidden = false;
-    $('#requestsBadgeCount').textContent = count;
-    $('#requestsBannerText').textContent = count === 1 ? _t('طلب مراسلة جديد بانتظار القبول', '1 new message request pending') : _t(`${count} طلبات مراسلة جديدة`, `${count} new message requests`);
+    const _rbc = $('#requestsBadgeCount');
+    if (_rbc) _rbc.textContent = count;
+    const _rbt = $('#requestsBannerText');
+    if (_rbt) _rbt.textContent = count === 1 ? _t('طلب مراسلة جديد بانتظار القبول', '1 new message request pending') : _t(`${count} طلبات مراسلة جديدة`, `${count} new message requests`);
   } else {
     banner.hidden = true;
   }
@@ -9539,8 +9516,9 @@ const saveDebounced = debounce(() => save(), 250);
 function bindEvents() {
   document.addEventListener('selectstart', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
   window.openNewChatModalFromNative = function() {
-    renderNewChatList();
-    openModal('newChatModal');
+    if (window.KnitNative && typeof window.KnitNative.openNativeNewChat === 'function') {
+      window.KnitNative.openNativeNewChat();
+    }
   };
   $('#newChatBtn')?.addEventListener('click', window.openNewChatModalFromNative);
   $('#settingsBtn')?.addEventListener('click', () => {
@@ -10514,8 +10492,8 @@ function bindEvents() {
     });
   });
 
-  $('#newChatSearch').addEventListener('input', debounce((e) => renderNewChatList(e.target.value), 150));
-  $('#newChatList').addEventListener('click', (e) => {
+  $('#newChatSearch')?.addEventListener('input', debounce((e) => renderNewChatList(e.target.value), 150));
+  $('#newChatList')?.addEventListener('click', (e) => {
     const row = e.target.closest('.contact-row');
     if (!row) return;
     startConversation(row.dataset.contactId);
@@ -10528,7 +10506,7 @@ function bindEvents() {
       openModal('addContactModal');
     }
   };
-  $('#addContactBtn').addEventListener('click', openNativeAddContact);
+  $('#addContactBtn')?.addEventListener('click', openNativeAddContact);
   const qrBtn = $('#qrAddContactBtn');
   if (qrBtn) qrBtn.addEventListener('click', openNativeAddContact);
   const openNativeAddBtn = $('#openNativeAddContactBtn');
@@ -10910,7 +10888,7 @@ function bindEvents() {
       if (window.closeEmojiPicker) window.closeEmojiPicker();
     }
   });
-window.closeImageViewer = function(fromBackground) {
+window.closeImageViewer = function(fromBackground) { window.KnitNative?.setWebOverlayBlockingSwipe?.(false);
     $('#imageViewer')?.classList.remove('active');
     const img = $('#imageViewerImg');
     if (img) {
@@ -10945,7 +10923,7 @@ window.closeImageViewer = function(fromBackground) {
     }
     const img = $('#imageViewerImg');
     if (img) { img.src = dataUri; }
-    $('#imageViewer')?.classList.add('active');
+    $('#imageViewer')?.classList.add('active'); window.KnitNative?.setWebOverlayBlockingSwipe?.(true);
   };
   window.KnitBridge.onViewOnceConsumed = function(msgId, showAlreadyToast) {
     state.conversations.forEach(c => {

@@ -89,6 +89,10 @@ import app.getknit.knit.ui.devconsole.DevConsoleMuteRow
 import app.getknit.knit.ui.devconsole.DevConsoleUiState
 import app.getknit.knit.ui.devconsole.DevConsoleUserRow
 import app.getknit.knit.ui.home.HomeUserHeader
+import app.getknit.knit.ui.newchat.NewChatContactRow
+import app.getknit.knit.ui.newchat.NewChatUiState
+import app.getknit.knit.ui.share.OwnFile
+import app.getknit.knit.ui.share.SharedContent
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.invite.ShareStorageException
 import app.getknit.knit.ui.invite.launchApkShareChooser
@@ -394,8 +398,21 @@ class KnitBridge(
     private val _devConsoleState = MutableStateFlow(DevConsoleUiState())
     val devConsoleState: StateFlow<DevConsoleUiState> = _devConsoleState.asStateFlow()
 
+    private val _isNewChatOpen = MutableStateFlow(false)
+    val isNewChatOpen: StateFlow<Boolean> = _isNewChatOpen.asStateFlow()
+
+    private val _newChatState = MutableStateFlow(NewChatUiState())
+    val newChatState: StateFlow<NewChatUiState> = _newChatState.asStateFlow()
+
+    @Volatile private var pendingSharedText: String? = null
+    @Volatile private var pendingSharedFileUri: Uri? = null
+    @Volatile private var pendingSharedOwnFile: OwnFile? = null
+
     private val _isCallOverlayActive = MutableStateFlow(false)
     val isCallOverlayActive: StateFlow<Boolean> = _isCallOverlayActive.asStateFlow()
+
+    private val _isWebOverlayBlockingSwipe = MutableStateFlow(false)
+    val isWebOverlayBlockingSwipe: StateFlow<Boolean> = _isWebOverlayBlockingSwipe.asStateFlow()
 
     @Volatile
     private var lastChatOpenMs: Long = 0L
@@ -498,6 +515,7 @@ class KnitBridge(
         pushAutoDownloadUpdatesState(autoDownloadUpdatesEnabled)
         pushAppUiSettingsToJs()
         p2pUpdateEngine?.state?.value?.let { pushP2pUpdateState(it) }
+        flushPendingSharedPayloadsIfReady()
     }
 
     fun onResumeFromKotlin() {
@@ -521,6 +539,10 @@ class KnitBridge(
         debugLog("[NATIVE->KT] openConversationFromNative(conversationId=$conversationId)")
         activeConversationIdState = conversationId
         shouldOpenMobileChat = true
+        lastChatOpenMs = System.currentTimeMillis()
+        _chatSwipeBackState.value = ChatSwipeBackState()
+        _isNewChatOpen.value = false
+        _isHomeOverlayVisible.value = false
         notifier?.setVisibleConversation(conversationId)
         scope.launch {
             withContext(Dispatchers.IO) {
@@ -535,14 +557,6 @@ class KnitBridge(
             }
             markConversationRead(conversationId)
 
-            val shared = shareInbox?.consume()
-            if (shared != null) {
-                val uriStr = shared.imageUri ?: shared.fileUri
-                if (!uriStr.isNullOrBlank()) {
-                    runCatching { handleSelectedUri(uriStr.toUri()) }
-                }
-            }
-
             if (pageLoaded || jsReady) {
                 getInitialDataInternal(forceOpenId = conversationId)
                 debugLog("[KT->JS] firing onOpenConversation($conversationId)")
@@ -551,6 +565,73 @@ class KnitBridge(
                         "window.KnitBridge.onOpenConversation('${escapeJs(conversationId)}');",
                 )
             }
+
+            val shared = shareInbox?.consume()
+            if (shared != null) {
+                handleIncomingSharePayload(shared)
+            }
+        }
+    }
+
+    private fun handleIncomingSharePayload(shared: SharedContent) {
+        val text = shared.text?.trim()?.takeIf { it.isNotEmpty() }
+        if (text != null) {
+            pendingSharedText = text
+        }
+        val imageUriStrings = shared.allImageUris()
+        val isVideo = shared.imageType?.startsWith("video/") == true
+        when {
+            imageUriStrings.isNotEmpty() && !isVideo -> {
+                val parsedUris = imageUriStrings.mapNotNull { runCatching { it.toUri() }.getOrNull() }
+                if (parsedUris.isNotEmpty()) {
+                    debugLog("[SHARE->KT] Routing ${parsedUris.size} shared image(s) directly into native MediaEditor")
+                    handleSelectedImageUris(parsedUris)
+                }
+            }
+            imageUriStrings.isNotEmpty() && isVideo -> {
+                runCatching { imageUriStrings.first().toUri() }.getOrNull()?.let { pendingSharedFileUri = it }
+            }
+            shared.ownFile != null -> {
+                pendingSharedOwnFile = shared.ownFile
+            }
+            !shared.fileUri.isNullOrBlank() -> {
+                runCatching { shared.fileUri.toUri() }.getOrNull()?.let { pendingSharedFileUri = it }
+            }
+        }
+        flushPendingSharedPayloadsIfReady()
+    }
+
+    private fun flushPendingSharedPayloadsIfReady() {
+        if (!pageLoaded && !jsReady) return
+        val textToInject = pendingSharedText
+        if (textToInject != null) {
+            pendingSharedText = null
+            val escaped = escapeJs(textToInject)
+            evaluateJs(
+                "(function(){ try { var inp = document.getElementById('msgInput'); if (inp) { inp.value = inp.value ? (inp.value + '\n' + '$escaped') : '$escaped'; inp.dispatchEvent(new Event('input', { bubbles: true })); } } catch(_) {} })();",
+            )
+        }
+        val fileUri = pendingSharedFileUri
+        if (fileUri != null) {
+            pendingSharedFileUri = null
+            runCatching { handleSelectedUri(fileUri) }
+        }
+        val own = pendingSharedOwnFile
+        if (own != null) {
+            pendingSharedOwnFile = null
+            val token = "staged_" + UUID.randomUUID().toString()
+            stagedAttachments[token] =
+                StagedAttachment(
+                    uri = null,
+                    name = own.name,
+                    size = own.bytes.size.toLong(),
+                    mime = own.mime,
+                    inMemoryBytes = own.bytes,
+                )
+            evaluateJs(
+                "if (window.KnitBridge && window.KnitBridge.onAttachmentStaged) " +
+                    "window.KnitBridge.onAttachmentStaged('${escapeJs(token)}', '${escapeJs(own.name)}', ${own.bytes.size}, '${escapeJs(own.mime)}', '');",
+            )
         }
     }
 
@@ -561,6 +642,24 @@ class KnitBridge(
         debugLog("[JS->KT] getInitialData() shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
         getInitialDataInternal(forceOpenId = target)
         pushAppUiSettingsToJs()
+        flushPendingSharedPayloadsIfReady()
+    }
+
+    @JavascriptInterface
+    fun setWebOverlayBlockingSwipe(blocking: Boolean) {
+        _isWebOverlayBlockingSwipe.value = blocking
+    }
+
+    fun closeChatFromNativeSwipe() {
+        _chatSwipeBackState.value = ChatSwipeBackState()
+        _isWebOverlayBlockingSwipe.value = false
+        shouldOpenMobileChat = false
+        notifier?.setVisibleConversation(null)
+        _isHomeOverlayVisible.value = true
+        evaluateJs(
+            "if (typeof closeChatOnMobile === 'function') closeChatOnMobile(); " +
+                "if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);",
+        )
     }
 
     @JavascriptInterface
@@ -638,6 +737,83 @@ class KnitBridge(
     fun openHomeWebAction(jsCall: String) {
         evaluateJs(jsCall)
         _isHomeOverlayVisible.value = false
+    }
+
+    fun isRecentlyOpeningChat(): Boolean =
+        shouldOpenMobileChat && (System.currentTimeMillis() - lastChatOpenMs) < 2500L
+
+    @JavascriptInterface
+    fun openNativeNewChat() {
+        openNewChatNative()
+    }
+
+    fun openNewChatNative() {
+        _isNewChatOpen.value = true
+        refreshNewChatState()
+    }
+
+    fun closeNewChatNative() {
+        _isNewChatOpen.value = false
+        _newChatState.value = _newChatState.value.copy(isCreatingGroup = false)
+    }
+
+    fun createGroupFromNative(
+        memberIds: List<String>,
+        groupName: String,
+    ) {
+        val cleaned = memberIds.filter { it.isNotBlank() && it != Conversations.NEARBY && !it.startsWith("g-") }.distinct().take(7)
+        if (cleaned.isEmpty()) return
+        _newChatState.value = _newChatState.value.copy(isCreatingGroup = true)
+        createGroupChat(json.encodeToString(cleaned), groupName)
+    }
+
+    fun refreshNewChatState() {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val myId = identity.nodeId()
+                val dir = peerRepository.observeDirectory().first()
+                val onlineIds = meshController.neighbors.value.map { it.nodeId }.toSet()
+                val verifiedSet =
+                    moderationEngine
+                        .snapshot(includeAuditLog = false)
+                        .verifiedUsers
+                        .map { it.trim().lowercase() }
+                        .toSet()
+
+                val rows =
+                    dir.peers
+                        .asSequence()
+                        .filter { it.nodeId.isNotBlank() && it.nodeId != myId && !it.nodeId.startsWith("g-") }
+                        .map { p ->
+                            val label = dir.label(p.nodeId).text.ifBlank { displayNameFor(p.name, p.nodeId) }
+                            val isOnline = p.nodeId in onlineIds
+                            val bio = p.bio.trim()
+                            NewChatContactRow(
+                                nodeId = p.nodeId,
+                                name = label,
+                                status = bio,
+                                avatar = cachedAvatarB64(p.avatarHash),
+                                online = isOnline,
+                                verified = p.nodeId.trim().lowercase() in verifiedSet,
+                                isNearby = p.nodeId == Conversations.NEARBY,
+                            )
+                        }
+                        .sortedWith(
+                            compareByDescending<NewChatContactRow> { it.online }
+                                .thenBy { it.name.lowercase() },
+                        )
+                        .toList()
+
+                _newChatState.value =
+                    NewChatUiState(
+                        contacts = rows,
+                        onlineCount = rows.count { it.online },
+                        isCreatingGroup = _newChatState.value.isCreatingGroup,
+                    )
+            } catch (e: Exception) {
+                Log.e(KNIT_UI_TAG, "Error refreshing NewChatState", e)
+            }
+        }
     }
 
     fun togglePinFromHome(
@@ -1512,7 +1688,7 @@ class KnitBridge(
             try {
                 val newest = messageRepository.newestSentAt(conversationId) ?: System.currentTimeMillis()
                 settingsStore.setLastReadAt(conversationId, maxOf(newest, System.currentTimeMillis()))
-                if (Conversations.kindFor(conversationId) == ConversationKind.DM) {
+                if (!isDevGhostReadEnabled() && Conversations.kindFor(conversationId) == ConversationKind.DM) {
                     val myNodeId = identity.nodeId()
                     val msgs = messageRepository.observeNewestMessages(conversationId, INITIAL_HISTORY_PAGE_SIZE).first()
                     val targetMsg = if (messageId.isNotBlank()) {
@@ -1604,6 +1780,11 @@ class KnitBridge(
 
                 debugLog("[KT->ENGINE] Group created/updated groupId=$groupId members=${members.size}")
                 withContext(Dispatchers.Main) {
+                    lastChatOpenMs = System.currentTimeMillis()
+                    _chatSwipeBackState.value = ChatSwipeBackState()
+                    _newChatState.value = _newChatState.value.copy(isCreatingGroup = false)
+                    _isNewChatOpen.value = false
+                    _isHomeOverlayVisible.value = false
                     if (!conversationMessageJobs.containsKey(groupId)) {
                         attachConversationCollector(groupId)
                     }
@@ -1614,6 +1795,7 @@ class KnitBridge(
                     )
                 }
             } catch (e: Exception) {
+                _newChatState.value = _newChatState.value.copy(isCreatingGroup = false)
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تعذر إنشاء المجموعة", "Could not create group"))}: ${escapeJs(e.message ?: "")}');")
             }
         }
@@ -3986,6 +4168,38 @@ class KnitBridge(
         val id = activeCallId ?: calls.state.value?.id ?: return
         scope.launch {
             runCatching { calls.answer(id) }
+        }
+    }
+
+    @JavascriptInterface
+    fun setCallMuted(muted: Boolean) {
+        debugLog("[JS->KT] setCallMuted(muted=$muted)")
+        scope.launch {
+            runCatching { callManager?.setMuted(muted) }
+        }
+    }
+
+    @JavascriptInterface
+    fun setCallSpeaker(speaker: Boolean) {
+        debugLog("[JS->KT] setCallSpeaker(speaker=$speaker)")
+        runCatching {
+            val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                if (speaker) {
+                    val spk =
+                        am.availableCommunicationDevices.firstOrNull {
+                            it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                        }
+                    if (spk != null) {
+                        am.setCommunicationDevice(spk)
+                    }
+                } else {
+                    am.clearCommunicationDevice()
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = speaker
+            }
         }
     }
 
