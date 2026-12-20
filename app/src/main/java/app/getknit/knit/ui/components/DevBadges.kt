@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -58,16 +59,33 @@ private val DEV_BADGE_BLUE = Color(0xFF1D9BF0)
 @Composable
 fun DevVerifiedBadgeIcon(
     modifier: Modifier = Modifier,
-    size: Dp = 16.dp,
+    size: Dp = 18.dp,
 ) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
+        val c = Offset(w / 2f, h / 2f)
+        val glowRadius = maxOf(w, h) * 0.78f
+        drawCircle(
+            brush =
+                Brush.radialGradient(
+                    colorStops =
+                        arrayOf(
+                            0.0f to Color(0xFF38BDF8).copy(alpha = 0.36f),
+                            0.52f to DEV_BADGE_BLUE.copy(alpha = 0.16f),
+                            1.0f to Color.Transparent,
+                        ),
+                    center = c,
+                    radius = glowRadius,
+                ),
+            radius = glowRadius,
+            center = c,
+        )
         val radius = minOf(w, h) * 0.46f
         drawCircle(
             color = DEV_BADGE_BLUE,
             radius = radius,
-            center = Offset(w / 2f, h / 2f),
+            center = c,
         )
         val checkPath =
             Path().apply {

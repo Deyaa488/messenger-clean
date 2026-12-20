@@ -1617,7 +1617,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    input, textarea, [contenteditable="true"] { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
    .verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-inline-start: 5px; vertical-align: -2px; flex-shrink: 0; }
    .verified-badge svg { width: 16px; height: 16px; display: block; }
-   .verified-badge.user-verified { color: #1D9BF0; flex-shrink: 0; }
+   .verified-badge.user-verified { color: #1D9BF0; width: 18px; height: 18px; overflow: visible; flex-shrink: 0; }
+   .verified-badge.user-verified svg { width: 18px; height: 18px; filter: drop-shadow(0 0 3px rgba(29, 155, 240, 0.48)) drop-shadow(0 0 6.5px rgba(56, 189, 248, 0.22)); }
    .verified-badge.user-verified svg .badge-bg { fill: #1D9BF0; }
    .verified-badge.user-verified svg .badge-check { fill: #FFFFFF; }
    .msg-bubble.dev-colored { border: 1px solid rgba(255,255,255,0.14); }
@@ -2063,6 +2064,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    }
    .msg-sender-header .verified-badge,
    .msg-sender-header .verified-badge svg { width: 14px; height: 14px; margin-inline-start: 2px; }
+   .msg-sender-header .verified-badge.user-verified,
+   .msg-sender-header .verified-badge.user-verified svg { width: 16px; height: 16px; margin-inline-start: 3px; }
    .msg .msg-bubble.dev-fx-stars_burst {
      border: 1.5px solid rgba(250, 204, 21, 0.55);
      box-shadow: 0 2px 12px rgba(250, 204, 21, 0.22);

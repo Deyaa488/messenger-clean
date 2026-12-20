@@ -71,7 +71,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Unarchive
-import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -92,6 +92,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -572,12 +573,7 @@ fun HomeScreen(
                                     )
                                 }
                                 if (state.currentUser.verified) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Verified,
-                                        contentDescription = null,
-                                        tint = palette.accent,
-                                        modifier = Modifier.size(14.dp),
-                                    )
+                                    UserVerifiedBadgeIcon(size = 16.dp)
                                 }
                             }
                             if (state.currentUser.status.isNotBlank()) {
@@ -1604,12 +1600,7 @@ private fun ConversationRowItem(
                             )
                         }
                         if (conv.verified && !isComm && !conv.isGroup) {
-                            Icon(
-                                imageVector = Icons.Outlined.Verified,
-                                contentDescription = null,
-                                tint = palette.accent,
-                                modifier = Modifier.size(14.dp),
-                            )
+                            UserVerifiedBadgeIcon(size = 17.dp)
                         }
                     }
                     Spacer(Modifier.width(8.dp))
@@ -1865,4 +1856,55 @@ private fun decodeAvatarDataUrl(raw: String?): ImageBitmap? {
         val bytes = Base64.decode(payload, Base64.DEFAULT)
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
     }.getOrNull()
+}
+
+private val USER_VERIFIED_BLUE = Color(0xFF1D9BF0)
+private val USER_VERIFIED_GLOW_INNER = Color(0xFF38BDF8)
+
+/**
+ * Slightly enlarged blue verification badge with a subtle, soft luminous halo.
+ * Uses drawBehind radialGradient (zero animation/blur jank in LazyColumn).
+ */
+@Composable
+private fun UserVerifiedBadgeIcon(
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .size(size)
+                .drawBehind {
+                    val glowRadius = this.size.maxDimension * 0.80f
+                    drawCircle(
+                        brush =
+                            Brush.radialGradient(
+                                colorStops =
+                                    arrayOf(
+                                        0.0f to USER_VERIFIED_GLOW_INNER.copy(alpha = 0.36f),
+                                        0.52f to USER_VERIFIED_BLUE.copy(alpha = 0.16f),
+                                        1.0f to Color.Transparent,
+                                    ),
+                                center = center,
+                                radius = glowRadius,
+                            ),
+                        radius = glowRadius,
+                        center = center,
+                    )
+                    // Pure white backing behind the checkmark cutout so it stays crisp on dark/AMOLED/glass
+                    drawCircle(
+                        color = Color.White,
+                        radius = this.size.minDimension * 0.28f,
+                        center = center,
+                    )
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Verified,
+            contentDescription = null,
+            tint = USER_VERIFIED_BLUE,
+            modifier = Modifier.size(size),
+        )
+    }
 }
