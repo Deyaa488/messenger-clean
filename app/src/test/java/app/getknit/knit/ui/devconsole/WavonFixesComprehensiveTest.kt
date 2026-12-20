@@ -292,9 +292,9 @@ class WavonFixesComprehensiveTest {
         val now = 1_000_000L
         val exp = now + 4 * 3600_000L
         assertTrue(engine.applyCommand(devId, "Dev", true, CommunityModerationCodec.Command.Mute(target, 4, exp, now), nowMs = now))
-        assertTrue(engine.snapshot(false).mutes.values.any { it.targetNodeId == target })
+        assertTrue(engine.snapshot(false, nowMs = now + 500).mutes.values.any { it.targetNodeId == target })
         assertTrue(engine.applyCommand(devId, "Dev", true, CommunityModerationCodec.Command.Unmute(target), nowMs = now + 1000))
-        assertFalse(engine.snapshot(false).mutes.values.any { it.targetNodeId == target })
+        assertFalse(engine.snapshot(false, nowMs = now + 1500).mutes.values.any { it.targetNodeId == target })
     }
 
     // --- 27..33: Pinning, Swipe-Back State & Home Conversation Logic Tests ---
