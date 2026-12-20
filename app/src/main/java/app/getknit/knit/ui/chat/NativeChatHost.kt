@@ -29,7 +29,7 @@ private val TINY_SCALE_STEPS = listOf(35, 50, 65, 80)
  */
 @Composable
 fun NativeChatHost(
-    state: ChatUiState,
+    state: NativeChatUiState,
     forwardTargets: List<ChatForwardTarget>,
     activeVoicePlayback: ChatActiveVoicePlayback?,
     voiceRecorderState: ChatVoiceRecorderState,

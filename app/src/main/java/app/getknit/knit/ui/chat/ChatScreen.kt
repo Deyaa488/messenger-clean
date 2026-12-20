@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.union
@@ -123,7 +122,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun ChatScreen(
-    state: ChatUiState,
+    state: NativeChatUiState,
     onBack: () -> Unit,
     onOpenPeerProfile: () -> Unit,
     onStartCall: () -> Unit,
@@ -470,7 +469,7 @@ fun ChatScreen(
                 }
 
                 // Floating Scroll-to-Bottom Button
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = showScrollToBottom,
                     enter = fadeIn(tween(160)) + scaleIn(tween(180), initialScale = 0.8f),
                     exit = fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.8f),

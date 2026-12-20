@@ -156,7 +156,7 @@ data class ChatActiveVoicePlayback(
     val durationMs: Int,
 )
 
-data class ChatUiState(
+data class NativeChatUiState(
     val header: ChatHeaderInfo = ChatHeaderInfo(),
     val messages: List<ChatMessageItem> = emptyList(),
     val pinnedMessages: List<ChatPinnedMessage> = emptyList(),

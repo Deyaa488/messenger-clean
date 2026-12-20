@@ -707,7 +707,7 @@ fun ChatDevBubbleColorSheet(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(palette.chatCanvasBg)
+                            .background(palette.chatBackground)
                             .padding(14.dp),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
@@ -810,7 +810,7 @@ fun ChatPrivacyShieldOverlay(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(palette.chatCanvasBg.copy(alpha = 0.96f))
+                    .background(palette.chatBackground.copy(alpha = 0.96f))
                     .clickable(onClick = onReveal),
             contentAlignment = Alignment.Center,
         ) {

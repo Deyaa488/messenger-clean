@@ -1808,9 +1808,10 @@ private fun HomeAvatar(
                     }
                 }
             }
-            if (bitmap != null) {
+            val resolvedBitmap = bitmap
+            if (resolvedBitmap != null) {
                 Image(
-                    bitmap = bitmap,
+                    bitmap = resolvedBitmap,
                     contentDescription = name,
                     contentScale = ContentScale.Crop,
                     modifier =

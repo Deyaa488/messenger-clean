@@ -57,7 +57,7 @@ import app.getknit.knit.ui.chat.ChatMessageStatus
 import app.getknit.knit.ui.chat.ChatMessageType
 import app.getknit.knit.ui.chat.ChatPinnedMessage
 import app.getknit.knit.ui.chat.ChatReplyQuote
-import app.getknit.knit.ui.chat.ChatUiState
+import app.getknit.knit.ui.chat.NativeChatUiState
 import app.getknit.knit.ui.chat.ChatVoiceRecorderMode
 import app.getknit.knit.ui.chat.ChatVoiceRecorderState
 import app.getknit.knit.ui.theme.StartupThemeSync
@@ -389,8 +389,8 @@ class KnitBridge(
     private val _isHomeOverlayVisible = MutableStateFlow(!shouldOpenMobileChat)
     val isHomeOverlayVisible: StateFlow<Boolean> = _isHomeOverlayVisible.asStateFlow()
 
-    private val _nativeChatState = MutableStateFlow<ChatUiState?>(null)
-    val nativeChatState: StateFlow<ChatUiState?> = _nativeChatState.asStateFlow()
+    private val _nativeChatState = MutableStateFlow<NativeChatUiState?>(null)
+    val nativeChatState: StateFlow<NativeChatUiState?> = _nativeChatState.asStateFlow()
 
     private val _isNativeChatVisible = MutableStateFlow(shouldOpenMobileChat)
     val isNativeChatVisible: StateFlow<Boolean> = _isNativeChatVisible.asStateFlow()
@@ -549,7 +549,7 @@ class KnitBridge(
         shouldOpenMobileChat = true
         _isHomeOverlayVisible.value = false
         _isNativeChatVisible.value = true
-        latestInitialData?.let { snap -> _nativeChatState.value = buildChatUiState(snap, conversationId) }
+        latestInitialData?.let { snap -> _nativeChatState.value = buildNativeChatUiState(snap, conversationId) }
         notifier?.setVisibleConversation(conversationId)
         scope.launch {
             withContext(Dispatchers.IO) {
@@ -635,7 +635,7 @@ class KnitBridge(
             attachConversationCollector(conversationId)
         }
         markConversationRead(conversationId)
-        val built = latestInitialData?.let { snap -> buildChatUiState(snap, conversationId) }
+        val built = latestInitialData?.let { snap -> buildNativeChatUiState(snap, conversationId) }
         if (built != null) {
             _nativeChatState.value = built
         } else {
@@ -925,10 +925,10 @@ class KnitBridge(
         }
     }
 
-    private fun buildChatUiState(
+    private fun buildNativeChatUiState(
         data: UiInitialData,
         conversationId: String,
-    ): ChatUiState? {
+    ): NativeChatUiState? {
         val conv = data.conversations.firstOrNull { it.id == conversationId } ?: return null
         val contactsById = data.contacts.associateBy { it.id }
         val peer = contactsById[conv.contactId]
@@ -956,7 +956,7 @@ class KnitBridge(
 
         val mappedMessages =
             conv.messages.map { m ->
-                val isMine = m.senderId == "me" || m.senderId == data.currentUser.id
+                val isMine = m.senderId == "me" || m.senderId == data.currentUser.nodeId
                 var displayText = m.text
                 var bubbleToken = m.bubbleColor
                 if (bubbleToken.isNullOrBlank()) {
@@ -1024,7 +1024,7 @@ class KnitBridge(
                     isTiny = m.isTiny,
                     tinyScale = m.tinyScale,
                     bubbleColorToken = bubbleToken,
-                    senderVerified = (!isMine && ((senderPeer?.verified == true) || (m.senderId in verifiedIds))) || (isMine && data.currentUser.id in verifiedIds),
+                    senderVerified = (!isMine && ((senderPeer?.verified == true) || (m.senderId in verifiedIds))) || (isMine && data.currentUser.nodeId in verifiedIds),
                     senderDevBadge = m.senderId == devNodeId || (isMine && isDevUnlocked()),
                     replyToId = m.replyTo,
                     replyQuote = replyQuote,
@@ -1045,7 +1045,7 @@ class KnitBridge(
                 )
             }
 
-        val myId = data.currentUser.id
+        val myId = data.currentUser.nodeId
         val isDev = isDevUnlocked()
         val canModPin = isCommunity && (isDev || mod?.moderators?.contains(myId) == true)
         val activeMute = if (isCommunity && !isDev) moderationEngine.activeMuteFor(myId) else null
@@ -1057,7 +1057,7 @@ class KnitBridge(
                 ""
             }
 
-        return ChatUiState(
+        return NativeChatUiState(
             header =
                 ChatHeaderInfo(
                     conversationId = conv.id,
@@ -1092,7 +1092,7 @@ class KnitBridge(
         fallbackTitle: String,
     ): ChatMessageItem {
         val snap = latestInitialData
-        val myId = snap?.currentUser?.id.orEmpty()
+        val myId = snap?.currentUser?.nodeId.orEmpty()
         val myName = snap?.currentUser?.name.orEmpty().ifBlank { tr("أنا", "Me") }
         val contactsById = snap?.contacts?.associateBy { it.id }.orEmpty()
         val mod = snap?.moderation
@@ -1455,7 +1455,7 @@ class KnitBridge(
                 _isHomeOverlayVisible.value = false
                 _isNativeChatVisible.value = true
                 latestInitialData?.let { snap ->
-                    val built = buildChatUiState(snap, peerId)
+                    val built = buildNativeChatUiState(snap, peerId)
                     if (built != null) {
                         _nativeChatState.value = built
                     } else {
@@ -1979,7 +1979,7 @@ class KnitBridge(
                 _nativeForwardTargets.value = buildForwardTargets(initialData)
                 if (_isNativeChatVisible.value || !explicitOpenId.isNullOrBlank()) {
                     val chatTargetId = explicitOpenId ?: activeConversationIdState.ifBlank { targetActiveId }
-                    val fresh = buildChatUiState(initialData, chatTargetId)
+                    val fresh = buildNativeChatUiState(initialData, chatTargetId)
                     val prev = _nativeChatState.value
                     _nativeChatState.value =
                         if (fresh != null && prev != null && prev.header.conversationId == fresh.header.conversationId && prev.messages.size > fresh.messages.size) {
