@@ -417,6 +417,9 @@ class KnitBridge(
     private val _nativeViewOnceViewer = MutableStateFlow<ChatImageViewerState?>(null)
     val nativeViewOnceViewer: StateFlow<ChatImageViewerState?> = _nativeViewOnceViewer.asStateFlow()
 
+    private val _isCallOverlayActive = MutableStateFlow(false)
+    val isCallOverlayActive: StateFlow<Boolean> = _isCallOverlayActive.asStateFlow()
+
     @Volatile
     private var activeTypingConvs: Set<String> = emptySet()
     private var nativePreviewPlayer: MediaPlayer? = null
@@ -624,16 +627,22 @@ class KnitBridge(
     }
 
     fun openConversationFromHome(conversationId: String) {
+        if (conversationId.isBlank()) return
         activeConversationIdState = conversationId
+        shouldOpenMobileChat = true
+        notifier?.setVisibleConversation(conversationId)
+        if (!conversationMessageJobs.containsKey(conversationId)) {
+            attachConversationCollector(conversationId)
+        }
         markConversationRead(conversationId)
-        latestInitialData?.let { snap ->
-            _nativeChatState.value = buildChatUiState(snap, conversationId)
+        val built = latestInitialData?.let { snap -> buildChatUiState(snap, conversationId) }
+        if (built != null) {
+            _nativeChatState.value = built
+        } else {
+            getInitialDataInternal(forceOpenId = conversationId)
         }
         _isHomeOverlayVisible.value = false
         _isNativeChatVisible.value = true
-        evaluateJs(
-            "if (typeof window.openConversationFromNative === 'function') window.openConversationFromNative('${escapeJs(conversationId)}'); else if (typeof startConversation === 'function') startConversation('${escapeJs(conversationId)}');",
-        )
     }
 
     fun openHomeWebAction(jsCall: String) {
@@ -4431,6 +4440,7 @@ _nativeVoicePlayback.value = null
                 var lastPeerId: String? = null
                 var lastWalkie: Boolean? = null
                 calls.state.collect { callState ->
+                    _isCallOverlayActive.value = (callState != null)
                     if (callState == null) {
                         if (lastCallId != null || lastPhase != null) {
                             val endedPeer = lastPeerId ?: ""

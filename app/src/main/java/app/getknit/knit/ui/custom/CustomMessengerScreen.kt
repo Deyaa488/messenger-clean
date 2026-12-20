@@ -267,10 +267,7 @@ fun CustomMessengerScreen(
 
     LaunchedEffect(openDevMenu, webView) {
         if (openDevMenu) {
-            webView.evaluateJavascript(
-                "if (typeof openModal === 'function') openModal('devMenuModal');",
-                null,
-            )
+            bridge.openHomeWebAction("if (typeof openModal === 'function') openModal('devMenuModal');")
             onConsumedOpenDevMenu()
         }
     }
@@ -619,6 +616,7 @@ fun CustomMessengerScreen(
     val nativeVoiceRecorder by bridge.nativeVoiceRecorder.collectAsStateWithLifecycle()
     val nativePendingAttachment by bridge.nativePendingAttachment.collectAsStateWithLifecycle()
     val nativeViewOnceViewer by bridge.nativeViewOnceViewer.collectAsStateWithLifecycle()
+    val isCallOverlayActive by bridge.isCallOverlayActive.collectAsStateWithLifecycle()
     var privacyShieldActive by remember { mutableStateOf(false) }
     LaunchedEffect(bridge, liquidGlass) {
         bridge.pushLiquidGlassState(liquidGlass)
@@ -664,7 +662,7 @@ fun CustomMessengerScreen(
             factory = { webView },
             modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding().imePadding(),
         )
-        if (isHomeOverlayVisible && !showInAppCamera && activeMediaEditorInputs == null) {
+        if (isHomeOverlayVisible && !isCallOverlayActive && !showInAppCamera && activeMediaEditorInputs == null) {
             HomeScreen(
                 state = homeState,
                 isDark = isDark,
@@ -690,7 +688,7 @@ fun CustomMessengerScreen(
             )
         }
         val activeChat = nativeChatState
-        if (isNativeChatVisible && activeChat != null && !isHomeOverlayVisible && !showInAppCamera && activeMediaEditorInputs == null) {
+        if (isNativeChatVisible && activeChat != null && !isHomeOverlayVisible && !isCallOverlayActive && !showInAppCamera && activeMediaEditorInputs == null) {
             val themedChat =
                 activeChat.copy(
                     isDark = isDark,
