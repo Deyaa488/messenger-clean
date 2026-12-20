@@ -141,4 +141,17 @@ class ChatModelsTest {
         assertEquals(a, b)
         assertTrue(a.all { it in 0.20f..0.96f })
     }
+
+    @Test
+    fun deleteLastGrapheme_handlesPlainArabicKeycapsFlagsAndZwjEmojis() {
+        assertEquals("", deleteLastGrapheme(""))
+        assertEquals("ab", deleteLastGrapheme("abc"))
+        assertEquals("مرحب", deleteLastGrapheme("مرحبا"))
+        assertEquals("hi", deleteLastGrapheme("hi🔥"))
+        assertEquals("num ", deleteLastGrapheme("num 1️⃣"))
+        assertEquals("ok ", deleteLastGrapheme("ok 👍🏽"))
+        assertEquals("🇲🇦", deleteLastGrapheme("🇲🇦🇫🇷"))
+        assertEquals("", deleteLastGrapheme("👨‍👩‍👧‍👦"))
+        assertEquals("hi ", deleteLastGrapheme("hi ❤️"))
+    }
 }
