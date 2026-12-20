@@ -559,11 +559,15 @@ class KnitBridge(
         _isHomeOverlayVisible.value = true
     }
 
+    fun showHomeOverlay() {
+        _isHomeOverlayVisible.value = true
+    }
+
     fun openConversationFromHome(conversationId: String) {
         activeConversationIdState = conversationId
         _isHomeOverlayVisible.value = false
         evaluateJs(
-            "if (typeof selectConversation === 'function') selectConversation('${escapeJs(conversationId)}');",
+            "if (typeof openOrStartChat === 'function') openOrStartChat('${escapeJs(conversationId)}');",
         )
     }
 
@@ -590,7 +594,7 @@ class KnitBridge(
         conversationId: String,
         muted: Boolean,
     ) {
-        evaluateJs("if (typeof toggleConvMute === 'function') toggleConvMute('${escapeJs(conversationId)}', $muted);")
+        evaluateJs("(function(){ var c = state && state.conversations ? state.conversations.find(function(x){ return x.id === '${escapeJs(conversationId)}'; }) : null; if (c) { c.muted = $muted; if (typeof save === 'function') save(); if (typeof renderAll === 'function') renderAll(); } })();")
         _homeState.value =
             _homeState.value.copy(
                 conversations =
@@ -604,7 +608,7 @@ class KnitBridge(
         conversationId: String,
         archived: Boolean,
     ) {
-        evaluateJs("if (typeof toggleConvArchive === 'function') toggleConvArchive('${escapeJs(conversationId)}', $archived);")
+        evaluateJs("(function(){ var c = state && state.conversations ? state.conversations.find(function(x){ return x.id === '${escapeJs(conversationId)}'; }) : null; if (c) { c.archived = $archived; if ($archived && state.activeConversationId === c.id) state.activeConversationId = null; if (typeof save === 'function') save(); if (typeof renderAll === 'function') renderAll(); } })();")
         _homeState.value =
             _homeState.value.copy(
                 conversations =
@@ -652,7 +656,6 @@ class KnitBridge(
         conversationId: String,
         isGroup: Boolean,
     ) {
-        _isHomeOverlayVisible.value = false
         navigateToNativeScreen(if (isGroup) "groupDetails" else "profileDetails", conversationId)
     }
 

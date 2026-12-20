@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import android.util.Base64
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -21,7 +22,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -360,6 +360,14 @@ fun HomeScreen(
         hoveredAction = null
         itemBounds.clear()
         menuBoxBounds = Rect.Zero
+    }
+
+    BackHandler(enabled = confirmRequest != null || contextTarget != null) {
+        if (confirmRequest != null) {
+            confirmRequest = null
+        } else {
+            closeContextMenu()
+        }
     }
 
     // Real-time hit-testing while dragging finger over the floating menu
@@ -1379,11 +1387,40 @@ private fun ConversationRowItem(
                 }
                 .clip(RoundedCornerShape(14.dp))
                 .pointerInput(conv.id) {
+                    val touchSlop = viewConfiguration.touchSlop
+                    val longPressTimeout = viewConfiguration.longPressTimeoutMillis
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val longPress = awaitLongPressOrCancellation(down.id)
-                        if (longPress != null) {
-                            onLongPressStart(rowRootOrigin + longPress.position)
+                        var longPressed = false
+                        var movedBeyondSlop = false
+                        var liftedEarly = false
+                        var currentPos = down.position
+
+                        val timedOut =
+                            withTimeoutOrNull(longPressTimeout) {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    currentPos = change.position
+                                    if (!change.pressed) {
+                                        liftedEarly = true
+                                        break
+                                    }
+                                    if (abs(change.position.x - down.position.x) > touchSlop ||
+                                        abs(change.position.y - down.position.y) > touchSlop
+                                    ) {
+                                        movedBeyondSlop = true
+                                        break
+                                    }
+                                }
+                                false
+                            } ?: true
+
+                        if (liftedEarly && !movedBeyondSlop) {
+                            onClick()
+                        } else if (timedOut && !movedBeyondSlop) {
+                            longPressed = true
+                            onLongPressStart(rowRootOrigin + currentPos)
                             var finished = false
                             while (!finished) {
                                 val event = awaitPointerEvent()
@@ -1396,17 +1433,13 @@ private fun ConversationRowItem(
                                     onLongPressEnd()
                                     finished = true
                                 } else {
-                                    if (abs(change.position.x - down.position.x) > 1f ||
-                                        abs(change.position.y - down.position.y) > 1f
-                                    ) {
-                                        change.consume()
-                                    }
+                                    change.consume()
                                     onLongPressMove(rowRootOrigin + change.position)
                                 }
                             }
-                        } else {
-                            // Normal short tap
-                            onClick()
+                        }
+                        if (!longPressed && movedBeyondSlop) {
+                            // Let LazyColumn handle normal vertical scrolling
                         }
                     }
                 },

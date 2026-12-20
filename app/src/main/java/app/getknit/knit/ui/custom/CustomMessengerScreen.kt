@@ -480,7 +480,17 @@ fun CustomMessengerScreen(
             """.trimIndent(),
         ) { handled ->
             logUi("BackHandler JS handled=$handled")
-            if (handled != "true") {
+            if (handled == "true") {
+                if (nativeHomeEnabled && !isHomeOverlayVisible) {
+                    webView.evaluateJavascript(
+                        "(function(){ var sb = document.getElementById('sidebar'); var anyModal = document.querySelector('.modal-overlay.active, .confirm-modal.active'); return (sb && !sb.classList.contains('hidden') && !anyModal); })();",
+                    ) { shouldShowHome ->
+                        if (shouldShowHome == "true") {
+                            bridge.showHomeOverlay()
+                        }
+                    }
+                }
+            } else {
                 if (onBackFromChat != null) {
                     onBackFromChat()
                 } else {
