@@ -87,6 +87,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -465,26 +466,6 @@ fun HomeScreen(
                 .fillMaxSize()
                 .background(palette.background),
     ) {
-        // Subtle ambient mesh glow behind Liquid Glass capsules
-        if (palette.isLiquidGlass) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .background(
-                            Brush.radialGradient(
-                                colors =
-                                    listOf(
-                                        palette.accent.copy(alpha = if (palette.isDark) 0.16f else 0.10f),
-                                        Color.Transparent,
-                                    ),
-                                radius = 620f,
-                            ),
-                        ),
-            )
-        }
-
         // Main Home content (blurred gently behind floating menu on Android 12+)
         Column(
             modifier =
@@ -984,7 +965,7 @@ fun HomeScreen(
                                 scrubPointerRoot = rootPos
                             },
                             onLongPressEnd = {
-                                val target = contextTarget
+                                val target = contextTarget?.let { tRow -> state.conversations.firstOrNull { it.id == tRow.id } ?: tRow }
                                 val selected = hoveredAction
                                 val endPtr = scrubPointerRoot ?: contextAnchorRoot
                                 val dragDistPx = hypot(endPtr.x - contextAnchorRoot.x, endPtr.y - contextAnchorRoot.y)
@@ -1021,7 +1002,8 @@ fun HomeScreen(
             enter = fadeIn(tween(120)),
             exit = fadeOut(tween(110)),
         ) {
-            val target = contextTarget
+            val rawTarget = contextTarget
+            val target = rawTarget?.let { tRow -> state.conversations.firstOrNull { it.id == tRow.id } ?: tRow }
             if (target != null) {
                 val menuItems = remember(target, isEnglish) { buildMenuItems(target) }
                 val menuWidthDp = 248.dp
@@ -1450,6 +1432,11 @@ private fun ConversationRowItem(
     onLongPressCancel: () -> Unit,
 ) {
     val coordsHolder = remember { LayoutCoordsHolder() }
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongPressStart by rememberUpdatedState(onLongPressStart)
+    val currentOnLongPressMove by rememberUpdatedState(onLongPressMove)
+    val currentOnLongPressEnd by rememberUpdatedState(onLongPressEnd)
+    val currentOnLongPressCancel by rememberUpdatedState(onLongPressCancel)
     val isComm = conv.isCommunity || conv.isRoom || conv.id == "nearby"
     val displayName = HomeConversationLogic.displayTitleFor(conv, isEnglish)
     val showBadge =
@@ -1500,26 +1487,26 @@ private fun ConversationRowItem(
                             } ?: true
 
                         if (liftedEarly && !movedBeyondSlop) {
-                            onClick()
+                            currentOnClick()
                         } else if (timedOut && !movedBeyondSlop) {
                             longPressed = true
                             val origin = coordsHolder.coords?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
-                            onLongPressStart(origin + currentPos)
+                            currentOnLongPressStart(origin + currentPos)
                             var finished = false
                             while (!finished) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
                                 if (change == null) {
-                                    onLongPressCancel()
+                                    currentOnLongPressCancel()
                                     finished = true
                                 } else if (!change.pressed) {
                                     change.consume()
-                                    onLongPressEnd()
+                                    currentOnLongPressEnd()
                                     finished = true
                                 } else {
                                     change.consume()
                                     val moveOrigin = coordsHolder.coords?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
-                                    onLongPressMove(moveOrigin + change.position)
+                                    currentOnLongPressMove(moveOrigin + change.position)
                                 }
                             }
                         }
@@ -1867,7 +1854,7 @@ private val USER_VERIFIED_GLOW_INNER = Color(0xFF38BDF8)
  * Uses drawBehind radialGradient (zero animation/blur jank in LazyColumn).
  */
 @Composable
-private fun UserVerifiedBadgeIcon(
+internal fun UserVerifiedBadgeIcon(
     size: Dp,
     modifier: Modifier = Modifier,
 ) {

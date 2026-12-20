@@ -35,6 +35,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -58,6 +68,7 @@ import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.mediaeditor.MediaEditorInput
 import app.getknit.knit.ui.mediaeditor.MediaEditorScreen
 import app.getknit.knit.ui.home.HomeScreen
+import app.getknit.knit.ui.devconsole.DevConsoleScreen
 import app.getknit.knit.di.CALLS_WIRED
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.StartupThemeSync
@@ -264,9 +275,9 @@ fun CustomMessengerScreen(
         }
     }
 
-    LaunchedEffect(openDevMenu, webView) {
+    LaunchedEffect(openDevMenu, bridge) {
         if (openDevMenu) {
-            bridge.openHomeWebAction("if (typeof openModal === 'function') openModal('devMenuModal');")
+            bridge.openDevConsoleNative()
             onConsumedOpenDevMenu()
         }
     }
@@ -609,6 +620,9 @@ fun CustomMessengerScreen(
     val liquidGlass = settingsStore.liquidGlass.collectAsStateWithLifecycle(initialValue = false).value
     val amoledMode by bridge.amoledMode.collectAsStateWithLifecycle()
     val isCallOverlayActive by bridge.isCallOverlayActive.collectAsStateWithLifecycle()
+    val chatSwipeBack by bridge.chatSwipeBackState.collectAsStateWithLifecycle()
+    val isDevConsoleOpen by bridge.isDevConsoleOpen.collectAsStateWithLifecycle()
+    val devConsoleState by bridge.devConsoleState.collectAsStateWithLifecycle()
     LaunchedEffect(bridge, liquidGlass) {
         bridge.pushLiquidGlassState(liquidGlass)
     }
@@ -648,36 +662,90 @@ fun CustomMessengerScreen(
             isDark -> androidx.compose.ui.graphics.Color(0xFF0F172A)
             else -> androidx.compose.ui.graphics.Color.White
         }
-    Box(modifier = Modifier.fillMaxSize()) {
+    val screenWidthPx =
+        with(LocalDensity.current) {
+            LocalConfiguration.current.screenWidthDp.dp.toPx().coerceAtLeast(1f)
+        }
+    val swipeFraction by animateFloatAsState(
+        targetValue = if (chatSwipeBack.active) chatSwipeBack.offsetFraction else 0f,
+        animationSpec = if (chatSwipeBack.animating) tween(durationMillis = 210, easing = FastOutSlowInEasing) else snap(),
+        label = "chatSwipeFraction",
+    )
+    val swipeProgress by animateFloatAsState(
+        targetValue = if (chatSwipeBack.active) chatSwipeBack.progress else 0f,
+        animationSpec = if (chatSwipeBack.animating) tween(durationMillis = 210, easing = FastOutSlowInEasing) else snap(),
+        label = "chatSwipeProgress",
+    )
+    val isHomeOnTop = isHomeOverlayVisible && !isCallOverlayActive
+    val isPeekingHomeBehindChat = !isHomeOnTop && chatSwipeBack.active
+    val showHomeLayer = (isHomeOnTop || isPeekingHomeBehindChat) && !isCallOverlayActive && !showInAppCamera && activeMediaEditorInputs == null
+
+    Box(modifier = Modifier.fillMaxSize().background(rootBgColor)) {
+        if (showHomeLayer) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .zIndex(if (isHomeOnTop) 2f else 0f),
+            ) {
+                HomeScreen(
+                    state = homeState,
+                    isDark = isDark,
+                    isAmoled = isAmoledActive,
+                    isLiquidGlass = uiPrefs.liquidGlass,
+                    isEnglish = uiPrefs.language == AppLocaleManager.LANG_EN,
+                    onOpenConversation = { convId -> bridge.openConversationFromHome(convId) },
+                    onOpenProfile = { bridge.navigateToNativeScreen("profile", "") },
+                    onOpenSystemNotifications = { bridge.openHomeWebAction("if (typeof window.openSystemNotifModalFromNative === 'function') window.openSystemNotifModalFromNative();") },
+                    onOpenQrAddContact = { bridge.navigateToNativeScreen("addContact", "") },
+                    onOpenNewChat = { bridge.openHomeWebAction("if (typeof window.openNewChatModalFromNative === 'function') window.openNewChatModalFromNative();") },
+                    onOpenSettings = { onNavigateRoute("appSettings", null) },
+                    onStartMesh = { bridge.startMeshFromHome() },
+                    onOpenRequests = { bridge.navigateToNativeScreen("messageRequests", "") },
+                    onOpenConnectedPeer = { peerId -> bridge.openConversationFromHome(peerId) },
+                    onTogglePin = { id, pinned -> bridge.togglePinFromHome(id, pinned) },
+                    onToggleMute = { id, muted -> bridge.toggleMuteFromHome(id, muted) },
+                    onToggleArchive = { id, archived -> bridge.toggleArchiveFromHome(id, archived) },
+                    onMarkRead = { id -> bridge.markReadFromHome(id) },
+                    onClearMessages = { id -> bridge.clearMessagesFromHome(id) },
+                    onOpenConversationDetails = { id, isGroup -> bridge.openConversationDetailsFromHome(id, isGroup) },
+                    onDeleteConversation = { id -> bridge.deleteConversationFromHome(id) },
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                translationX =
+                                    if (isPeekingHomeBehindChat) {
+                                        val dir = if (swipeFraction >= 0f) -1f else 1f
+                                        dir * screenWidthPx * 0.18f * (1f - swipeProgress)
+                                    } else {
+                                        0f
+                                    }
+                            },
+                )
+                if (isPeekingHomeBehindChat) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = (0.18f * (1f - swipeProgress)).coerceIn(0f, 0.20f))),
+                    )
+                }
+            }
+        }
         AndroidView(
             factory = { webView },
-            modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding().imePadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .zIndex(1f)
+                    .graphicsLayer {
+                        translationX = if (isPeekingHomeBehindChat) swipeFraction * screenWidthPx else 0f
+                    }
+                    .background(rootBgColor)
+                    .systemBarsPadding()
+                    .imePadding(),
         )
-        if (isHomeOverlayVisible && !isCallOverlayActive && !showInAppCamera && activeMediaEditorInputs == null) {
-            HomeScreen(
-                state = homeState,
-                isDark = isDark,
-                isAmoled = isAmoledActive,
-                isLiquidGlass = uiPrefs.liquidGlass,
-                isEnglish = uiPrefs.language == AppLocaleManager.LANG_EN,
-                onOpenConversation = { convId -> bridge.openConversationFromHome(convId) },
-                onOpenProfile = { bridge.navigateToNativeScreen("profile", "") },
-                onOpenSystemNotifications = { bridge.openHomeWebAction("if (typeof window.openSystemNotifModalFromNative === 'function') window.openSystemNotifModalFromNative();") },
-                onOpenQrAddContact = { bridge.navigateToNativeScreen("addContact", "") },
-                onOpenNewChat = { bridge.openHomeWebAction("if (typeof window.openNewChatModalFromNative === 'function') window.openNewChatModalFromNative();") },
-                onOpenSettings = { onNavigateRoute("appSettings", null) },
-                onStartMesh = { bridge.startMeshFromHome() },
-                onOpenRequests = { bridge.navigateToNativeScreen("messageRequests", "") },
-                onOpenConnectedPeer = { peerId -> bridge.openConversationFromHome(peerId) },
-                onTogglePin = { id, pinned -> bridge.togglePinFromHome(id, pinned) },
-                onToggleMute = { id, muted -> bridge.toggleMuteFromHome(id, muted) },
-                onToggleArchive = { id, archived -> bridge.toggleArchiveFromHome(id, archived) },
-                onMarkRead = { id -> bridge.markReadFromHome(id) },
-                onClearMessages = { id -> bridge.clearMessagesFromHome(id) },
-                onOpenConversationDetails = { id, isGroup -> bridge.openConversationDetailsFromHome(id, isGroup) },
-                onDeleteConversation = { id -> bridge.deleteConversationFromHome(id) },
-            )
-        }
         if (showInAppCamera) {
             PhotoCapture(
                 onCaptured = { jpegBytes ->
@@ -688,26 +756,59 @@ fun CustomMessengerScreen(
                     showInAppCamera = false
                     bridge.handlePickerCancelled()
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().zIndex(4f),
             )
         }
         activeMediaEditorInputs?.let { editorInputs ->
-            MediaEditorScreen(
-                inputs = editorInputs,
-                lowQualitySettingEnabled = uiPrefs.lowQualityPhotoUpload,
+            Box(modifier = Modifier.fillMaxSize().zIndex(4f)) {
+                MediaEditorScreen(
+                    inputs = editorInputs,
+                    lowQualitySettingEnabled = uiPrefs.lowQualityPhotoUpload,
+                    isEnglish = uiPrefs.language == AppLocaleManager.LANG_EN,
+                    onDismiss = { remainingTokens ->
+                        activeMediaEditorInputs = null
+                        bridge.releaseStagedTokensList(remainingTokens)
+                        bridge.handlePickerCancelled()
+                    },
+                    onRemoveToken = { removedToken ->
+                        bridge.releaseStagedTokensList(listOf(removedToken))
+                    },
+                    onSendBatch = { preparedItems ->
+                        activeMediaEditorInputs = null
+                        bridge.sendNativeMediaEditorBatch(preparedItems)
+                    },
+                )
+            }
+        }
+        if (isDevConsoleOpen && !isCallOverlayActive) {
+            DevConsoleScreen(
+                state = devConsoleState,
+                isDark = isDark,
+                isAmoled = isAmoledActive,
+                isLiquidGlass = uiPrefs.liquidGlass,
                 isEnglish = uiPrefs.language == AppLocaleManager.LANG_EN,
-                onDismiss = { remainingTokens ->
-                    activeMediaEditorInputs = null
-                    bridge.releaseStagedTokensList(remainingTokens)
-                    bridge.handlePickerCancelled()
+                onBack = { bridge.closeDevConsoleNative() },
+                onToggleVerified = { nodeId, grant ->
+                    if (grant) bridge.grantVerificationBadge(nodeId) else bridge.revokeVerificationBadge(nodeId)
                 },
-                onRemoveToken = { removedToken ->
-                    bridge.releaseStagedTokensList(listOf(removedToken))
+                onDemoteModerator = { nodeId -> bridge.demoteModerator(nodeId) },
+                onUnmuteMember = { nodeId -> bridge.unmuteCommunityMember(nodeId) },
+                onOpenBlockedUsers = {
+                    bridge.closeDevConsoleNative()
+                    bridge.navigateToNativeScreen("blockedUsers", "")
                 },
-                onSendBatch = { preparedItems ->
-                    activeMediaEditorInputs = null
-                    bridge.sendNativeMediaEditorBatch(preparedItems)
+                onHealMesh = { bridge.healMeshFromDevConsole() },
+                onSaveAndSync = { cosmetics, bubbleCmd, voReopen, voDownload, ghostRead ->
+                    bridge.saveDevConsoleSettings(
+                        cosmetics = cosmetics,
+                        bubbleCmd = bubbleCmd,
+                        voReopen = voReopen,
+                        voDownload = voDownload,
+                        ghostRead = ghostRead,
+                    )
                 },
+                onLockDeveloperMode = { bridge.lockDevModeFromNative() },
+                modifier = Modifier.fillMaxSize().zIndex(5f),
             )
         }
     }

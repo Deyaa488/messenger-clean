@@ -275,17 +275,6 @@ body.native-home-active #sidebar { display: none !important; pointer-events: non
    ============================================================ */
 .chat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: var(--chat-bg); overflow: hidden; position: relative; isolation: isolate; }
 
-.chat-empty {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 40px; text-align: center; color: var(--text-2);
-  background-image:
-    radial-gradient(circle at 20% 20%, rgba(10,132,255,0.06) 0px, transparent 40%),
-    radial-gradient(circle at 80% 80%, rgba(191,90,242,0.06) 0px, transparent 40%);
-}
-.chat-empty svg { width: 96px; height: 96px; opacity: 0.25; margin-bottom: 20px; }
-.chat-empty h2 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
-.chat-empty p { font-size: 14px; max-width: 320px; line-height: 1.6; }
-
 .chat-active { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; isolation: isolate; }
 .chat-active[hidden] { display: none !important; }
 
@@ -4206,14 +4195,6 @@ body.liquid-glass #imageViewerReply {
   <!-- Legacy #sidebar archived to legacy/sidebar-html/ (replaced by native Compose HomeScreen) -->
 
   <main class="chat" id="chat">
-    <div class="chat-empty" id="chatEmpty">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l2-4.9a8.4 8.4 0 0 1-.9-3.8 8.4 8.4 0 0 1 8.4-8.4 8.4 8.4 0 0 1 8.5 8.6Z"/>
-      </svg>
-      <h2 data-i18n-ar="رسائلك" data-i18n-en="Your Messages">رسائلك</h2>
-      <p data-i18n-ar="اختر محادثة من القائمة أو ابدأ محادثة جديدة للتواصل مع أصدقائك." data-i18n-en="Select a conversation from the list or start a new chat to connect with friends.">اختر محادثة من القائمة أو ابدأ محادثة جديدة للتواصل مع أصدقائك.</p>
-    </div>
-
     <div class="chat-active" id="chatActive" hidden>
       <header class="chat-header" id="chatHeader">
         <button class="icon-btn back-btn" id="backBtn"><svg><use href="#i-back"/></svg></button>
@@ -4591,190 +4572,7 @@ body.liquid-glass #imageViewerReply {
   </div>
 </div>
 
-<div class="modal-overlay" id="devMenuModal">
-  <div class="modal" style="max-width:480px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;">
-    <div class="modal-header" style="flex-shrink:0;">
-      <div class="modal-title" style="display:flex;align-items:center;gap:8px;">
-        <svg style="width:18px;height:18px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-        <span data-i18n-ar="وحدة تحكم المطور" data-i18n-en="Developer Console">وحدة تحكم المطور</span>
-      </div>
-      <button type="button" class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="dev-console-tabs" id="devConsoleTabs" role="tablist">
-      <button type="button" class="dev-console-tab active" data-dev-tab="verification" role="tab">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-        <span data-i18n-ar="التوثيق" data-i18n-en="Verify">التوثيق</span>
-      </button>
-      <button type="button" class="dev-console-tab" data-dev-tab="moderation" role="tab">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span data-i18n-ar="الإشراف" data-i18n-en="Moderation">الإشراف</span>
-      </button>
-      <button type="button" class="dev-console-tab" data-dev-tab="cosmetics" role="tab">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span data-i18n-ar="المظهر والأدوات" data-i18n-en="Studio & Tools">المظهر والأدوات</span>
-      </button>
-    </div>
-    <div class="modal-body" style="padding:14px 16px 18px;overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain;">
-
-      <!-- Tab 1: Global Verification Badge Management -->
-      <div class="dev-console-pane active" id="devTabVerification" data-dev-pane="verification">
-        <div class="dev-card">
-          <div id="devVerifyStatsBar" style="display:flex;gap:8px;margin-bottom:10px;font-size:12px;color:var(--text-2);flex-wrap:wrap;"></div>
-          <input type="search" id="devVerifySearchInput" placeholder="ابحث بالاسم أو معرف العقدة..." data-i18n-placeholder-ar="ابحث بالاسم أو معرف العقدة..." data-i18n-placeholder-en="Search by name or node ID..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:11px;border:1px solid var(--border);background:var(--modal-bg);color:var(--text);font-size:13px;" />
-        </div>
-        <div id="devVerifyUserList"></div>
-      </div>
-
-      <!-- Tab 2: Moderation & Blocks -->
-      <div class="dev-console-pane" id="devTabModeration" data-dev-pane="moderation">
-        <div class="dev-card">
-          <div class="dev-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-i18n-ar="المشرفون النشطون" data-i18n-en="Active Moderators">المشرفون النشطون</span></div>
-          <div id="devModeratorsList"></div>
-        </div>
-        <div class="dev-card">
-          <div class="dev-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg><span data-i18n-ar="الكتم النشط في المجتمع" data-i18n-en="Active Community Mutes">الكتم النشط في المجتمع</span></div>
-          <div id="devActiveMutesList"></div>
-        </div>
-        <div class="dev-card">
-          <div class="setting-row" id="devOpenBlockedUsersBtn" style="cursor:pointer;">
-            <div>
-              <div class="setting-label" data-i18n-ar="قائمة المحظورين محلياً" data-i18n-en="Local Blocked Users">قائمة المحظورين محلياً</div>
-            </div>
-            <svg style="width:18px;height:18px;color:var(--text-2);"><use href="#i-back"/></svg>
-          </div>
-        </div>
-        <div class="dev-card" id="devModLogSection">
-          <div class="dev-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n-ar="سجل الإشراف" data-i18n-en="Moderation Log">سجل الإشراف</span></div>
-          <div class="dev-mod-log-list" id="devModLogList"></div>
-        </div>
-      </div>
-
-      <!-- Tab 3: Cosmetics & Developer Tools -->
-      <div class="dev-console-pane" id="devTabCosmetics" data-dev-pane="cosmetics">
-
-        <!-- Live Profile Preview -->
-        <div class="dev-live-preview" id="devLiveProfilePreview">
-          <div class="dev-live-avatar" id="devLiveAvatar">W</div>
-          <div class="dev-live-meta">
-            <div class="dev-live-name-row">
-              <span id="devLiveName">Wavon</span>
-              <span class="dev-live-badge" id="devLiveBadge" style="background:#1D9BF0;">
-                <svg style="width:11px;height:11px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-            </div>
-            <div class="dev-live-title-pill" id="devLiveTitlePill">Developer</div>
-          </div>
-        </div>
-
-        <!-- Card 1: Identity & Badge -->
-        <div class="dev-card">
-          <div class="dev-card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            <span data-i18n-ar="الهوية والشارة" data-i18n-en="Identity & Badge">الهوية والشارة</span>
-          </div>
-          <div class="setting-row">
-            <div class="setting-label" data-i18n-ar="العلامة المتوهجة" data-i18n-en="Glowing Verified Badge">العلامة المتوهجة</div>
-            <button type="button" class="toggle" id="devVerifiedToggle" aria-label="تفعيل العلامة الزرقاء المتوهجة"></button>
-          </div>
-          <div class="dev-preset-row">
-            <span class="dev-preset-label" data-i18n-ar="اللون الأساسي" data-i18n-en="Primary">اللون الأساسي</span>
-            <div class="dev-preset-dots" data-preset-target="devGlowPrimary">
-              <button type="button" class="dev-preset-dot" data-color="#1D9BF0" style="background:#1D9BF0;" aria-label="Blue"></button>
-              <button type="button" class="dev-preset-dot" data-color="#6366F1" style="background:#6366F1;" aria-label="Indigo"></button>
-              <button type="button" class="dev-preset-dot" data-color="#10B981" style="background:#10B981;" aria-label="Emerald"></button>
-              <button type="button" class="dev-preset-dot" data-color="#EC4899" style="background:#EC4899;" aria-label="Pink"></button>
-              <label class="dev-color-picker-wrap" title="لون مخصص" data-i18n-title-ar="لون مخصص" data-i18n-title-en="Custom color"><input type="color" id="devGlowPrimary" value="#1D9BF0" /></label>
-            </div>
-          </div>
-          <div class="dev-preset-row">
-            <span class="dev-preset-label" data-i18n-ar="اللون الثانوي" data-i18n-en="Secondary">اللون الثانوي</span>
-            <div class="dev-preset-dots" data-preset-target="devGlowSecondary">
-              <button type="button" class="dev-preset-dot" data-color="#F59E0B" style="background:#F59E0B;" aria-label="Gold"></button>
-              <button type="button" class="dev-preset-dot" data-color="#06B6D4" style="background:#06B6D4;" aria-label="Cyan"></button>
-              <button type="button" class="dev-preset-dot" data-color="#A855F7" style="background:#A855F7;" aria-label="Purple"></button>
-              <button type="button" class="dev-preset-dot" data-color="#F43F5E" style="background:#F43F5E;" aria-label="Rose"></button>
-              <label class="dev-color-picker-wrap" title="لون مخصص" data-i18n-title-ar="لون مخصص" data-i18n-title-en="Custom color"><input type="color" id="devGlowSecondary" value="#F59E0B" /></label>
-            </div>
-          </div>
-          <div style="padding:10px 0;border-bottom:1px solid var(--border);">
-            <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px;" data-i18n-ar="سرعة التوهج" data-i18n-en="Glow Speed">سرعة التوهج</div>
-            <div style="display:flex;gap:6px;" id="devGlowSpeedGroup">
-              <button type="button" class="dev-opt-chip" data-glow-speed="1" style="flex:1;justify-content:center;" data-i18n-ar="بطيء" data-i18n-en="Slow">بطيء</button>
-              <button type="button" class="dev-opt-chip active" data-glow-speed="2" style="flex:1;justify-content:center;" data-i18n-ar="متوسط" data-i18n-en="Medium">متوسط</button>
-              <button type="button" class="dev-opt-chip" data-glow-speed="3" style="flex:1;justify-content:center;" data-i18n-ar="سريع" data-i18n-en="Fast">سريع</button>
-            </div>
-          </div>
-          <div style="padding:10px 0;border-bottom:1px solid var(--border);">
-            <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px;" data-i18n-ar="لقب الملف الشخصي" data-i18n-en="Profile Title">لقب الملف الشخصي</div>
-            <input type="text" id="devProfileTitleInput" maxlength="28" value="Developer" placeholder="Developer" data-i18n-placeholder-ar="مطور" data-i18n-placeholder-en="Developer" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--modal-bg);color:var(--text);font-size:13.5px;" />
-          </div>
-          <div class="setting-row">
-            <div class="setting-label" data-i18n-ar="جسيمات حول اللقب" data-i18n-en="Orbiting Particles">جسيمات حول اللقب</div>
-            <button type="button" class="toggle on" id="devParticlesToggle" aria-label="تأثير الجسيمات"></button>
-          </div>
-        </div>
-
-        <!-- Card 2: Visuals & Effects -->
-        <div class="dev-card">
-          <div class="dev-card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span data-i18n-ar="الإطارات والتأثيرات" data-i18n-en="Frames & Effects">الإطارات والتأثيرات</span>
-          </div>
-          <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:4px;" data-i18n-ar="إطار الصورة" data-i18n-en="Avatar Frame">إطار الصورة</div>
-          <div class="dev-grid-options" id="devFrameGrid"></div>
-          <div style="font-size:12px;font-weight:600;color:var(--text-2);margin:10px 0 4px;" data-i18n-ar="تأثير فتح البروفايل" data-i18n-en="Profile Open Effect">تأثير فتح البروفايل</div>
-          <div class="dev-grid-options" id="devProfileFxGrid"></div>
-          <div style="font-size:12px;font-weight:600;color:var(--text-2);margin:10px 0 4px;" data-i18n-ar="تدرج الضغط المطوّل" data-i18n-en="Long-Press Gradient">تدرج الضغط المطوّل</div>
-          <div class="dev-grid-options" id="devHoldGradGrid"></div>
-        </div>
-
-        <!-- Card 3: Local Developer Tools -->
-        <div class="dev-card">
-          <div class="dev-card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            <span data-i18n-ar="أدوات المطور المحلية" data-i18n-en="Local Developer Tools">أدوات المطور المحلية</span>
-          </div>
-          <div class="setting-row">
-            <div class="setting-label" data-i18n-ar="مظهر وألوان الفقاعات (./)" data-i18n-en="Bubble Styles & Colors (./)">مظهر وألوان الفقاعات (./)</div>
-            <button type="button" class="toggle" id="devBubbleCmdToggle" aria-label="أمر تلوين الفقاعة"></button>
-          </div>
-          <div class="setting-row">
-            <div class="setting-label" data-i18n-ar="إعادة فتح صور «لمرة واحدة»" data-i18n-en="Reopen View-Once Photos">إعادة فتح صور «لمرة واحدة»</div>
-            <button type="button" class="toggle" id="devVoReopenToggle" aria-label="إعادة فتح صور لمرة واحدة"></button>
-          </div>
-          <div class="setting-row">
-            <div class="setting-label" data-i18n-ar="زر تحميل صور «لمرة واحدة»" data-i18n-en="Download View-Once Photos">زر تحميل صور «لمرة واحدة»</div>
-            <button type="button" class="toggle" id="devVoDownloadToggle" aria-label="زر تحميل صور لمرة واحدة"></button>
-          </div>
-          <div class="setting-row">
-            <div class="setting-label" data-i18n-ar="وضع القراءة الخفي (Ghost Read)" data-i18n-en="Ghost Read Mode">وضع القراءة الخفي (Ghost Read)</div>
-            <button type="button" class="toggle" id="devGhostReadToggle" aria-label="وضع القراءة الخفي"></button>
-          </div>
-        </div>
-
-        <!-- Card 4: Mesh Diagnostics -->
-        <div class="dev-card" style="margin-bottom:2px;">
-          <div class="dev-card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-            <span data-i18n-ar="حالة الشبكة" data-i18n-en="Mesh Diagnostics">حالة الشبكة</span>
-          </div>
-          <div class="dev-mesh-row">
-            <div class="dev-mesh-stat">
-              <span class="dev-mesh-dot" id="devMeshDot"></span>
-              <span id="devMeshPeersCount" data-i18n-ar="الشبكة نشطة" data-i18n-en="Mesh active">الشبكة نشطة</span>
-            </div>
-            <button type="button" class="btn secondary" id="devMeshHealBtn" style="height:34px;padding:0 12px;font-size:12px;border-radius:10px;" data-i18n-ar="إنعاش الشبكة" data-i18n-en="Heal Mesh">إنعاش الشبكة</button>
-          </div>
-        </div>
-
-      </div> <!-- end devTabCosmetics -->
-    </div>
-    <div class="dev-modal-footer">
-      <button type="button" class="btn primary" id="devApplyCosmeticsBtn" data-i18n-ar="حفظ ومزامنة" data-i18n-en="Save & Sync">حفظ ومزامنة</button>
-      <button type="button" class="btn secondary" id="devLockBtn" data-i18n-ar="قفل" data-i18n-en="Lock">قفل</button>
-    </div>
-  </div>
-</div>
+<!-- Legacy #devMenuModal removed (replaced by native Compose DevConsoleScreen) -->
 
 <div class="modal-overlay" id="peerProfileModal">
   <div class="modal" style="max-width:400px;overflow:hidden;">
@@ -4971,7 +4769,11 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     }
     if (state.activeConversationId === conv.id) {
       if (typeof updateMessageReactionsInDom === 'function') {
-        updateMessageReactionsInDom(msg.id, msg, added === true ? emoji : null);
+        if (!updateMessageReactionsInDom(msg.id, msg, added === true ? emoji : null) && typeof renderMessages === 'function') {
+          renderMessages(false);
+        }
+      } else if (typeof renderMessages === 'function') {
+        renderMessages(false);
       }
     }
   },
@@ -4989,8 +4791,14 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         .filter(e => e && e.emoji)
         .map(e => ({ emoji: String(e.emoji), userId: String(e.userId || 'peer'), isMine: !!e.isMine || e.userId === 'me' }));
       msg.reactions = msg.reactionEntries.map(e => e.emoji);
-      if (state.activeConversationId === conv.id && typeof updateMessageReactionsInDom === 'function') {
-        updateMessageReactionsInDom(msg.id, msg);
+      if (state.activeConversationId === conv.id) {
+        if (typeof updateMessageReactionsInDom === 'function') {
+          if (!updateMessageReactionsInDom(msg.id, msg) && typeof renderMessages === 'function') {
+            renderMessages(false);
+          }
+        } else if (typeof renderMessages === 'function') {
+          renderMessages(false);
+        }
       }
     } catch (e) {
       console.error('KnitBridge.onMessageReactionsUpdated error', e);
@@ -6184,16 +5992,13 @@ function renderChat() {
     };
     state.conversations.push(conv);
   }
-  const empty = $('#chatEmpty');
   const active = $('#chatActive');
   if (!conv) {
-    empty.hidden = false;
-    active.hidden = true;
+    if (active) active.hidden = true;
     if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer();
     return;
   }
-  empty.hidden = true;
-  active.hidden = false;
+  if (active) active.hidden = false;
   if (typeof syncLiquidGlassComposerLifecycle === 'function') syncLiquidGlassComposerLifecycle();
   const contact = getContact(conv.contactId);
   const isComm = (conv.id === 'nearby' || conv.isRoom);
@@ -6383,8 +6188,11 @@ function updateMessageReactionsInDom(msgId, msg, animateEmoji = null) {
   if (existing) {
     existing.replaceWith(nextEl);
   } else {
-    const meta = row.querySelector('.msg-meta');
-    if (meta) row.insertBefore(nextEl, meta);
+    // Only match a direct-child .msg-meta; frameless photo messages nest .msg-meta.media-overlay-meta inside .msg-bubble.
+    const directMeta = Array.from(row.children || []).find(
+      (child) => child && child.classList && child.classList.contains('msg-meta')
+    ) || null;
+    if (directMeta && directMeta.parentNode === row) row.insertBefore(nextEl, directMeta);
     else row.appendChild(nextEl);
   }
   if (typeof renderTwemoji === 'function') renderTwemoji(nextEl);
@@ -6908,7 +6716,13 @@ function syncNativeHomeOverlayAfterModal() {
     }
   } catch (_) {}
 }
-function openModal(id) { const el = document.getElementById(id); if (el) { el.dataset.openedAt = String(Date.now()); el.classList.add('active'); } }
+function openModal(id) {
+  if (id === 'devMenuModal') {
+    if (window.KnitNative && typeof window.KnitNative.openNativeDevConsole === 'function') {
+      window.KnitNative.openNativeDevConsole();
+    }
+    return;
+  } const el = document.getElementById(id); if (el) { el.dataset.openedAt = String(Date.now()); el.classList.add('active'); } }
 function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); syncNativeHomeOverlayAfterModal(); }
 function closeAllModals(skipNativeSync) {
   $$('.modal-overlay').forEach(m => m.classList.remove('active'));
@@ -8519,7 +8333,7 @@ function cleanupTransientUI(opts) {
       $$('.msg.magnifying').forEach(el => el.classList.remove('magnifying'));
     }
     window.cleanupTransientUI = cleanupTransientUI;
-    function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (state.activeConversationId && activeEl) { activeEl.hidden = false; if (emptyEl) emptyEl.hidden = true; } if (typeof syncLiquidGlassComposerLifecycle === 'function') syncLiquidGlassComposerLifecycle(); if (state.activeConversationId && window.KnitNative && window.KnitNative.setActiveConversationVisible) window.KnitNative.setActiveConversationVisible(state.activeConversationId); }
+    function openChatOnMobile(opts) { cleanupTransientUI(opts); const sb = $('#sidebar'); if (sb) sb.classList.add('hidden'); const activeEl = $('#chatActive'); if (state.activeConversationId && activeEl) { activeEl.hidden = false; } if (typeof syncLiquidGlassComposerLifecycle === 'function') syncLiquidGlassComposerLifecycle(); if (state.activeConversationId && window.KnitNative && window.KnitNative.setActiveConversationVisible) window.KnitNative.setActiveConversationVisible(state.activeConversationId); }
     function cancelActiveVoiceRecordingIfNeeded() {
       try {
         if (typeof voiceMachine !== 'undefined' && voiceMachine && voiceMachine.state && voiceMachine.state !== 'idle') {
@@ -8552,7 +8366,7 @@ function cleanupTransientUI(opts) {
         window.KnitNative.setActiveConversationVisible(state.activeConversationId);
       }
     });
-function closeChatOnMobile() { if (typeof setPrivacyMode === 'function') setPrivacyMode(false); const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); cancelActiveVoiceRecordingIfNeeded(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (activeEl) activeEl.hidden = true; if (emptyEl) emptyEl.hidden = false; const msgsEl = $('#messages'); if (msgsEl) msgsEl.dataset.renderedConvId = ''; if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer(); $('#sidebar')?.classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
+function closeChatOnMobile() { if (typeof setPrivacyMode === 'function') setPrivacyMode(false); const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); cancelActiveVoiceRecordingIfNeeded(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; const activeEl = $('#chatActive'); if (activeEl) activeEl.hidden = true; const msgsEl = $('#messages'); if (msgsEl) msgsEl.dataset.renderedConvId = ''; if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer(); $('#sidebar')?.classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
    VIEWPORT
@@ -8899,6 +8713,9 @@ function initInteractiveSwipeBack() {
     if (target && target.kind === 'chat') {
       target.chat.style.transform = '';
       if (target.sidebar) target.sidebar.style.transform = '';
+      if (window.KnitNative && typeof window.KnitNative.onChatSwipeBackState === 'function') {
+        try { window.KnitNative.onChatSwipeBackState(false, 0, 0, false); } catch (_) {}
+      }
     } else if (target && target.kind === 'modal') {
       target.modal.style.transform = '';
       target.modal.style.transition = '';
@@ -8990,9 +8807,17 @@ function initInteractiveSwipeBack() {
     if (e.cancelable) e.preventDefault();
 
     if (activeTarget.kind === 'chat') {
-      activeTarget.chat.style.transform = `translateX(${res.chatTranslateX}px)`;
-      if (activeTarget.sidebar) activeTarget.sidebar.style.transform = `translateX(${res.sidebarParallaxPct}%)`;
-      if (dimEl) dimEl.style.opacity = String(Math.max(0, 0.22 * (1 - res.progress)));
+      const hasNativeHomeSwipe = !!(window.KnitNative && typeof window.KnitNative.onChatSwipeBackState === 'function' && !activeTarget.sidebar);
+      if (hasNativeHomeSwipe) {
+        const w = Math.max(1, window.innerWidth || 360);
+        activeTarget.chat.style.transform = '';
+        if (dimEl) dimEl.style.opacity = '0';
+        try { window.KnitNative.onChatSwipeBackState(true, res.chatTranslateX / w, res.progress, false); } catch (_) {}
+      } else {
+        activeTarget.chat.style.transform = `translateX(${res.chatTranslateX}px)`;
+        if (activeTarget.sidebar) activeTarget.sidebar.style.transform = `translateX(${res.sidebarParallaxPct}%)`;
+        if (dimEl) dimEl.style.opacity = String(Math.max(0, 0.22 * (1 - res.progress)));
+      }
     } else if (activeTarget.kind === 'modal') {
       activeTarget.modal.style.transform = `translateX(${res.chatTranslateX}px)`;
     }
@@ -9008,25 +8833,35 @@ function initInteractiveSwipeBack() {
     }
 
     if (target.kind === 'chat') {
+      const hasNativeHomeSwipe = !!(window.KnitNative && typeof window.KnitNative.onChatSwipeBackState === 'function' && !target.sidebar);
+      const w = Math.max(1, window.innerWidth || 360);
       document.body.classList.add('swipe-back-animating');
       if (res.outcome === 'commit' && res.shouldNavigate) {
-        target.chat.style.transform = `translateX(${res.exitX}px)`;
-        if (target.sidebar) target.sidebar.style.transform = 'translateX(0%)';
+        if (hasNativeHomeSwipe) {
+          try { window.KnitNative.onChatSwipeBackState(true, res.exitX / w, 1.0, true); } catch (_) {}
+        } else {
+          target.chat.style.transform = `translateX(${res.exitX}px)`;
+          if (target.sidebar) target.sidebar.style.transform = 'translateX(0%)';
+        }
         if (dimEl) dimEl.style.opacity = '0';
         pendingCommitNav = () => closeChatOnMobile();
         animTimer = setTimeout(() => {
+          flushPendingCommitIfAny();
           cleanupStyles(target, { hideSidebarWithoutFlash: false });
           activeTarget = null;
-          flushPendingCommitIfAny();
-        }, 240);
+        }, 230);
       } else {
-        target.chat.style.transform = 'translateX(0px)';
-        if (target.sidebar) target.sidebar.style.transform = `translateX(${res.backParallax}%)`;
+        if (hasNativeHomeSwipe) {
+          try { window.KnitNative.onChatSwipeBackState(true, 0, 0, true); } catch (_) {}
+        } else {
+          target.chat.style.transform = 'translateX(0px)';
+          if (target.sidebar) target.sidebar.style.transform = `translateX(${res.backParallax}%)`;
+        }
         if (dimEl) dimEl.style.opacity = '0';
         animTimer = setTimeout(() => {
           cleanupStyles(target);
           activeTarget = null;
-        }, 240);
+        }, 230);
       }
     } else if (target.kind === 'modal') {
       target.modal.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';

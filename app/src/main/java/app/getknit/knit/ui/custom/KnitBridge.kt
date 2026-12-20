@@ -84,6 +84,10 @@ import app.getknit.knit.ui.home.HomeConnectedPeer
 import app.getknit.knit.ui.home.HomeConversationRow
 import app.getknit.knit.ui.home.HomeMessageTick
 import app.getknit.knit.ui.home.HomeUiState
+import app.getknit.knit.ui.devconsole.DevConsoleAuditRow
+import app.getknit.knit.ui.devconsole.DevConsoleMuteRow
+import app.getknit.knit.ui.devconsole.DevConsoleUiState
+import app.getknit.knit.ui.devconsole.DevConsoleUserRow
 import app.getknit.knit.ui.home.HomeUserHeader
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.invite.ShareStorageException
@@ -242,6 +246,13 @@ data class UiInitialData(
  * Preserves 100% of Knit's database, mesh, relay, LoRa, attachment, group, reaction, voice, and call capabilities.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+data class ChatSwipeBackState(
+    val active: Boolean = false,
+    val offsetFraction: Float = 0f,
+    val progress: Float = 0f,
+    val animating: Boolean = false,
+)
+
 class KnitBridge(
     private val context: Context,
     private val webView: WebView,
@@ -373,6 +384,15 @@ class KnitBridge(
 
     private val _isHomeOverlayVisible = MutableStateFlow(!shouldOpenMobileChat)
     val isHomeOverlayVisible: StateFlow<Boolean> = _isHomeOverlayVisible.asStateFlow()
+
+    private val _chatSwipeBackState = MutableStateFlow(ChatSwipeBackState())
+    val chatSwipeBackState: StateFlow<ChatSwipeBackState> = _chatSwipeBackState.asStateFlow()
+
+    private val _isDevConsoleOpen = MutableStateFlow(false)
+    val isDevConsoleOpen: StateFlow<Boolean> = _isDevConsoleOpen.asStateFlow()
+
+    private val _devConsoleState = MutableStateFlow(DevConsoleUiState())
+    val devConsoleState: StateFlow<DevConsoleUiState> = _devConsoleState.asStateFlow()
 
     private val _isCallOverlayActive = MutableStateFlow(false)
     val isCallOverlayActive: StateFlow<Boolean> = _isCallOverlayActive.asStateFlow()
@@ -544,7 +564,30 @@ class KnitBridge(
     }
 
     @JavascriptInterface
+    fun onChatSwipeBackState(
+        active: Boolean,
+        offsetFraction: Float,
+        progress: Float,
+        animating: Boolean,
+    ) {
+        val clampedFraction = offsetFraction.coerceIn(-1f, 1f)
+        val clampedProgress = progress.coerceIn(0f, 1f)
+        _chatSwipeBackState.value =
+            if (!active) {
+                ChatSwipeBackState()
+            } else {
+                ChatSwipeBackState(
+                    active = true,
+                    offsetFraction = clampedFraction,
+                    progress = clampedProgress,
+                    animating = animating,
+                )
+            }
+    }
+
+    @JavascriptInterface
     fun onMobileChatClosed() {
+        _chatSwipeBackState.value = ChatSwipeBackState()
         debugLog("[JS->KT] onMobileChatClosed()")
         shouldOpenMobileChat = false
         notifier?.setVisibleConversation(null)
@@ -585,6 +628,7 @@ class KnitBridge(
         activeConversationIdState = conversationId
         shouldOpenMobileChat = true
         lastChatOpenMs = System.currentTimeMillis()
+        _chatSwipeBackState.value = ChatSwipeBackState()
         _isHomeOverlayVisible.value = false
         evaluateJs(
             "if (typeof window.openConversationFromNative === 'function') window.openConversationFromNative('${escapeJs(conversationId)}'); else if (typeof startConversation === 'function') startConversation('${escapeJs(conversationId)}');",
@@ -742,7 +786,7 @@ class KnitBridge(
                     isRoom = conv.isRoom,
                     isCommunity = isCommunity,
                     online = peer?.online == true,
-                    verified = peer?.verified == true,
+                    verified = !conv.isGroup && !isCommunity && isGloballyVerifiedNode(conv.contactId),
                     devBadge = peerCosmetics?.badge == true,
                     cosmeticFrame = peerCosmetics?.frame ?: "none",
                     pinned = conv.pinned,
@@ -771,7 +815,7 @@ class KnitBridge(
                     name = data.currentUser.name.ifBlank { data.currentUser.alias },
                     status = data.currentUser.bio,
                     avatar = data.currentUser.avatar,
-                    verified = data.currentUser.cosmetics?.badge == true,
+                    verified = isGloballyVerifiedNode(data.currentUser.nodeId),
                     devBadge = data.currentUser.cosmetics?.badge == true,
                     cosmeticFrame = data.currentUser.cosmetics?.frame ?: "none",
                 ),
@@ -3278,10 +3322,242 @@ class KnitBridge(
         pushModerationUpdateToJs()
     }
 
+    private fun isGloballyVerifiedNode(nodeId: String?): Boolean {
+        val target = nodeId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
+        return moderationEngine.snapshot(includeAuditLog = false).verifiedUsers.any {
+            it.trim().lowercase() == target
+        }
+    }
+
+    private fun syncHomeVerifiedBadges(verifiedUsers: Collection<String>) {
+        val normalized = verifiedUsers.map { it.trim().lowercase() }.toSet()
+        val cur = _homeState.value
+        val updatedRows =
+            cur.conversations.map { row ->
+                val isGlobalVer = !row.isGroup && !row.isCommunity && !row.isRoom && row.contactId.trim().lowercase() in normalized
+                if (row.verified == isGlobalVer) row else row.copy(verified = isGlobalVer)
+            }
+        val meVer = cur.currentUser.id.trim().lowercase() in normalized
+        val updatedMe = if (cur.currentUser.verified == meVer) cur.currentUser else cur.currentUser.copy(verified = meVer)
+        if (updatedRows != cur.conversations || updatedMe != cur.currentUser) {
+            _homeState.value = cur.copy(currentUser = updatedMe, conversations = updatedRows)
+        }
+    }
+
     private fun pushModerationUpdateToJs() {
         val snap = moderationEngine.snapshot(includeAuditLog = devLocalPrefs.getBoolean("unlocked", false))
+        syncHomeVerifiedBadges(snap.verifiedUsers)
+        if (_isDevConsoleOpen.value) {
+            refreshDevConsoleState()
+        }
         val modJson = sanitizeJsonForJs(json.encodeToString(snap))
         evaluateJs("if (window.KnitBridge && window.KnitBridge.onModerationUpdated) window.KnitBridge.onModerationUpdated($modJson);")
+    }
+
+    @JavascriptInterface
+    fun openNativeDevConsole() {
+        openDevConsoleNative()
+    }
+
+    fun openDevConsoleNative() {
+        if (!devLocalPrefs.getBoolean("unlocked", false)) return
+        _isDevConsoleOpen.value = true
+        refreshDevConsoleState()
+    }
+
+    fun closeDevConsoleNative() {
+        _isDevConsoleOpen.value = false
+    }
+
+    fun refreshDevConsoleState() {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val unlocked = devLocalPrefs.getBoolean("unlocked", false)
+                val myId = identity.nodeId()
+                val myName = settingsStore.displayName.first().ifBlank { Alias.aliasFor(myId) }
+                val myAvatar = _homeState.value.currentUser.avatar
+                val dir = peerRepository.observeDirectory().first()
+                val onlineIds = meshController.neighbors.value.map { it.nodeId }.toSet()
+                val modSnap = moderationEngine.snapshot(includeAuditLog = unlocked)
+                val verifiedSet = modSnap.verifiedUsers.map { it.trim().lowercase() }.toSet()
+                val modSet = modSnap.moderators.map { it.trim().lowercase() }.toSet()
+
+                val nameById = HashMap<String, String>()
+                val avatarById = HashMap<String, String?>()
+                nameById[myId] = myName
+                avatarById[myId] = myAvatar
+
+                val userMap = LinkedHashMap<String, DevConsoleUserRow>()
+                userMap[myId] =
+                    DevConsoleUserRow(
+                        nodeId = myId,
+                        name = myName,
+                        avatar = myAvatar,
+                        verified = myId.trim().lowercase() in verifiedSet,
+                        isModerator = myId.trim().lowercase() in modSet,
+                        isSelf = true,
+                        online = true,
+                    )
+
+                for (p in dir.peers) {
+                    val label = dir.label(p.nodeId).text.ifBlank { displayNameFor(p.name, p.nodeId) }
+                    val av = cachedAvatarB64(p.avatarHash)
+                    nameById[p.nodeId] = label
+                    avatarById[p.nodeId] = av
+                    if (p.nodeId != myId) {
+                        userMap[p.nodeId] =
+                            DevConsoleUserRow(
+                                nodeId = p.nodeId,
+                                name = label,
+                                avatar = av,
+                                verified = p.nodeId.trim().lowercase() in verifiedSet,
+                                isModerator = p.nodeId.trim().lowercase() in modSet,
+                                isSelf = false,
+                                online = p.nodeId in onlineIds,
+                            )
+                    }
+                }
+
+                for (vid in modSnap.verifiedUsers) {
+                    if (vid.isNotBlank() && vid !in userMap) {
+                        val label = nameById[vid] ?: Alias.aliasFor(vid)
+                        userMap[vid] =
+                            DevConsoleUserRow(
+                                nodeId = vid,
+                                name = label,
+                                avatar = avatarById[vid],
+                                verified = true,
+                                isModerator = vid.trim().lowercase() in modSet,
+                                isSelf = vid == myId,
+                                online = vid in onlineIds,
+                            )
+                    }
+                }
+
+                val moderatorsList =
+                    modSnap.moderators.map { mid ->
+                        userMap[mid] ?: DevConsoleUserRow(
+                            nodeId = mid,
+                            name = nameById[mid] ?: Alias.aliasFor(mid),
+                            avatar = avatarById[mid],
+                            verified = mid.trim().lowercase() in verifiedSet,
+                            isModerator = true,
+                            isSelf = mid == myId,
+                            online = mid in onlineIds,
+                        )
+                    }
+
+                val activeMutesList =
+                    modSnap.mutes.values.map { m ->
+                        DevConsoleMuteRow(
+                            targetNodeId = m.targetNodeId,
+                            targetName = nameById[m.targetNodeId] ?: Alias.aliasFor(m.targetNodeId),
+                            durationHours = m.durationHours,
+                            expiresAtMs = m.expiresAtMs,
+                        )
+                    }
+
+                val auditRows =
+                    modSnap.auditLog.reversed().map { e ->
+                        DevConsoleAuditRow(
+                            ts = e.ts,
+                            actorName = e.actorName.ifBlank { nameById[e.actorNodeId] ?: Alias.aliasFor(e.actorNodeId) },
+                            action = e.action,
+                            targetId = e.targetId,
+                            targetName = nameById[e.targetId] ?: Alias.aliasFor(e.targetId),
+                            detail = e.detail,
+                        )
+                    }
+
+                val savedCosmeticsJson = devLocalPrefs.getString("cosmetics_json", "").orEmpty()
+                val currentCosmetics =
+                    runCatching {
+                        if (savedCosmeticsJson.isNotBlank()) json.decodeFromString<DevCosmetics>(savedCosmeticsJson) else null
+                    }.getOrNull() ?: DevCosmetics()
+
+                _devConsoleState.value =
+                    DevConsoleUiState(
+                        isUnlocked = unlocked,
+                        currentUserId = myId,
+                        currentUserName = myName,
+                        currentUserAvatar = myAvatar,
+                        users = userMap.values.toList(),
+                        moderators = moderatorsList,
+                        activeMutes = activeMutesList,
+                        auditLog = auditRows,
+                        cosmetics = currentCosmetics,
+                        bubbleCmdEnabled = devLocalPrefs.getBoolean("bubble_cmd", false),
+                        voReopenEnabled = devLocalPrefs.getBoolean("vo_reopen", false),
+                        voDownloadEnabled = devLocalPrefs.getBoolean("vo_download", false),
+                        ghostReadEnabled = devLocalPrefs.getBoolean("ghost_read", false),
+                        meshEnabled = settingsStore.meshEnabled.first(),
+                        connectedPeerCount = onlineIds.size,
+                    )
+            } catch (e: Exception) {
+                Log.e(KNIT_UI_TAG, "Error refreshing DevConsoleState", e)
+            }
+        }
+    }
+
+    fun saveDevConsoleSettings(
+        cosmetics: DevCosmetics,
+        bubbleCmd: Boolean,
+        voReopen: Boolean,
+        voDownload: Boolean,
+        ghostRead: Boolean,
+    ) {
+        if (!devLocalPrefs.getBoolean("unlocked", false)) return
+        devLocalPrefs
+            .edit()
+            .putBoolean("bubble_cmd", bubbleCmd)
+            .putBoolean("vo_reopen", voReopen)
+            .putBoolean("vo_download", voDownload)
+            .putBoolean("ghost_read", ghostRead)
+            .apply()
+        val cosJson = json.encodeToString(DevCosmetics.serializer(), cosmetics)
+        setDevCosmetics(cosJson)
+        val safeCosJson = sanitizeJsonForJs(cosJson)
+        evaluateJs(
+            "(function(){ try {" +
+                "localStorage.setItem('knit_dev_bubble_cmd', '${if (bubbleCmd) "1" else "0"}');" +
+                "localStorage.setItem('knit_dev_vo_reopen', '${if (voReopen) "1" else "0"}');" +
+                "localStorage.setItem('knit_dev_vo_download', '${if (voDownload) "1" else "0"}');" +
+                "localStorage.setItem('knit_dev_ghost_read', '${if (ghostRead) "1" else "0"}');" +
+                "localStorage.setItem('knit_dev_cosmetics_v3', JSON.stringify($safeCosJson));" +
+                "if (typeof renderAll === 'function') renderAll();" +
+                "} catch(_) {} })();",
+        )
+        refreshDevConsoleState()
+    }
+
+    fun lockDevModeFromNative() {
+        devLocalPrefs
+            .edit()
+            .putBoolean("unlocked", false)
+            .putBoolean("bubble_cmd", false)
+            .putBoolean("vo_reopen", false)
+            .putBoolean("vo_download", false)
+            .putBoolean("ghost_read", false)
+            .apply()
+        setDevUnlockedNative(false)
+        setDevCosmetics("")
+        evaluateJs(
+            "(function(){ try {" +
+                "localStorage.removeItem('knit_dev_unlocked');" +
+                "localStorage.removeItem('knit_dev_bubble_cmd');" +
+                "localStorage.removeItem('knit_dev_vo_reopen');" +
+                "localStorage.removeItem('knit_dev_vo_download');" +
+                "localStorage.removeItem('knit_dev_ghost_read');" +
+                "localStorage.removeItem('knit_dev_cosmetics_v3');" +
+                "if (typeof renderAll === 'function') renderAll();" +
+                "} catch(_) {} })();",
+        )
+        _isDevConsoleOpen.value = false
+    }
+
+    fun healMeshFromDevConsole() {
+        meshController.heal()
+        refreshDevConsoleState()
     }
 
     fun pushSystemNotificationToJs(payload: SystemNotificationPayload) {
