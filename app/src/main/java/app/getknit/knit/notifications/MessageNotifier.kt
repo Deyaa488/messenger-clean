@@ -190,7 +190,7 @@ class MessageNotifier internal constructor(
                 if (!replaced) state.count += 1
                 renderOf(state, state.history.add(incoming))
             } ?: return
-        buildAndPost(render, self)
+        buildAndPost(render, self, silentUpdate = false)
         postSummary()
     }
 
@@ -218,7 +218,7 @@ class MessageNotifier internal constructor(
 
             // Re-posted without the line; setOnlyAlertOnce keeps the update silent. A state implies a post,
             // which recorded [lastSelf], so the null arm is defensive only.
-            self != null -> buildAndPost(render, self)
+            self != null -> buildAndPost(render, self, silentUpdate = true)
         }
         postSummary()
     }
@@ -259,7 +259,7 @@ class MessageNotifier internal constructor(
             runCatching { manager.cancel(notificationTag, ID_MESSAGE) }
             return
         }
-        buildAndPost(render, self)
+        buildAndPost(render, self, silentUpdate = true)
         postSummary()
     }
 
@@ -473,6 +473,7 @@ class MessageNotifier internal constructor(
     private fun buildAndPost(
         r: Render,
         self: Self,
+        silentUpdate: Boolean,
     ) {
         if (!canPost()) return
         val me = personOf(self.id, self.name.ifBlank { context.getString(R.string.notif_self_name) }, self.avatarBytes)
@@ -532,8 +533,9 @@ class MessageNotifier internal constructor(
                         addAction(replyAction(r.tag, r.conversationId, suggest))
                     }
                 }.addAction(markReadAction(r.tag, r.conversationId))
+                .setWhen(r.messages.lastOrNull()?.sentAt ?: System.currentTimeMillis())
                 .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
+                .setOnlyAlertOnce(silentUpdate)
 
         postNotification(r.tag, ID_MESSAGE, builder.build())
     }
