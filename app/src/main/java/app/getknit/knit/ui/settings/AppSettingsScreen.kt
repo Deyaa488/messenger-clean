@@ -95,6 +95,9 @@ import org.koin.androidx.compose.koinViewModel
  * Preserves 100% of the 25 settings items, 5 grouped cards, Light / Dark / AMOLED / Liquid Glass
  * visual hierarchy, bilingual AR/EN copy, RTL/LTR directionality, and spring animations.
  */
+// TEMPORARY FOR VERSION 04: Remove this flag and the "How to Use the App" test button in Version 05.
+private const val SHOW_TEMP_GUIDE_TEST_BUTTON = true
+
 @Composable
 fun AppSettingsScreen(
     onClose: () -> Unit,
@@ -108,6 +111,7 @@ fun AppSettingsScreen(
     onNavigateAdvancedSystemSettings: () -> Unit,
     onNavigateDeveloperInfo: () -> Unit,
     onOpenDevMenu: () -> Unit,
+    onStartUserGuide: () -> Unit = {},
     onSignOutAndWipe: () -> Unit,
     viewModel: AppSettingsViewModel = koinViewModel(),
 ) {
@@ -196,6 +200,7 @@ fun AppSettingsScreen(
         onOpenP2pStatusDialog = { showP2pStatusDialog = true },
         onNavigateAdvancedSystemSettings = onNavigateAdvancedSystemSettings,
         onOpenDevMenu = onOpenDevMenu,
+        onStartUserGuide = onStartUserGuide,
         onRequestSignOutConfirm = { showSignOutConfirmDialog = true },
         onNavigateDeveloperInfo = onNavigateDeveloperInfo,
     )
@@ -290,6 +295,7 @@ internal fun AppSettingsContent(
     onOpenP2pStatusDialog: () -> Unit,
     onNavigateAdvancedSystemSettings: () -> Unit,
     onOpenDevMenu: () -> Unit,
+    onStartUserGuide: () -> Unit = {},
     onRequestSignOutConfirm: () -> Unit,
     onNavigateDeveloperInfo: () -> Unit,
 ) {
@@ -720,6 +726,20 @@ internal fun AppSettingsContent(
                                 palette = palette,
                                 onClick = onNavigateAdvancedSystemSettings,
                             )
+
+                            if (SHOW_TEMP_GUIDE_TEST_BUTTON) {
+                                SettingsCardDivider(palette = palette)
+                                SettingsNavigationRow(
+                                    title = t("كيف أستخدم التطبيق", "How to Use the App"),
+                                    subtitle =
+                                        t(
+                                            "تجربة جميع الشروحات التفاعلية بالتوالي (مؤقت للنسخة 04)",
+                                            "Preview all interactive feature guides in sequence (v04 test)",
+                                        ),
+                                    palette = palette,
+                                    onClick = onStartUserGuide,
+                                )
+                            }
 
                             // Conditional Developer Options row (visible only when unlocked via 5-tap secret)
                             AnimatedVisibility(

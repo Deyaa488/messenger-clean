@@ -96,6 +96,8 @@ fun CustomMessengerScreen(
     onConsumedOpenConversation: () -> Unit = {},
     openDevMenu: Boolean = false,
     onConsumedOpenDevMenu: () -> Unit = {},
+    startUserGuide: Boolean = false,
+    onConsumedStartUserGuide: () -> Unit = {},
     onNavigateRoute: (screen: String, param: String?) -> Unit = { _, _ -> },
     onBackFromChat: (() -> Unit)? = null,
 ) {
@@ -275,6 +277,17 @@ fun CustomMessengerScreen(
         }
     }
 
+    LaunchedEffect(startUserGuide, webView) {
+        if (startUserGuide) {
+            kotlinx.coroutines.delay(180)
+            webView.evaluateJavascript(
+                "if (window.WavonGuide && typeof window.WavonGuide.startFullShowcase === 'function') window.WavonGuide.startFullShowcase();",
+                null,
+            )
+            onConsumedStartUserGuide()
+        }
+    }
+
     // Refresh data whenever returning from a native Knit screen
     DisposableEffect(lifecycleOwner, bridge) {
         val observer =
@@ -427,6 +440,10 @@ fun CustomMessengerScreen(
         webView.evaluateJavascript(
             """
             (function() {
+               if (window.WavonGuide && typeof window.WavonGuide.isActive === 'function' && window.WavonGuide.isActive()) {
+                   window.WavonGuide.handleBack();
+                   return true;
+               }
                const imgv = document.getElementById('imageViewer');
                if (imgv && imgv.classList.contains('active')) {
                    if (window.closeImageViewer) window.closeImageViewer();

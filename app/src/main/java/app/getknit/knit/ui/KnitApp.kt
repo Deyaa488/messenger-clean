@@ -130,6 +130,7 @@ private object Routes {
     const val APP_SETTINGS = "appSettings"
     const val NEW_CHAT = "newChat"
     const val OPEN_DEV_MENU = "openDevMenu"
+    const val START_USER_GUIDE = "startUserGuide"
     const val DEVELOPER_INFO = "developerInfo"
     const val ADD_CONTACT = "addContact"
     const val INTERNET_RELAYS = "relays"
@@ -428,6 +429,9 @@ fun KnitApp(startRoute: String? = null) {
                 val openDevMenu by entry.savedStateHandle
                     .getStateFlow(Routes.OPEN_DEV_MENU, false)
                     .collectAsStateWithLifecycle()
+                val startUserGuide by entry.savedStateHandle
+                    .getStateFlow(Routes.START_USER_GUIDE, false)
+                    .collectAsStateWithLifecycle()
 
                 CustomMessengerScreen(
                     initialConversationId = null,
@@ -438,6 +442,10 @@ fun KnitApp(startRoute: String? = null) {
                     openDevMenu = openDevMenu,
                     onConsumedOpenDevMenu = {
                         entry.savedStateHandle[Routes.OPEN_DEV_MENU] = false
+                    },
+                    startUserGuide = startUserGuide,
+                    onConsumedStartUserGuide = {
+                        entry.savedStateHandle[Routes.START_USER_GUIDE] = false
                     },
                     onNavigateRoute = navigateFromCustomUi
                 )
@@ -736,6 +744,10 @@ fun KnitApp(startRoute: String? = null) {
                     onNavigateDeveloperInfo = { navController.navigate(Routes.DEVELOPER_INFO) },
                     onOpenDevMenu = {
                         navController.previousBackStackEntry?.savedStateHandle?.set(Routes.OPEN_DEV_MENU, true)
+                        navController.popFrom(entry)
+                    },
+                    onStartUserGuide = {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(Routes.START_USER_GUIDE, true)
                         navController.popFrom(entry)
                     },
                     onSignOutAndWipe = { SignOut.here(context) },
