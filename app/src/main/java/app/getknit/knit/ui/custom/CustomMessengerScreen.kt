@@ -24,7 +24,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,6 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.ViewCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -636,10 +638,93 @@ fun CustomMessengerScreen(
             isDark -> androidx.compose.ui.graphics.Color(0xFF0F172A)
             else -> androidx.compose.ui.graphics.Color.White
         }
+    // Discrete IME inset handoff: keep WebView height constant during Android 15/16/17
+    // WindowInsetsAnimation frames so Chromium never re-layouts or re-blurs 60-120x/sec.
+    DisposableEffect(webView, bridge) {
+        val density = webView.resources.displayMetrics.density.coerceAtLeast(1f)
+        var lastSettledImeDp = -1
+        var isImeAnimating = false
+
+        fun computeImeDp(insets: WindowInsetsCompat): Int {
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            if (imeBottom <= 0) return 0
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            val rootH = webView.rootView?.height ?: 0
+            val webH = webView.height
+            val alreadyInsetBottom =
+                if (rootH > 0 && webH > 0) {
+                    val loc = IntArray(2)
+                    webView.getLocationInWindow(loc)
+                    (rootH - (loc[1] + webH)).coerceAtLeast(navBottom)
+                } else {
+                    navBottom
+                }
+            return ((imeBottom - alreadyInsetBottom).coerceAtLeast(0) / density).toInt()
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+            val imeDp = computeImeDp(insets)
+            if (!isImeAnimating && imeDp != lastSettledImeDp) {
+                lastSettledImeDp = imeDp
+                bridge.notifyImeInsetChanged(imeDp, animating = false)
+            }
+            ViewCompat.onApplyWindowInsets(v, insets)
+        }
+
+        ViewCompat.setWindowInsetsAnimationCallback(
+            webView,
+            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+                    if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) {
+                        isImeAnimating = true
+                    }
+                }
+
+                override fun onStart(
+                    animation: WindowInsetsAnimationCompat,
+                    bounds: WindowInsetsAnimationCompat.BoundsCompat,
+                ): WindowInsetsAnimationCompat.BoundsCompat {
+                    if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) {
+                        val rootInsets = ViewCompat.getRootWindowInsets(webView)
+                        val targetDp = rootInsets?.let { computeImeDp(it) } ?: lastSettledImeDp.coerceAtLeast(0)
+                        bridge.notifyImeInsetChanged(targetDp, animating = true)
+                    }
+                    return super.onStart(animation, bounds)
+                }
+
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<WindowInsetsAnimationCompat>,
+                ): WindowInsetsCompat {
+                    // Intentionally zero per-frame work: let Android animate the IME smoothly at 120Hz.
+                    return insets
+                }
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) {
+                        isImeAnimating = false
+                        val rootInsets = ViewCompat.getRootWindowInsets(webView)
+                        val finalDp = rootInsets?.let { computeImeDp(it) } ?: 0
+                        lastSettledImeDp = finalDp
+                        bridge.notifyImeInsetChanged(finalDp, animating = false)
+                    }
+                }
+            },
+        )
+        webView.post { ViewCompat.requestApplyInsets(webView) }
+
+        onDispose {
+            isImeAnimating = false
+            ViewCompat.setWindowInsetsAnimationCallback(webView, null)
+            ViewCompat.setOnApplyWindowInsetsListener(webView, null)
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
             factory = { webView },
-            modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding().imePadding(),
+            update = { it.post { ViewCompat.requestApplyInsets(it) } },
+            modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding(),
         )
         if (showInAppCamera) {
             PhotoCapture(

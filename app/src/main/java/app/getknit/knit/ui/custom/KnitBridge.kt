@@ -99,6 +99,7 @@ import app.getknit.knit.update.UpdateAnnouncement
 import app.getknit.knit.update.UpdateAnnouncementValidator
 import app.getknit.knit.update.UpdateValidationResult
 import app.getknit.knit.ui.share.ShareInbox
+import app.getknit.knit.ui.share.OwnFile
 import app.getknit.knit.ui.signout.SignOut
 import app.getknit.knit.ui.voice.VoicePlayer
 import app.getknit.knit.ui.voice.VoiceRecorder
@@ -358,6 +359,18 @@ class KnitBridge(
     @Volatile
     private var shouldOpenMobileChat: Boolean = !initialConversationId.isNullOrBlank()
 
+    @Volatile
+    private var pendingSharedImageUris: List<Uri> = emptyList()
+
+    @Volatile
+    private var pendingSharedFileUri: Uri? = null
+
+    @Volatile
+    private var pendingSharedText: String? = null
+
+    @Volatile
+    private var pendingSharedOwnFile: OwnFile? = null
+
     private var initialDataJob: Job? = null
     private var openConversationJob: Job? = null
     private var meshStatusJob: Job? = null
@@ -494,9 +507,18 @@ class KnitBridge(
 
             val shared = shareInbox?.consume()
             if (shared != null) {
-                val uriStr = shared.imageUri ?: shared.fileUri
-                if (!uriStr.isNullOrBlank()) {
-                    runCatching { handleSelectedUri(uriStr.toUri()) }
+                val imgs = shared.allImageUris().mapNotNull { runCatching { it.toUri() }.getOrNull() }
+                if (imgs.isNotEmpty()) {
+                    pendingSharedImageUris = imgs
+                }
+                shared.fileUri?.takeIf { it.isNotBlank() }?.let { uriStr ->
+                    pendingSharedFileUri = runCatching { uriStr.toUri() }.getOrNull()
+                }
+                shared.text?.takeIf { it.isNotBlank() }?.let { txt ->
+                    pendingSharedText = txt
+                }
+                shared.ownFile?.let { own ->
+                    pendingSharedOwnFile = own
                 }
             }
 
@@ -507,6 +529,7 @@ class KnitBridge(
                     "if (window.KnitBridge && window.KnitBridge.onOpenConversation) " +
                         "window.KnitBridge.onOpenConversation('${escapeJs(conversationId)}');",
                 )
+                flushPendingSharedContent()
             }
         }
     }
@@ -518,6 +541,63 @@ class KnitBridge(
         debugLog("[JS->KT] getInitialData() shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
         getInitialDataInternal(forceOpenId = target)
         pushAppUiSettingsToJs()
+        flushPendingSharedContent(delayMs = 250L)
+    }
+
+    private fun stageSharedOwnFile(ownFile: OwnFile) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val size = ownFile.bytes.size.toLong()
+                if (size > MAX_ATTACHMENT_BYTES) {
+                    evaluateJs(
+                        "if (window.KnitBridge) window.KnitBridge.onAttachmentError(" +
+                            "'${escapeJs(tr("حجم الملف يتجاوز الحد الأقصى المسموح به (8MB)", "File size exceeds Wavon mesh limit (8MB)"))}');",
+                    )
+                    return@launch
+                }
+                val dir = java.io.File(context.cacheDir, "shared_own_files").apply { mkdirs() }
+                val safeName = ownFile.name.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "shared_log.txt" }
+                val tmp = java.io.File(dir, "${System.currentTimeMillis()}_$safeName")
+                tmp.writeBytes(ownFile.bytes)
+                val token = "staged_" + UUID.randomUUID().toString()
+                stagedAttachments[token] = StagedAttachment(Uri.fromFile(tmp), ownFile.name, size, ownFile.mime)
+                debugLog("[KT->JS] onAttachmentStaged(ownFile token=$token, name=${ownFile.name}, size=$size)")
+                evaluateJs(
+                    "if (window.KnitBridge) window.KnitBridge.onAttachmentStaged(" +
+                        "'$token', '${escapeJs(ownFile.name)}', $size, '${escapeJs(ownFile.mime)}', '');",
+                )
+            } catch (e: Exception) {
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تعذر إرفاق ملف التشخيص", "Could not attach diagnostic file"))}');")
+            }
+        }
+    }
+
+    private fun flushPendingSharedContent(delayMs: Long = 120L) {
+        val imgs = pendingSharedImageUris
+        val fileUri = pendingSharedFileUri
+        val ownFile = pendingSharedOwnFile
+        val text = pendingSharedText
+        if (imgs.isEmpty() && fileUri == null && ownFile == null && text.isNullOrBlank()) return
+        pendingSharedImageUris = emptyList()
+        pendingSharedFileUri = null
+        pendingSharedOwnFile = null
+        pendingSharedText = null
+        scope.launch {
+            if (delayMs > 0L) delay(delayMs)
+            if (imgs.isNotEmpty()) {
+                runCatching { handleSelectedImageUris(imgs) }
+            } else if (fileUri != null) {
+                runCatching { handleSelectedUri(fileUri) }
+            } else if (ownFile != null) {
+                runCatching { stageSharedOwnFile(ownFile) }
+            }
+            if (!text.isNullOrBlank()) {
+                val escaped = escapeJs(text)
+                evaluateJs(
+                    "(function(){ var inp = document.getElementById('msgInput'); if (inp) { inp.value = (inp.value ? inp.value + '\n' : '') + '$escaped'; inp.dispatchEvent(new Event('input', { bubbles: true })); } })();",
+                )
+            }
+        }
     }
 
     @JavascriptInterface
@@ -1209,7 +1289,7 @@ class KnitBridge(
             try {
                 val newest = messageRepository.newestSentAt(conversationId) ?: System.currentTimeMillis()
                 settingsStore.setLastReadAt(conversationId, maxOf(newest, System.currentTimeMillis()))
-                if (Conversations.kindFor(conversationId) == ConversationKind.DM) {
+                if (Conversations.kindFor(conversationId) == ConversationKind.DM && !isDevGhostReadEnabled()) {
                     val myNodeId = identity.nodeId()
                     val msgs = messageRepository.observeNewestMessages(conversationId, INITIAL_HISTORY_PAGE_SIZE).first()
                     val targetMsg = if (messageId.isNotBlank()) {
@@ -2410,6 +2490,15 @@ class KnitBridge(
     }
 
     /** Opens the native Jetpack Compose NewChatScreen (New Chat & Encrypted Group). */
+    /** Sends discrete settled IME height (dp) to WebView without per-frame resize thrashing. */
+    fun notifyImeInsetChanged(imeDp: Int, animating: Boolean) {
+        val safeDp = imeDp.coerceAtLeast(0)
+        evaluateJs(
+            "if (window.KnitBridge && window.KnitBridge.onImeInsetChanged) " +
+                "window.KnitBridge.onImeInsetChanged($safeDp, $animating);",
+        )
+    }
+
     @JavascriptInterface
     fun openNewChat() {
         debugLog("[JS->KT] openNewChat()")
@@ -3303,6 +3392,38 @@ class KnitBridge(
         val id = activeCallId ?: calls.state.value?.id ?: return
         scope.launch {
             runCatching { calls.answer(id) }
+        }
+    }
+
+    @JavascriptInterface
+    fun setCallMuted(muted: Boolean) {
+        debugLog("[JS->KT] setCallMuted(muted=$muted)")
+        scope.launch {
+            runCatching { callManager?.setMuted(muted) }
+        }
+    }
+
+    @JavascriptInterface
+    fun setCallSpeaker(speaker: Boolean) {
+        debugLog("[JS->KT] setCallSpeaker(speaker=$speaker)")
+        runCatching {
+            val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                if (speaker) {
+                    val spk =
+                        am.availableCommunicationDevices.firstOrNull {
+                            it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                        }
+                    if (spk != null) {
+                        am.setCommunicationDevice(spk)
+                    }
+                } else {
+                    am.clearCommunicationDevice()
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = speaker
+            }
         }
     }
 

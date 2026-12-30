@@ -133,6 +133,10 @@ body {
   display: flex; background: var(--chat-bg);
   border-radius: 18px; overflow: hidden;
   box-shadow: var(--shadow-lg); border: 1px solid var(--border-2);
+  padding-bottom: var(--kb-inset, 0px);
+}
+body.ime-animating .composer {
+  transition: none !important;
 }
 
 /* ============================================================
@@ -142,6 +146,7 @@ body {
   width: 360px; min-width: 360px;
   display: flex; flex-direction: column;
   background: var(--sidebar-bg);
+  padding-bottom: var(--kb-inset, 0px);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   border-inline-start: 1px solid var(--border);
@@ -2992,12 +2997,10 @@ body {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(24, 30, 42, 0.86);
-  color: var(--text, #f5f7fa);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--btn-circle-border);
+  background: var(--btn-circle-bg);
+  color: var(--text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8602,6 +8605,7 @@ function closeChatOnMobile() { if (typeof setPrivacyMode === 'function') setPriv
    VIEWPORT
    ============================================================ */
 function updateViewportMetrics() {
+  if (document.body && document.body.classList.contains('ime-animating')) return;
   const vv = window.visualViewport;
   const h = vv ? vv.height : window.innerHeight;
   document.documentElement.style.setProperty('--app-h', h + 'px');
@@ -8655,6 +8659,7 @@ function initViewportListeners() {
     }, { passive: true });
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(() => {
+        if (document.body && document.body.classList.contains('ime-animating')) return;
         const newH = msgsEl.clientHeight;
         if (lastMsgsHeight > 0 && newH > 0 && newH < lastMsgsHeight) {
           keepMessagesAnchored(false);
@@ -8677,10 +8682,51 @@ function initViewportListeners() {
     }, { passive: true });
   }
 
+  let imeRafId = 0;
+  let imeAnimSafetyTimer = null;
+  let lastKbInsetDp = -1;
+  const applyKbInsetDp = (imeDp, animating) => {
+    const safeDp = Math.max(0, Math.round(Number(imeDp) || 0));
+    if (imeAnimSafetyTimer) { clearTimeout(imeAnimSafetyTimer); imeAnimSafetyTimer = null; }
+    if (document.body) {
+      document.body.classList.toggle('ime-animating', !!animating);
+      if (animating) {
+        imeAnimSafetyTimer = setTimeout(() => {
+          imeAnimSafetyTimer = null;
+          if (document.body) document.body.classList.remove('ime-animating');
+          updateViewportMetrics();
+        }, 450);
+      }
+    }
+    if (safeDp !== lastKbInsetDp) {
+      lastKbInsetDp = safeDp;
+      document.documentElement.style.setProperty('--kb-inset', safeDp + 'px');
+      if (safeDp > 140) {
+        const clamped = Math.max(268, Math.min(356, safeDp));
+        document.documentElement.style.setProperty('--emoji-kb-height', clamped + 'px');
+      }
+    }
+    if (!animating) {
+      if (imeRafId) cancelAnimationFrame(imeRafId);
+      imeRafId = requestAnimationFrame(() => {
+        imeRafId = 0;
+        updateViewportMetrics();
+        if (safeDp > 0) keepMessagesAnchored(nearBottomBeforeIme);
+      });
+    }
+  };
+  window.KnitBridge = window.KnitBridge || {};
+  window.KnitBridge.onImeInsetChanged = applyKbInsetDp;
+
   const onViewportChange = () => {
-    updateViewportMetrics();
-    const isKb = document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT');
-    if (isKb) keepMessagesAnchored(nearBottomBeforeIme);
+    if (document.body && document.body.classList.contains('ime-animating')) return;
+    if (imeRafId) return;
+    imeRafId = requestAnimationFrame(() => {
+      imeRafId = 0;
+      updateViewportMetrics();
+      const isKb = document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT');
+      if (isKb) keepMessagesAnchored(nearBottomBeforeIme);
+    });
   };
 
   if (vv) {
@@ -9521,8 +9567,9 @@ function endCall(fromNative) {
   callInterval = null;
   uiState.call = null;
   if (overlay) overlay.classList.remove('active');
+  if (hadCall) window.KnitNative?.setCallSpeaker?.(false);
   if (fromNative !== true && window.KnitNative && window.KnitNative.endVoiceCall) { window.KnitNative.endVoiceCall(); }
-  if (hadCall) showToast('انتهت المكالمة', 'info');
+  if (hadCall) showToast(_t('انتهت المكالمة', 'Call ended'), 'info');
 }
 
 /* ============================================================
@@ -9615,8 +9662,10 @@ function updateRequestsBanner() {
   const count = state.requestCount || 0;
   if (count > 0) {
     banner.hidden = false;
-    $('#requestsBadgeCount').textContent = count;
-    $('#requestsBannerText').textContent = count === 1 ? _t('طلب مراسلة جديد بانتظار القبول', '1 new message request pending') : _t(`${count} طلبات مراسلة جديدة`, `${count} new message requests`);
+    const badgeEl = $('#requestsBadgeCount');
+    if (badgeEl) badgeEl.textContent = count;
+    const textEl = $('#requestsBannerText');
+    if (textEl) textEl.textContent = count === 1 ? _t('طلب مراسلة جديد بانتظار القبول', '1 new message request pending') : _t(`${count} طلبات مراسلة جديدة`, `${count} new message requests`);
   } else {
     banner.hidden = true;
   }
@@ -11177,7 +11226,7 @@ window.addEventListener('pagehide', () => { if (state.activeConversationId) reco
     uiState.call.speaker = !uiState.call.speaker; window.KnitNative?.setCallSpeaker?.(uiState.call.speaker);
     e.currentTarget.classList.toggle('active', uiState.call.speaker);
     e.currentTarget.title = uiState.call.speaker ? _t('إيقاف مكبر الصوت', 'Turn off speaker') : _t('مكبر الصوت', 'Speaker');
-    showToast(uiState.call.speaker ? 'مكبر الصوت مفعل (محاكاة)' : 'مكبر الصوت مغلق (محاكاة)', 'info', 1400);
+    showToast(uiState.call.speaker ? _t('تم تفعيل مكبر الصوت', 'Speaker enabled') : _t('تم إيقاف مكبر الصوت', 'Speaker off'), 'info', 1400);
   });
 
   document.addEventListener('keydown', (e) => {
