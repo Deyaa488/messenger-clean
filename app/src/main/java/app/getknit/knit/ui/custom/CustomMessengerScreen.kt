@@ -468,9 +468,13 @@ fun CustomMessengerScreen(
                }
                var chatSearch = document.getElementById('chatSearchWrap');
                if (chatSearch && chatSearch.classList.contains('active')) {
-                   chatSearch.classList.remove('active');
-                   var csi = document.getElementById('chatSearchInput');
-                   if (csi) csi.value = '';
+                   if (typeof window.closeChatSearch === 'function') {
+                       window.closeChatSearch();
+                   } else {
+                       chatSearch.classList.remove('active');
+                       var csi = document.getElementById('chatSearchInput');
+                       if (csi) csi.value = '';
+                   }
                    return true;
                }
                var toolsSheet = document.getElementById('composerToolsSheet');
