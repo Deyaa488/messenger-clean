@@ -649,8 +649,22 @@ fun CustomMessengerScreen(
             val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             if (imeBottom <= 0) return 0
             val navBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
-            val rootH = webView.rootView?.height ?: 0
+            // Compare WebView's actual on-screen bottom against the visible display frame (which
+            // sits at the top edge of the IME) AND DecorView height. On Android 11/12/13 where
+            // adjustResize already shrinks the WebView, overlap is 0 so we never double-pad!
             val webH = webView.height
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM && webH > 0) {
+                val visibleFrame = android.graphics.Rect()
+                webView.getWindowVisibleDisplayFrame(visibleFrame)
+                val loc = IntArray(2)
+                webView.getLocationOnScreen(loc)
+                val webBottomOnScreen = loc[1] + webH
+                if (visibleFrame.bottom > 0) {
+                    val overlapPx = (webBottomOnScreen - visibleFrame.bottom).coerceAtLeast(0)
+                    return (overlapPx / density).toInt()
+                }
+            }
+            val rootH = hostActivity?.window?.decorView?.height ?: webView.rootView?.height ?: 0
             val alreadyInsetBottom =
                 if (rootH > 0 && webH > 0) {
                     val loc = IntArray(2)
@@ -661,6 +675,24 @@ fun CustomMessengerScreen(
                 }
             return ((imeBottom - alreadyInsetBottom).coerceAtLeast(0) / density).toInt()
         }
+
+        fun syncSettledIme() {
+            if (isImeAnimating) return
+            val rootInsets = ViewCompat.getRootWindowInsets(webView) ?: return
+            val imeDp = computeImeDp(rootInsets)
+            if (imeDp != lastSettledImeDp) {
+                lastSettledImeDp = imeDp
+                bridge.notifyImeInsetChanged(imeDp, animating = false)
+            }
+        }
+
+        val layoutListener =
+            View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (top != oldTop || bottom != oldBottom) {
+                    syncSettledIme()
+                }
+            }
+        webView.addOnLayoutChangeListener(layoutListener)
 
         ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
             val imeDp = computeImeDp(insets)
@@ -685,8 +717,15 @@ fun CustomMessengerScreen(
                     bounds: WindowInsetsAnimationCompat.BoundsCompat,
                 ): WindowInsetsAnimationCompat.BoundsCompat {
                     if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) {
-                        val rootInsets = ViewCompat.getRootWindowInsets(webView)
-                        val targetDp = rootInsets?.let { computeImeDp(it) } ?: lastSettledImeDp.coerceAtLeast(0)
+                        // On Android 15+ edge-to-edge, apply target inset once up-front; on older
+                        // Android where adjustResize shrinks the window natively, wait for layout/onEnd.
+                        val targetDp =
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                                val rootInsets = ViewCompat.getRootWindowInsets(webView)
+                                rootInsets?.let { computeImeDp(it) } ?: lastSettledImeDp.coerceAtLeast(0)
+                            } else {
+                                lastSettledImeDp.coerceAtLeast(0)
+                            }
                         bridge.notifyImeInsetChanged(targetDp, animating = true)
                     }
                     return super.onStart(animation, bounds)
@@ -707,6 +746,7 @@ fun CustomMessengerScreen(
                         val finalDp = rootInsets?.let { computeImeDp(it) } ?: 0
                         lastSettledImeDp = finalDp
                         bridge.notifyImeInsetChanged(finalDp, animating = false)
+                        webView.post { syncSettledIme() }
                     }
                 }
             },
@@ -715,6 +755,7 @@ fun CustomMessengerScreen(
 
         onDispose {
             isImeAnimating = false
+            webView.removeOnLayoutChangeListener(layoutListener)
             ViewCompat.setWindowInsetsAnimationCallback(webView, null)
             ViewCompat.setOnApplyWindowInsetsListener(webView, null)
         }

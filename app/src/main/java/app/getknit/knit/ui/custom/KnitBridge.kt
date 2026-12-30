@@ -2642,21 +2642,32 @@ class KnitBridge(
         scope.launch(Dispatchers.IO) {
             try {
                 val msg = messageRepository.find(msgId) ?: return@launch
+                val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
                 if (msg.body.startsWith(VIEW_ONCE_MARKER)) {
+                    val mTxt = if (isEn) "View-once photos cannot be saved" else "لا يمكن حفظ صور المشاهدة لمرة واحدة"
                     evaluateJs(
                         "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
-                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, 'لا يمكن حفظ صور المشاهدة لمرة واحدة');",
+                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, '${escapeJs(mTxt)}');",
                     )
                     return@launch
                 }
-                val hash = msg.attachmentHash ?: return@launch; if (savedAttachmentHashes.contains(hash)) { evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', true, 'الصورة محفوظة بالفعل في المعرض');"); return@launch }
+                val hash = msg.attachmentHash ?: return@launch
+                if (savedAttachmentHashes.contains(hash)) {
+                    val mTxt = if (isEn) "Photo is already saved in gallery" else "الصورة محفوظة بالفعل في المعرض"
+                    evaluateJs(
+                        "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
+                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', true, '${escapeJs(mTxt)}');",
+                    )
+                    return@launch
+                }
                 val rawBlob = blobs.bytes(hash)
                 if (rawBlob == null) {
                     debugLog("[KT->ENGINE] Blob $hash missing locally; calling downloadAttachment($hash)")
                     meshController.downloadAttachment(hash)
+                    val mTxt = if (isEn) "Downloading file from peer over mesh..." else "جاري تنزيل الملف من الطرف الآخر عبر الشبكة..."
                     evaluateJs(
                         "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
-                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, 'جاري تنزيل الملف من الطرف الآخر عبر الشبكة...');",
+                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, '${escapeJs(mTxt)}');",
                     )
                     return@launch
                 }
@@ -2668,9 +2679,10 @@ class KnitBridge(
                         rawBlob
                     }
                 if (decrypted == null) {
+                    val mTxt = if (isEn) "Could not decrypt file" else "تعذر فك تشفير الملف"
                     evaluateJs(
                         "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
-                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, 'تعذر فك تشفير الملف');",
+                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, '${escapeJs(mTxt)}');",
                     )
                     return@launch
                 }
@@ -2683,21 +2695,26 @@ class KnitBridge(
                         mime.startsWith("video/") && gallerySaver != null -> gallerySaver.saveToMovies(decrypted, hash, mime)
                         else -> saveFileToDownloads(decrypted, fileName, mime)
                     }
-                if (savedOk) { savedAttachmentHashes.add(hash)
+                if (savedOk) {
+                    savedAttachmentHashes.add(hash)
+                    val mTxt = if (isEn) "Saved ($fileName) to device" else "تم حفظ الملف ($fileName) في تنزيلات الهاتف"
                     evaluateJs(
                         "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
-                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', true, 'تم حفظ الملف (${escapeJs(fileName)}) في تنزيلات الهاتف');",
+                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', true, '${escapeJs(mTxt)}');",
                     )
                 } else {
+                    val mTxt = if (isEn) "Could not save file to storage" else "تعذر حفظ الملف في وحدة التخزين"
                     evaluateJs(
                         "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
-                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, 'تعذر حفظ الملف في وحدة التخزين');",
+                            "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, '${escapeJs(mTxt)}');",
                     )
                 }
             } catch (_: Exception) {
+                val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
+                val mTxt = if (isEn) "Error saving file" else "خطأ أثناء حفظ الملف"
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
-                        "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, 'خطأ أثناء حفظ الملف');",
+                        "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, '${escapeJs(mTxt)}');",
                 )
             }
         }

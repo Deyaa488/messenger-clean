@@ -697,7 +697,8 @@ class CompositeMeshTransport(
                 meta.onDropped?.invoke()
             } else {
                 log("file route: $tag $name ${missed(linked, verdict)} after ${waited}ms — link holder")
-                holderOtherThan(to.nodeId, plane)?.sendFile(file, to, meta)
+                val fallbackSent = holderOtherThan(to.nodeId, plane)?.sendFile(file, to, meta) == true
+                if (!fallbackSent) meta.onDropped?.invoke()
             }
         }
     }

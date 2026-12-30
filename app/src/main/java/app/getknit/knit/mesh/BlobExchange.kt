@@ -338,6 +338,21 @@ class BlobExchange(
         // The tap sticks to a want whose bytes are on the way too: if that copy is cut, the next step asks plain.
         if (approved) synchronized(lock) { fetching[hash]?.let { setFastOnly(it.also { w -> w.approved = true }, false, now()) } }
         if (onTheWayOrHeld(hash)) return
+        // Explicit user tap on a missing/stalled attachment: clear stale cooldowns/failures so the tap re-asks immediately.
+        if (approved) {
+            synchronized(lock) {
+                fetching[hash]?.let { w ->
+                    w.askedAt.clear()
+                    w.failed.clear()
+                    w.reasked.clear()
+                    w.queried.clear()
+                    w.answers.clear()
+                    w.blindAsked.clear()
+                    w.fetch = null
+                    w.deadCycles = 0
+                }
+            }
+        }
         val budget = if (asker == null) PULL_BUDGET else budgetOf(pull)
         val reach =
             Reach(
@@ -3591,7 +3606,7 @@ class BlobExchange(
 
         // Shorter than MeshManager's 60 s neighbor re-offer, so the periodic re-ask always passes the memo
         // and a serve whose bytes were lost (link died mid-stream) is retried on the next round.
-        const val SERVE_MEMO_MS = 45_000L
+        const val SERVE_MEMO_MS = 15_000L
 
         // The share of the want table a profile photo re-wanted from the database never takes ([wantFaces], ADR 2026-11.4ckq):
         // one quarter, left to attachments, carried frames and neighbours' asks.

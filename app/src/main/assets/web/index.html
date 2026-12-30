@@ -5659,7 +5659,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     renderConversations();
   },
 
-  onTypingChanged: function(activeConvs) { try { const list = typeof activeConvs === 'string' ? JSON.parse(activeConvs) : (Array.isArray(activeConvs) ? activeConvs : []); uiState.typingConvs = new Set(list); clearTimeout(uiState._typingSafetyTimer); if (uiState.typingConvs.size > 0) { uiState._typingSafetyTimer = setTimeout(() => { uiState.typingConvs.clear(); if (state.activeConversationId) showTypingIndicator(false); }, 4500); } const activeId = state.activeConversationId; if (activeId) { const isTyping = uiState.typingConvs.has(activeId); showTypingIndicator(isTyping); const statusEl = $('#chatStatus'); if (statusEl) { if (isTyping) { statusEl.textContent = 'يكتب الآن...'; statusEl.className = 'chat-header-status online'; } else { const conv = getActiveConv(); const contact = conv ? getContact(conv.contactId) : null; if (conv && (conv.id === 'nearby' || conv.isRoom)) { statusEl.textContent = (contact && contact.status) || 'الأجهزة المتصلة قريباً منك'; statusEl.className = 'chat-header-status online'; } else if (conv && contact) { statusEl.textContent = contact.status || ''; statusEl.className = 'chat-header-status' + (contact.online ? ' online' : ''); } } } } } catch (e) {} }, onAttachmentSaved: function(msgId, ok, msg) { showToast(msg || (ok ? 'تم حفظ الصورة في المعرض' : 'تعذر حفظ الصورة')); }, onTransferProgress: function(msgId, percent, bytesTransferred, totalBytes) {
+  onTypingChanged: function(activeConvs) { try { const list = typeof activeConvs === 'string' ? JSON.parse(activeConvs) : (Array.isArray(activeConvs) ? activeConvs : []); uiState.typingConvs = new Set(list); clearTimeout(uiState._typingSafetyTimer); if (uiState.typingConvs.size > 0) { uiState._typingSafetyTimer = setTimeout(() => { uiState.typingConvs.clear(); if (state.activeConversationId) showTypingIndicator(false); }, 4500); } const activeId = state.activeConversationId; if (activeId) { const isTyping = uiState.typingConvs.has(activeId); showTypingIndicator(isTyping); const statusEl = $('#chatStatus'); if (statusEl) { if (isTyping) { statusEl.textContent = 'يكتب الآن...'; statusEl.className = 'chat-header-status online'; } else { const conv = getActiveConv(); const contact = conv ? getContact(conv.contactId) : null; if (conv && (conv.id === 'nearby' || conv.isRoom)) { statusEl.textContent = (contact && contact.status) || 'الأجهزة المتصلة قريباً منك'; statusEl.className = 'chat-header-status online'; } else if (conv && contact) { statusEl.textContent = contact.status || ''; statusEl.className = 'chat-header-status' + (contact.online ? ' online' : ''); } } } } } catch (e) {} }, onAttachmentSaved: function(msgId, ok, msg) { const fb = ok ? (window._t ? window._t('تم حفظ الصورة في المعرض', 'Saved to gallery') : 'تم حفظ الصورة في المعرض') : (window._t ? window._t('تعذر حفظ الصورة', 'Could not save photo') : 'تعذر حفظ الصورة'); showToast(msg || fb); }, onTransferProgress: function(msgId, percent, bytesTransferred, totalBytes) {
     const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
     let matchedConv = null;
     let msg = null;
@@ -5678,6 +5678,13 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     msg.transferProgress = pct;
     msg.bytesTransferred = bytesTransferred;
     msg.totalBytes = totalBytes;
+    if (!window._activeTransfers) window._activeTransfers = {};
+    const _tKey = msg.attachmentHash || msg.blobHash || msg.id;
+    if (pct >= 100) {
+      delete window._activeTransfers[_tKey];
+    } else {
+      window._activeTransfers[_tKey] = { pct, bytes: bytesTransferred || 0, total: totalBytes || 0, ts: Date.now() };
+    }
     if (state.activeConversationId === matchedConv.id) {
       const key = msg.attachmentHash || msg.blobHash || msg.id;
       const escKey = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(key)) : String(key);
@@ -6755,12 +6762,15 @@ function messageHtml(m, conv, searchQ) {
     } else {
       const _imgTitle = window._t ? window._t('📷 صورة مشفرة', '📷 Encrypted photo') : '📷 صورة مشفرة';
       const _imgTapTip = window._t ? window._t('اضغط لتنزيل الصورة عبر الشبكة', 'Tap to download photo over mesh') : 'اضغط لتنزيل الصورة عبر الشبكة';
-      const _isDownloadingImg = (m.transferProgress !== undefined && m.transferProgress > 0 && m.transferProgress < 100);
+      const _rawProgKey = m.attachmentHash || m.blobHash || m.id;
+      const _cachedTransfer = (window._activeTransfers && window._activeTransfers[_rawProgKey] && (Date.now() - window._activeTransfers[_rawProgKey].ts < 60000)) ? window._activeTransfers[_rawProgKey] : null;
+      const _effProg = (m.transferProgress !== undefined && m.transferProgress !== null) ? m.transferProgress : (_cachedTransfer ? _cachedTransfer.pct : undefined);
+      const _isDownloadingImg = (_effProg !== undefined && _effProg >= 0 && _effProg < 100);
       const _imgSub = _isDownloadingImg
         ? (window._t ? window._t('جارٍ التنزيل عبر الشبكة...', 'Downloading over mesh...') : 'جارٍ التنزيل عبر الشبكة...')
         : (window._t ? window._t('اضغط للتنزيل عبر الشبكة', 'Tap to download over mesh') : 'اضغط للتنزيل عبر الشبكة');
-      const _imgProgKey = escapeHtml(m.attachmentHash || m.blobHash || m.id);
-      const _imgPct = _isDownloadingImg ? Math.max(0, Math.min(100, Math.round(Number(m.transferProgress) || 0))) : 0;
+      const _imgProgKey = escapeHtml(_rawProgKey);
+      const _imgPct = _isDownloadingImg ? Math.max(0, Math.min(100, Math.round(Number(_effProg) || 0))) : 0;
       bodyContent += `
         <div class="msg-file" data-save-attachment="${m.id}" style="cursor:pointer;" title="${escapeHtml(_imgTapTip)}">
           <div class="file-icon"><svg><use href="#i-image"/></svg></div>
@@ -9445,7 +9455,7 @@ function initMessageGestures() {
       if (window.KnitNative && window.KnitNative.saveOrOpenAttachment) {
         window.KnitNative.saveOrOpenAttachment(msgId);
       } else {
-        showToast('حفظ الملف متاح داخل تطبيق أندرويد', 'info');
+        showToast(window._t ? window._t('حفظ الملف متاح داخل تطبيق أندرويد', 'Saving files is available in the Android app') : 'حفظ الملف متاح داخل تطبيق أندرويد', 'info');
       }
       return;
     }

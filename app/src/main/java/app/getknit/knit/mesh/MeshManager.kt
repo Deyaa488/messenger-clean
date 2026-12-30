@@ -3974,7 +3974,7 @@ class MeshManager(
             if (transport.fileInFlightTo(peer.nodeId, hash) || !blobExchange.claimPush(hash, peer.nodeId)) return@launch
             val sent =
                 try {
-                    transport.sendFile(file, peer, FileMeta(FileKind.ATTACHMENT, key = hash, mime = "application/octet-stream"))
+                    transport.sendFile(file, peer, FileMeta(FileKind.ATTACHMENT, key = hash, mime = "application/octet-stream", onDropped = { blobExchange.forgetPush(hash, peer.nodeId) }))
                 } catch (e: CancellationException) {
                     blobExchange.forgetPush(hash, peer.nodeId)
                     throw e
