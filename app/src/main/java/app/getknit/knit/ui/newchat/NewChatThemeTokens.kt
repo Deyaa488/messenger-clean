@@ -40,6 +40,8 @@ internal data class NewChatPalette(
     val green: Color,
     val red: Color,
     val gold: Color,
+    val activeRowBg: Color,
+    val activeRowBorder: Color,
     val isDark: Boolean,
     val isLiquidGlass: Boolean,
 ) {
@@ -83,6 +85,8 @@ internal fun rememberNewChatPalette(
                 green = Color(0xFF30D158),
                 red = Color(0xFFFF453A),
                 gold = Color(0xFFF59E0B),
+                activeRowBg = if (isLiquidGlass) Color(0x28FFFFFF) else Color(0x1A389BFF),
+                activeRowBorder = if (isLiquidGlass) Color(0x38FFFFFF) else Color(0x2E389BFF),
                 isDark = true,
                 isLiquidGlass = isLiquidGlass,
             )
@@ -109,6 +113,8 @@ internal fun rememberNewChatPalette(
                 green = Color(0xFF30D158),
                 red = Color(0xFFFF453A),
                 gold = Color(0xFFF59E0B),
+                activeRowBg = if (isLiquidGlass) Color(0x26FFFFFF) else Color(0x1A389BFF),
+                activeRowBorder = if (isLiquidGlass) Color(0x3DFFFFFF) else Color(0x2E389BFF),
                 isDark = true,
                 isLiquidGlass = isLiquidGlass,
             )
@@ -135,6 +141,8 @@ internal fun rememberNewChatPalette(
                 green = Color(0xFF22C55E),
                 red = Color(0xFFFF3B30),
                 gold = Color(0xFFD97706),
+                activeRowBg = if (isLiquidGlass) Color(0xD9FFFFFF) else Color(0x140A84FF),
+                activeRowBorder = if (isLiquidGlass) Color(0xAAFFFFFF) else Color(0x280A84FF),
                 isDark = false,
                 isLiquidGlass = isLiquidGlass,
             )
