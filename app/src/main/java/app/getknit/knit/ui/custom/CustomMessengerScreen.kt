@@ -24,8 +24,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -692,12 +696,23 @@ fun CustomMessengerScreen(
             isDark -> androidx.compose.ui.graphics.Color(0xFF0F172A)
             else -> androidx.compose.ui.graphics.Color.White
         }
-    // Single-source-of-truth IME handling: Compose's .imePadding() resizes the AndroidView
-    // natively to sit flush above the keyboard on all Android versions (zero double-lift,
-    // zero stuck-under-keyboard). Strip Type.ime() before forwarding to Chromium WebView and
-    // keep JS --kb-inset at 0dp so WebView never adds a second offset.
+    // Single-source-of-truth IME handling:
+    // 1) WebView stays full height between status bar and navigation bar (systemBarsPadding only —
+    //    NO .imePadding() on AndroidView), so Chromium never resizes its GPU surface or leaves
+    //    a black keyboard rectangle.
+    // 2) Strip Type.ime() before forwarding insets to WebView so Chromium never pans/shrinks itself.
+    // 3) Measure exact live keyboard overlap above the nav bar from Compose WindowInsets.ime and
+    //    push that single dp value to CSS --kb-inset on .app.
+    val density = LocalDensity.current
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
+    val navBottomPx = WindowInsets.navigationBars.getBottom(density)
+    val kbOverlapDp = ((imeBottomPx - navBottomPx).coerceAtLeast(0) / density.density).roundToInt()
+
+    LaunchedEffect(bridge, kbOverlapDp) {
+        bridge.notifyImeInsetChanged(kbOverlapDp, animating = false)
+    }
+
     DisposableEffect(webView, bridge) {
-        bridge.notifyImeInsetChanged(0, animating = false)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
             val withoutIme =
                 WindowInsetsCompat.Builder(insets)
@@ -708,6 +723,7 @@ fun CustomMessengerScreen(
         webView.post { ViewCompat.requestApplyInsets(webView) }
 
         onDispose {
+            bridge.notifyImeInsetChanged(0, animating = false)
             bridge.resetOrientationToPortrait()
             ViewCompat.setOnApplyWindowInsetsListener(webView, null)
         }
@@ -716,8 +732,7 @@ fun CustomMessengerScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
             factory = { webView },
-            update = { it.post { ViewCompat.requestApplyInsets(it) } },
-            modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding().imePadding(),
+            modifier = Modifier.fillMaxSize().background(rootBgColor).systemBarsPadding(),
         )
         if (showInAppCamera) {
             PhotoCapture(

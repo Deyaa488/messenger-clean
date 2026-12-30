@@ -83,10 +83,7 @@ img { display: block; max-width: 100%; }
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --wallpaper: var(--chat-bg);
   --tiny-size: 10px;
-  --app-h: 100vh;
 }
-
-@supports (height: 100dvh) { :root { --app-h: 100dvh; } }
 
 [data-theme="dark"] {
   --bg: #000000; --bg-2: #1c1c1e; --sidebar-bg: rgba(28,28,30,0.72);
@@ -102,7 +99,7 @@ img { display: block; max-width: 100%; }
   --shadow-lg: 0 20px 60px rgba(0,0,0,0.7);
 }
 
-html, body { height: var(--app-h); overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
 
 body {
   font-family: var(--font);
@@ -9254,74 +9251,31 @@ function cleanupTransientUI(opts) {
 function closeChatOnMobile() { if (typeof setPrivacyMode === 'function') setPrivacyMode(false); const _curId = state.activeConversationId; if (_curId) recordConvScroll(_curId, $('#messages')); setLastActiveConv(null); cleanupTransientUI(); cancelActiveVoiceRecordingIfNeeded(); stopVoicePreviewPlayback(); state.activeConversationId = null; uiState.hasUserOpenedChat = false; const activeEl = $('#chatActive'); const emptyEl = $('#chatEmpty'); if (activeEl) activeEl.hidden = true; if (emptyEl) emptyEl.hidden = false; const msgsEl = $('#messages'); if (msgsEl) msgsEl.dataset.renderedConvId = ''; if (typeof deactivateLiquidGlassComposer === 'function') deactivateLiquidGlassComposer(); $('#sidebar').classList.remove('hidden'); renderConversations(); if (window.KnitNative && window.KnitNative.onMobileChatClosed) window.KnitNative.onMobileChatClosed(); }
 
 /* ============================================================
-   VIEWPORT
+   VIEWPORT (Single-Source-of-Truth IME via Kotlin WindowInsets)
    ============================================================ */
-function updateBaselineViewportH() {
-  const innerW = window.innerWidth || 0;
-  const innerH = window.innerHeight || 0;
-  const vvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : innerH;
-  const candidateH = Math.max(innerH, vvH);
-  // Reset baseline only on orientation / width change; otherwise keep monotonic maximum so rapid
-  // keyboard open/close cycles can NEVER corrupt the baseline to a keyboard-shrunk height!
-  if (!window._baselineViewportW || Math.abs(innerW - window._baselineViewportW) > 40) {
-    window._baselineViewportW = innerW;
-    window._baselineViewportH = candidateH;
-  } else if (candidateH > (window._baselineViewportH || 0)) {
-    window._baselineViewportH = candidateH;
+function updatePrivacyFullH() {
+  const h = window.innerHeight || 0;
+  if (h > 200) {
+    window._privacyFullH = h;
+    document.documentElement.style.setProperty('--privacy-full-h', h + 'px');
   }
-  return window._baselineViewportH || candidateH;
-}
-function computeEffectiveKbInsetPx(rawImeDp) {
-  const safeRaw = Math.max(0, Math.round(Number(rawImeDp) || 0));
-  if (safeRaw <= 0) return 0;
-  const vv = window.visualViewport;
-  const innerH = window.innerHeight || 0;
-  const baselineH = updateBaselineViewportH();
-  const layoutShrunkPx = (baselineH > 0 && innerH > 0 && baselineH > innerH + 40)
-    ? Math.max(0, Math.round(baselineH - innerH))
-    : 0;
-  const vvShrunkPx = (vv && innerH > 0 && innerH > vv.height + 4)
-    ? Math.max(0, Math.round(innerH - vv.height))
-    : 0;
-  // Total pixels already reclaimed by OS layout shrink + WebView visualViewport shrink
-  const alreadyShrunk = layoutShrunkPx + vvShrunkPx;
-  return Math.max(0, safeRaw - alreadyShrunk);
-}
-function syncEffectiveKbInset() {
-  const rawDp = Number(window._lastRawImeDp || 0);
-  const effective = computeEffectiveKbInsetPx(rawDp);
-  if (effective !== window._lastEffectiveKbInsetDp) {
-    window._lastEffectiveKbInsetDp = effective;
-    document.documentElement.style.setProperty('--kb-inset', effective + 'px');
-  }
-}
-function updateViewportMetrics() {
-  if (document.body && document.body.classList.contains('ime-animating')) return;
-  const vv = window.visualViewport;
-  const h = vv ? vv.height : window.innerHeight;
-  document.documentElement.style.setProperty('--app-h', h + 'px');
-  const baselineH = updateBaselineViewportH();
-  if (baselineH > 200) {
-    window._privacyFullH = baselineH;
-    document.documentElement.style.setProperty('--privacy-full-h', window._privacyFullH + 'px');
-  }
-  if (isKeyboardOpen && window._privacyFullH && h < window._privacyFullH - 140) {
-    const kbH = Math.max(268, Math.min(356, Math.round(window._privacyFullH - h)));
-    document.documentElement.style.setProperty('--emoji-kb-height', kbH + 'px');
-  }
-  syncEffectiveKbInset();
 }
 function positionPrivacyCharacter() {}
 function initViewportListeners() {
-  updateViewportMetrics();
-  const vv = window.visualViewport;
+  updatePrivacyFullH();
   const msgsEl = document.getElementById('messages');
   const inputEl = document.getElementById('msgInput');
   let lastMsgsHeight = msgsEl ? msgsEl.clientHeight : 0;
   let nearBottomBeforeIme = true;
-  let imeScrollTimers = [];
+  let lastKbInsetDp = -1;
 
   const isNearBottom = (el) => !el || (el.scrollHeight - el.scrollTop - el.clientHeight) <= 120;
+
+  const lockRootScroll = () => {
+    if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+    if (document.documentElement && document.documentElement.scrollTop !== 0) document.documentElement.scrollTop = 0;
+    if (document.body && document.body.scrollTop !== 0) document.body.scrollTop = 0;
+  };
 
   const keepMessagesAnchored = (forceBottom) => {
     const el = document.getElementById('messages');
@@ -9336,103 +9290,56 @@ function initViewportListeners() {
     if (newH > 0) lastMsgsHeight = newH;
   };
 
-  const scheduleImeAnchor = (forceBottom) => {
-    imeScrollTimers.forEach(clearTimeout);
-    imeScrollTimers = [];
-    requestAnimationFrame(() => keepMessagesAnchored(forceBottom));
-    [80, 180, 300].forEach((ms) => {
-      imeScrollTimers.push(setTimeout(() => keepMessagesAnchored(forceBottom), ms));
-    });
-  };
-
   if (msgsEl) {
     msgsEl.addEventListener('scroll', () => {
       nearBottomBeforeIme = isNearBottom(msgsEl);
     }, { passive: true });
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(() => {
-        if (document.body && document.body.classList.contains('ime-animating')) return;
+      new ResizeObserver(() => {
         const newH = msgsEl.clientHeight;
         if (lastMsgsHeight > 0 && newH > 0 && newH < lastMsgsHeight) {
           keepMessagesAnchored(false);
         } else if (newH > 0) {
           lastMsgsHeight = newH;
         }
-      });
-      ro.observe(msgsEl);
+      }).observe(msgsEl);
     }
   }
 
   if (inputEl) {
     inputEl.addEventListener('focus', () => {
+      lockRootScroll();
       const el = document.getElementById('messages');
       if (el) {
         nearBottomBeforeIme = isNearBottom(el);
         lastMsgsHeight = el.clientHeight;
       }
-      if (nearBottomBeforeIme) scheduleImeAnchor(true);
+      if (nearBottomBeforeIme) requestAnimationFrame(() => keepMessagesAnchored(true));
     }, { passive: true });
   }
 
-  let imeRafId = 0;
-  let imeAnimSafetyTimer = null;
-  let lastKbInsetDp = -1;
-  const applyKbInsetDp = (imeDp, animating) => {
-    const safeDp = Math.max(0, Math.round(Number(imeDp) || 0));
-    window._lastRawImeDp = safeDp;
-    if (imeAnimSafetyTimer) { clearTimeout(imeAnimSafetyTimer); imeAnimSafetyTimer = null; }
-    if (document.body) {
-      document.body.classList.toggle('ime-animating', !!animating);
-      if (animating) {
-        imeAnimSafetyTimer = setTimeout(() => {
-          imeAnimSafetyTimer = null;
-          if (document.body) document.body.classList.remove('ime-animating');
-          updateViewportMetrics();
-        }, 450);
-      }
-    }
-    if (safeDp !== lastKbInsetDp) {
-      lastKbInsetDp = safeDp;
-      if (safeDp > 140) {
-        const clamped = Math.max(268, Math.min(356, safeDp));
-        document.documentElement.style.setProperty('--emoji-kb-height', clamped + 'px');
-      }
-    }
-    syncEffectiveKbInset();
-    if (!animating) {
-      if (imeRafId) cancelAnimationFrame(imeRafId);
-      imeRafId = requestAnimationFrame(() => {
-        imeRafId = 0;
-        updateViewportMetrics();
-        if (safeDp > 0) keepMessagesAnchored(nearBottomBeforeIme);
-      });
-      setTimeout(() => {
-        if (document.body && !document.body.classList.contains('ime-animating')) {
-          updateViewportMetrics();
-        }
-      }, 140);
-    }
-  };
+  // Single authoritative IME inset entry point driven by Compose WindowInsets.ime
   window.KnitBridge = window.KnitBridge || {};
-  window.KnitBridge.onImeInsetChanged = applyKbInsetDp;
-
-  const onViewportChange = () => {
-    if (document.body && document.body.classList.contains('ime-animating')) return;
-    if (imeRafId) return;
-    imeRafId = requestAnimationFrame(() => {
-      imeRafId = 0;
-      updateViewportMetrics();
-      const isKb = document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT');
-      if (isKb) keepMessagesAnchored(nearBottomBeforeIme);
-    });
+  window.KnitBridge.onImeInsetChanged = (imeDp) => {
+    const safeDp = Math.max(0, Math.round(Number(imeDp) || 0));
+    if (safeDp === lastKbInsetDp) return;
+    lastKbInsetDp = safeDp;
+    document.documentElement.style.setProperty('--kb-inset', safeDp + 'px');
+    lockRootScroll();
+    if (safeDp > 140) {
+      const clamped = Math.max(268, Math.min(356, safeDp));
+      document.documentElement.style.setProperty('--emoji-kb-height', clamped + 'px');
+    }
+    if (safeDp > 0 && nearBottomBeforeIme) {
+      requestAnimationFrame(() => keepMessagesAnchored(true));
+    }
   };
 
-  if (vv) {
-    vv.addEventListener('resize', onViewportChange);
-    vv.addEventListener('scroll', updateViewportMetrics);
-  }
-  window.addEventListener('resize', onViewportChange);
-  window.addEventListener('orientationchange', () => setTimeout(onViewportChange, 200));
+  window.addEventListener('scroll', lockRootScroll, { passive: true });
+  window.addEventListener('resize', () => {
+    updatePrivacyFullH();
+    lockRootScroll();
+  }, { passive: true });
 }
 
 /* ============================================================
@@ -14779,24 +14686,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   window._syncAmoledModeUI();
 
-  // 120Hz Keyboard/IME smoothness: pause heavy glass blur only during the ~260ms keyboard open/close slide
-  let imeTimer = null;
-  function pulseImeTransition() {
-    document.body.classList.add('ime-transitioning');
-    clearTimeout(imeTimer);
-    imeTimer = setTimeout(() => {
-      document.body.classList.remove('ime-transitioning');
-    }, 280);
-  }
-  document.addEventListener('focusin', (e) => {
-    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) pulseImeTransition();
-  }, { passive: true });
-  document.addEventListener('focusout', (e) => {
-    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) pulseImeTransition();
-  }, { passive: true });
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', pulseImeTransition, { passive: true });
-  }
+
 })();
 
 </script>
