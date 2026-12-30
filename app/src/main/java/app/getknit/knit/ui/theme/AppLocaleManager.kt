@@ -64,7 +64,15 @@ object AppLocaleManager {
 
     fun getLanguage(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val lang = normalize(prefs.getString(KEY_LANG, LANG_AR))
+        val stored = prefs.getString(KEY_LANG, null)
+        val lang =
+            if (stored == null) {
+                prefs.edit().putString(KEY_LANG, LANG_AR).apply()
+                Locale.setDefault(Locale.forLanguageTag(LANG_AR))
+                LANG_AR
+            } else {
+                normalize(stored)
+            }
         if (_languageFlow.value != lang) {
             _languageFlow.value = lang
         }

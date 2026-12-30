@@ -4449,11 +4449,63 @@ body.liquid-glass #imageViewerReply {
   color: #ffffff;
   border-bottom-right-radius: 4px;
 }
+/* Custom wallpaper: keep message timestamp & delivery/read ticks clearly legible */
+#messages.has-custom-wallpaper .msg-meta:not(.media-overlay-meta) {
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(248, 250, 252, 0.94);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-top: 3px;
+  width: fit-content;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+}
+#messages.has-custom-wallpaper .msg-meta:not(.media-overlay-meta) .tick-read {
+  color: #38bdf8;
+}
+#messages.has-custom-wallpaper .date-divider span {
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
 .wg-mini-bubble.wg-tiny-sent {
-  font-size: 9.5px;
-  opacity: 0.84;
-  padding: 6px 10px;
-  animation: wgPopIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  position: relative;
+  overflow: visible;
+  font-size: 7.5px;
+  opacity: 0.80;
+  padding: 4px 8px;
+  transform-origin: center right;
+  animation: wgPopIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: font-size 0.42s cubic-bezier(0.16, 1, 0.3, 1), padding 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.32s ease, transform 0.42s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.42s ease;
+}
+.wg-mini-bubble.wg-tiny-sent.wg-tiny-magnified {
+  font-size: 15.5px;
+  opacity: 1;
+  padding: 10px 14px;
+  transform: scale(1.06);
+  box-shadow: 0 10px 28px rgba(14, 165, 233, 0.45), 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  z-index: 3;
+}
+.wg-bubble-tap-ring {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.2px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.78);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.28);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.wg-bubble-tap-ring.pulse {
+  animation: wgDoubleTapRing 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes wgPopIn {
   from { opacity: 0; transform: translateY(10px) scale(0.88); }
@@ -4646,19 +4698,19 @@ body.liquid-glass #imageViewerReply {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgMorphInLeft 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards;
+  animation: wgMorphInLeft 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
 }
 .wg-phone-mid {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgMorphInMid 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.22s forwards;
+  animation: wgMorphInMid 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.30s forwards;
 }
 .wg-phone-right {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgMorphInRight 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.30s forwards;
+  animation: wgMorphInRight 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.44s forwards;
 }
 @keyframes wgMorphInLeft {
   0% { opacity: 0; transform: translateX(-64px) scale(0.84, 1.08); filter: blur(6px); }
@@ -4680,12 +4732,12 @@ body.liquid-glass #imageViewerReply {
 .wg-mesh-line {
   stroke-dasharray: 96;
   stroke-dashoffset: 96;
-  animation: wgDrawLine 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.72s forwards;
+  animation: wgDrawLine 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.96s forwards;
 }
 .wg-mesh-line-2 {
   stroke-dasharray: 96;
   stroke-dashoffset: 96;
-  animation: wgDrawLine 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.92s forwards;
+  animation: wgDrawLine 0.72s cubic-bezier(0.22, 1, 0.36, 1) 1.24s forwards;
 }
 @keyframes wgDrawLine { to { stroke-dashoffset: 0; } }
 
@@ -4694,7 +4746,7 @@ body.liquid-glass #imageViewerReply {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgRelayPulse 0.75s cubic-bezier(0.16, 1, 0.3, 1) 2.55s 1 forwards;
+  animation: wgRelayPulse 0.92s cubic-bezier(0.16, 1, 0.3, 1) 3.38s 1 forwards;
 }
 @keyframes wgRelayPulse {
   0% { opacity: 0.85; transform: scale(0.85); }
@@ -4706,7 +4758,7 @@ body.liquid-glass #imageViewerReply {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgPacketJourney 3.45s cubic-bezier(0.22, 1, 0.36, 1) 1.25s forwards;
+  animation: wgPacketJourney 4.45s cubic-bezier(0.22, 1, 0.36, 1) 1.65s forwards;
 }
 @keyframes wgPacketJourney {
   0%   { opacity: 0; transform: translate(0px, 6px) scale(0.55); }
@@ -4724,7 +4776,7 @@ body.liquid-glass #imageViewerReply {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgLockMorph 3.1s cubic-bezier(0.16, 1, 0.3, 1) 1.50s forwards;
+  animation: wgLockMorph 4.00s cubic-bezier(0.16, 1, 0.3, 1) 1.98s forwards;
 }
 @keyframes wgLockMorph {
   0%   { opacity: 0; transform: scale(1.65) translateY(-8px); }
@@ -4738,7 +4790,7 @@ body.liquid-glass #imageViewerReply {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgLockFlash 0.45s ease-out 1.78s forwards;
+  animation: wgLockFlash 0.58s ease-out 2.34s forwards;
 }
 @keyframes wgLockFlash {
   0% { opacity: 0.95; transform: scale(0.6); }
@@ -4750,7 +4802,7 @@ body.liquid-glass #imageViewerReply {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgPhone3Receive 0.48s cubic-bezier(0.16, 1, 0.3, 1) 4.18s forwards;
+  animation: wgPhone3Receive 0.62s cubic-bezier(0.16, 1, 0.3, 1) 5.42s forwards;
 }
 @keyframes wgPhone3Receive {
   0% { opacity: 0; transform: scale(0.7); }
@@ -4760,7 +4812,7 @@ body.liquid-glass #imageViewerReply {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: wgSuccessHalo 0.75s cubic-bezier(0.16, 1, 0.3, 1) 4.25s forwards;
+  animation: wgSuccessHalo 0.92s cubic-bezier(0.16, 1, 0.3, 1) 5.50s forwards;
 }
 @keyframes wgSuccessHalo {
   0% { opacity: 0; transform: scale(0.85); }
@@ -4770,7 +4822,7 @@ body.liquid-glass #imageViewerReply {
 .wg-success-check {
   stroke-dasharray: 34;
   stroke-dashoffset: 34;
-  animation: wgDrawLine 0.45s cubic-bezier(0.22, 1, 0.36, 1) 4.35s forwards;
+  animation: wgDrawLine 0.58s cubic-bezier(0.22, 1, 0.36, 1) 5.62s forwards;
 }
 .wg-mesh-status-bar {
   margin-top: 8px;
@@ -4780,7 +4832,7 @@ body.liquid-glass #imageViewerReply {
   color: #5eead4;
   opacity: 0;
   transform: translateY(4px);
-  animation: wgMeshFadeDown 0.4s ease 4.35s forwards;
+  animation: wgMeshFadeDown 0.52s ease 5.62s forwards;
 }
 
 </style>
@@ -8970,8 +9022,10 @@ function applyWallpaper() {
   const mp = getModePref(mode);
   if (mp.wallpaper === 'custom' && mp.customWallpaper) {
     container.style.background = `url("${mp.customWallpaper}") center/cover no-repeat`;
+    container.classList.add('has-custom-wallpaper');
   } else {
     container.style.background = mode === 'dark' ? '#000000' : '#ffffff';
+    container.classList.remove('has-custom-wallpaper');
   }
 }
 
@@ -14757,7 +14811,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const SHOWCASE_ORDER = ['profile', 'settings', 'p2pMesh', 'privacy', 'tinyText', 'viewOnce'];
 
   function isEn() {
-    try { return (localStorage.getItem('wavon_lang') || document.documentElement.lang || 'ar').toLowerCase().startsWith('en'); }
+    try { return (document.documentElement.lang || 'ar').toLowerCase().startsWith('en'); }
     catch (_) { return false; }
   }
   function tr(ar, en) { return isEn() ? en : ar; }
@@ -15132,20 +15186,20 @@ document.addEventListener('DOMContentLoaded', () => {
           <p class="wg-desc">${tr('تُقفَل رسالتك بالتشفير وتنتقل بسلاسة بين الأجهزة القريبة حتى تصل لصاحبها وتُفتح لديه وحده.', 'Your message locks with end-to-end encryption, hops smoothly across nearby phones, and unlocks only for the recipient.')}</p>
           <div class="wg-actions">
             <button type="button" class="wg-hero-btn" data-wg-next="1">${activeShowcase ? tr('التالي', 'Next') : tr('فهمت', 'Got it')}</button>
-            <div class="wg-sec-row">
-              <button type="button" class="wg-sec-btn" id="wgReplayMesh">${tr('إعادة المشاهدة', 'Replay')}</button>
-            </div>
           </div>
         </div>
       </div>`;
     bindCommonActions();
-    const replayBtn = document.getElementById('wgReplayMesh');
-    if (replayBtn) {
-      replayBtn.addEventListener('click', () => {
+    // Auto-loop cleanly 2 seconds after the ~6.1s animation finishes (cancelled automatically on close)
+    function scheduleMeshLoop() {
+      schedule(() => {
+        if (activeGuide !== 'p2pMesh') return;
         const slot = document.getElementById('wgMeshSlot');
         if (slot) slot.innerHTML = buildMeshSvgHtml();
-      });
+        scheduleMeshLoop();
+      }, 8100);
     }
+    scheduleMeshLoop();
   }
 
   /* ---- GUIDE 4: PRIVACY SHIELD (10th chat open + interactive double-tap) ---- */
@@ -15270,7 +15324,26 @@ document.addEventListener('DOMContentLoaded', () => {
             const b = document.createElement('div');
             b.className = 'wg-mini-bubble out wg-tiny-sent';
             b.textContent = sampleText;
+            const ring = document.createElement('span');
+            ring.className = 'wg-bubble-tap-ring';
+            b.appendChild(ring);
             msgs.appendChild(b);
+
+            // Tap directly on the tiny message bubble -> magnify smoothly so user sees how to read it!
+            schedule(() => {
+              if (activeGuide !== 'tinyText') return;
+              ring.classList.remove('pulse');
+              void ring.offsetWidth;
+              ring.classList.add('pulse');
+            }, 850);
+            schedule(() => {
+              if (activeGuide !== 'tinyText') return;
+              b.classList.add('wg-tiny-magnified');
+            }, 1050);
+            schedule(() => {
+              if (activeGuide !== 'tinyText') return;
+              b.classList.remove('wg-tiny-magnified');
+            }, 2950);
           }
         }, 1450);
       }
