@@ -15,6 +15,7 @@ import android.hardware.TriggerEventListener
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -45,6 +46,8 @@ import app.getknit.knit.ui.requiredRadioPermissions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -123,6 +126,10 @@ class MeshService : LifecycleService() {
 
     /** The store collector ([observePause]); cancelled by Stop so its own null write cannot restart the mesh. */
     private var pauseJob: Job? = null
+
+    /** Scoped CPU wake lock held only while mesh attachments/messages are actively transferring. */
+    private var transferWakeLock: PowerManager.WakeLock? = null
+    private var transferWakeLockJob: Job? = null
 
     /** Optional notifier resolved off-main-thread in [resolveGraph] to mirror [alertsMuted]. */
     private var notifier: Notifier? = null
@@ -328,6 +335,7 @@ class MeshService : LifecycleService() {
         observeLowPower()
         observePause()
         observeAlertsMuted()
+        observeTransferWakeLock()
         wearStatus?.start()
         p2pUpdateEngine?.let { engine -> engine.start() }
         val modEngine = CommunityModerationEngine.shared(this@MeshService)
@@ -421,6 +429,7 @@ class MeshService : LifecycleService() {
                 meshManager.start()
             }
         } else {
+            releaseTransferWakeLock()
             if (meshRunning) {
                 meshRunning = false
                 meshManager.stop()
@@ -441,6 +450,48 @@ class MeshService : LifecycleService() {
                     if (applyPause(MeshPause.activeDeadline(raw, clock()))) refreshNotification()
                 }
             }
+    }
+
+    /**
+     * Keeps a bounded `PARTIAL_WAKE_LOCK` held ONLY while the mesh has active transfers, wanted
+     * blobs, or a recent outbound delivery burst — preventing Android Doze/CPU sleep from stalling
+     * background image/audio/message delivery, and releasing immediately once settled.
+     */
+    private fun observeTransferWakeLock() {
+        transferWakeLockJob?.cancel()
+        transferWakeLockJob =
+            lifecycleScope.launch {
+                val pm = getSystemService(PowerManager::class.java)
+                val lock =
+                    transferWakeLock
+                        ?: pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TRANSFER_WAKE_LOCK_TAG)?.apply {
+                            setReferenceCounted(false)
+                        }?.also { transferWakeLock = it }
+                if (lock == null) return@launch
+                try {
+                    while (isActive && !destroyed) {
+                        val shouldHold =
+                            NetworkReliabilityPolicy.shouldHoldTransferWakeLock(
+                                meshRunning = meshRunning,
+                                isPaused = pausedUntil != null,
+                                hasActiveTransfers = meshManager.hasActiveTransfers(),
+                            )
+                        if (shouldHold) {
+                            runCatching { lock.acquire(NetworkReliabilityPolicy.ACTIVE_TRANSFER_WAKE_LOCK_TIMEOUT_MS) }
+                        } else if (lock.isHeld) {
+                            runCatching { lock.release() }
+                        }
+                        delay(NetworkReliabilityPolicy.ACTIVE_TRANSFER_POLL_MS)
+                    }
+                } finally {
+                    releaseTransferWakeLock()
+                }
+            }
+    }
+
+    private fun releaseTransferWakeLock() {
+        val lock = transferWakeLock ?: return
+        runCatching { if (lock.isHeld) lock.release() }
     }
 
     private fun observeAlertsMuted() {
@@ -667,6 +718,9 @@ class MeshService : LifecycleService() {
         verifyGossipJob = null
         verifyCallStateJob?.cancel()
         verifyCallStateJob = null
+        transferWakeLockJob?.cancel()
+        transferWakeLockJob = null
+        releaseTransferWakeLock()
         p2pUpdateEngine?.stop()
         if (meshRunning) meshManager.stop()
         super.onDestroy()
@@ -1032,6 +1086,7 @@ class MeshService : LifecycleService() {
 
     companion object {
         private const val TAG = "MeshService"
+        private const val TRANSFER_WAKE_LOCK_TAG = "wavon:mesh_active_transfer"
         private const val CHANNEL_ID = NotificationChannels.STATUS
         private const val NOTIFICATION_ID = 1
         internal const val ACTION_STOP = "app.getknit.knit.STOP_MESH"

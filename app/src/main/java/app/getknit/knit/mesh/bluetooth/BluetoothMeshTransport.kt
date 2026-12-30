@@ -35,6 +35,7 @@ import app.getknit.knit.mesh.FileProgress
 import app.getknit.knit.mesh.InboundFrame
 import app.getknit.knit.mesh.MeshMetrics
 import app.getknit.knit.mesh.MeshTransport
+import app.getknit.knit.mesh.NetworkReliabilityPolicy
 import app.getknit.knit.mesh.PartialBlobs
 import app.getknit.knit.mesh.Peer
 import app.getknit.knit.mesh.PlaneSupport
@@ -659,7 +660,7 @@ class BluetoothMeshTransport(
             arbiterJob = scope.launch { arbiter.busy.drop(1).collect { wakeScan() } }
             // Knit coming on screen starts a hunt now (CodedPhyPolicy.hunts); leaving it ends one at the next window, 12 s
             // on, so the falling edge wakes nothing. Nothing at all while the experiment is off: release never hunts.
-            visibleJob = scope.launch { appVisible.drop(1).filter { it }.collect { if (codedOn()) wakeScan() } }
+            visibleJob = scope.launch { appVisible.drop(1).filter { it }.collect { if (NetworkReliabilityPolicy.shouldWakeScanOnAppVisible(it)) wakeScan() } }
             // A new cap re-runs the promotion decision now: a lower one sheds the weakest evictable links.
             capJob =
                 scope.launch {
@@ -766,7 +767,13 @@ class BluetoothMeshTransport(
 
     override fun heal() {
         if (!hasHardware) return
-        advertKeeper.dueNow(elapsed()) // the presence set is enabled again at once, whatever the stack last made of it
+        val now = elapsed()
+        synchronized(lock) {
+            for (entry in backoffs.values) {
+                entry.nextAt = NetworkReliabilityPolicy.capBackoffDeadlineOnHeal(entry.nextAt, now)
+            }
+        }
+        advertKeeper.dueNow(now) // the presence set is enabled again at once, whatever the stack last made of it
         advertWake.trySend(Unit)
         wake()
     }
@@ -1482,7 +1489,10 @@ class BluetoothMeshTransport(
                         enabled = LinkTuneDiag.boostOn,
                         doorbell = false,
                         coded = linkPhy[link] == LinkPhy.CODED,
-                        interactive = powerState.state.value.interactive,
+                        // Keep high-speed BLE boost active while a file is actively streaming even if
+                        // the screen turns off (MeshService holds a scoped PARTIAL_WAKE_LOCK during
+                        // active transfers so the release to BALANCED still runs cleanly when done).
+                        interactive = powerState.state.value.interactive || link.feeding || link.rxInProgress,
                         audio = audioMonitor.contended.value,
                     )
                 },

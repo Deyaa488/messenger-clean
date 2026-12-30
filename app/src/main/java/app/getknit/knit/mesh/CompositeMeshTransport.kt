@@ -804,7 +804,8 @@ class CompositeMeshTransport(
         // at ~8.3 s for receiver #2 of a two-receiver room, so 10 s lets the second pull ride NAN instead of
         // missing the freed slot by a hair. Kept under the NAN handshake timeout (15 s) so a genuinely
         // failing handshake falls back here rather than shadowing it.
-        const val BULK_GRACE_MS = 10_000L
+        // 5 s covers healthy NDP bring-up (1-3 s) while cutting failed/unavailable NAN fallback stalls in half.
+        const val BULK_GRACE_MS = 5_000L
 
         // Attachments below this don't ARM an on-demand fast-plane link (they still ride one that's already
         // up): for a small blob, BLE finishes in ~2-3 s — less than the NDP setup it would replace — and

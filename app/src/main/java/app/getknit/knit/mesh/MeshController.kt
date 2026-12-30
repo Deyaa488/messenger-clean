@@ -92,6 +92,13 @@ interface MeshController {
     /** Stops the mesh engine and tears down the session. */
     fun stop()
 
+    /**
+     * Whether any attachment/file transfer, blob want, or post-send delivery burst is currently
+     * active. Read by [MeshService] to hold a scoped `PARTIAL_WAKE_LOCK` only while transfers are
+     * in flight. Defaulted for test fakes.
+     */
+    fun hasActiveTransfers(): Boolean = false
+
     /** Triggers an immediate rescan/reconnect (heartbeat/motion) and sweeps stale carry. */
     fun heal()
 

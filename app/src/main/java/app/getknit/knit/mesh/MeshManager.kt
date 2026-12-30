@@ -189,6 +189,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -1226,8 +1227,19 @@ class MeshManager(
     /** conversationId → the set of peers currently shown as "typing" there, for the chat UI. Ephemeral (TTL'd). */
     override val typing: StateFlow<Map<String, Set<String>>> get() = typingTracker.typing
 
+    /** Timestamp of the latest user-originated outbound chat/attachment send for delivery burst tracking. */
+    @Volatile
+    private var lastOutboundActivityAt = 0L
+
     /** The links' incoming files and how far each has got, sampled while a chat waits on one (#115). */
     override val arrivals: Flow<Map<String, ArrivingFile>> = arrivalTicker(transport::arrivingFiles)
+
+    override fun hasActiveTransfers(): Boolean {
+        if (!started) return false
+        if (blobExchange.wantedHashes().isNotEmpty()) return true
+        if (transport.arrivingFiles().isNotEmpty()) return true
+        return NetworkReliabilityPolicy.isWithinOutboundBurst(lastOutboundActivityAt, clock())
+    }
 
     private val loraReached = MutableStateFlow<Map<String, LoraRadioReached>>(emptyMap())
 
@@ -1452,6 +1464,7 @@ class MeshManager(
     override fun stop() {
         if (!started) return
         started = false
+        lastOutboundActivityAt = 0L
         scopeSync?.stop()
         ticketRefresher?.stop()
         badgeRefresher?.stop()
@@ -1863,6 +1876,7 @@ class MeshManager(
                     lang = langs.langIndex,
                     reads = langs.readsIndex,
                 )
+            lastOutboundActivityAt = clock()
             originateSigned(chatEnvelope(id, me, sentAt, recipientId = null, group = null, content))
             return true
         }
@@ -1960,6 +1974,7 @@ class MeshManager(
         // the type, so publishing it only told a carrier whether this was a photo or a voice note. The
         // decryption key is sealed there too, and a fresh per-send key means the ciphertext hash never
         // correlates identical images across sends — so this leaks only "this message carries ~N opaque bytes".
+        lastOutboundActivityAt = clock()
         originateSigned(
             chatEnvelope(
                 id,
@@ -1974,6 +1989,14 @@ class MeshManager(
             ),
         )
         offerChatLoraDirect(row, group, envelope, inlineIds)
+        if (recipientId != null && group == null) {
+            val linkedPeer = transport.neighbors.value.firstOrNull { it.nodeId == recipientId }
+            if (linkedPeer != null && sealedAttachment != null) {
+                proactivelyPushDmAttachment(sealedAttachment.hash, linkedPeer)
+            } else if (linkedPeer == null) {
+                transport.heal()
+            }
+        }
         return true
     }
 
@@ -3928,9 +3951,54 @@ class MeshManager(
      * [ForwardSync.onDigest] returns only the set difference, a duplicate is dropped by the receiver's SeenSet, and
      * a peer no longer holding a live link is a no-op (the send routes to no transport).
      */
+    /**
+     * Proactively pushes a sealed 1:1 DM attachment blob (< 1 MB) to an already-linked recipient
+     * right after sending the chat frame so bytes begin streaming immediately without waiting for
+     * `BLOB_HAVE` → `BLOB_HAS` → `BLOB_REQUEST` round-trips. Stamped via [BlobExchange.claimPush]
+     * so any concurrent pull request is deduplicated cleanly.
+     */
+    private fun proactivelyPushDmAttachment(
+        hash: String,
+        peer: Peer,
+    ) {
+        sessionScope?.launch {
+            val file = blobStore.fileFor(hash) ?: return@launch
+            if (!NetworkReliabilityPolicy.shouldProactivelyPushDmAttachment(
+                    isDirectDm = true,
+                    recipientLinked = true,
+                    blobSizeBytes = file.length(),
+                )
+            ) {
+                return@launch
+            }
+            if (transport.fileInFlightTo(peer.nodeId, hash) || !blobExchange.claimPush(hash, peer.nodeId)) return@launch
+            val sent =
+                try {
+                    transport.sendFile(file, peer, FileMeta(FileKind.ATTACHMENT, key = hash, mime = "application/octet-stream"))
+                } catch (e: CancellationException) {
+                    blobExchange.forgetPush(hash, peer.nodeId)
+                    throw e
+                } catch (t: Throwable) {
+                    Log.w(TAG, "proactive DM attachment push ${hash.take(LOG_KEY_CHARS)}… → ${peer.nodeId} failed", t)
+                    false
+                }
+            if (!sent) blobExchange.forgetPush(hash, peer.nodeId)
+        }
+    }
+
     private fun reofferToNeighborsPeriodically(session: CoroutineScope) {
-        session.everyRound(reofferIntervalMs, onFailure = { roundFailed(MeshRound.REOFFER, it) }) {
-            reofferToNeighbors()
+        session.launch {
+            while (isActive) {
+                val waitMs = NetworkReliabilityPolicy.nextReofferDelayMs(reofferIntervalMs, hasActiveTransfers())
+                delay(waitMs)
+                try {
+                    reofferToNeighbors()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    roundFailed(MeshRound.REOFFER, t)
+                }
+            }
         }
     }
 
