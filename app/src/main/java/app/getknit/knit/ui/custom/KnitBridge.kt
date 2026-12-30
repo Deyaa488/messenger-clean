@@ -2466,7 +2466,16 @@ class KnitBridge(
                 val ingestResult =
                     when (type) {
                         "voice" -> attachmentStore.ingestVoice(rawBytes)
-                        "image" -> attachmentStore.ingest(rawBytes, sourceMime = "image/jpeg", screen = false)
+                        "image" ->
+                            attachmentStore.ingest(
+                                rawBytes,
+                                sourceMime = "image/jpeg",
+                                screen = false,
+                                qualityPreset =
+                                    ImageCompressionPolicy.defaultNonHdPreset(
+                                        AppUiPrefsStore.getInstance(context).state.value.lowQualityPhotoUpload,
+                                    ),
+                            )
                         else ->
                             attachmentStore.ingestFileBytes(
                                 bytes = rawBytes,

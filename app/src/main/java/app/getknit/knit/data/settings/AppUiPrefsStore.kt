@@ -385,6 +385,7 @@ class AppUiPrefsStore private constructor(
                 swipeBack = swipeBack,
                 sound = sound,
                 sendOnEnter = sendOnEnter,
+                lowQualityPhotoUpload = current.lowQualityPhotoUpload,
                 tinyScale = tinyScale,
                 tinyOpacity = tinyOpacity,
                 lightWallpaperMode = lightWpMode,

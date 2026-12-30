@@ -93,7 +93,9 @@ object MediaImageProcessor {
             if (rotated.isMutable && rotated.config == Bitmap.Config.ARGB_8888) {
                 rotated
             } else {
-                rotated.copy(Bitmap.Config.ARGB_8888, true).also { rotated.recycle() }
+                val copied = rotated.copy(Bitmap.Config.ARGB_8888, true)
+                rotated.recycle()
+                copied ?: return null
             }
 
         val canvas = Canvas(working)

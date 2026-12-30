@@ -360,9 +360,23 @@ fun CustomMessengerScreen(
     var activeMediaEditorInputs by remember { mutableStateOf<List<MediaEditorInput>?>(null) }
     val uiPrefs by remember(context) { AppUiPrefsStore.getInstance(context).state }.collectAsStateWithLifecycle()
 
+    fun dismissWebViewKeyboard() {
+        runCatching {
+            webView.clearFocus()
+            val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.hideSoftInputFromWindow(webView.windowToken, 0)
+        }
+    }
+
     DisposableEffect(bridge, onNavigateRoute) {
-        bridge.onOpenCamera = { showInAppCamera = true }
-        bridge.onOpenNativeMediaEditor = { inputs -> activeMediaEditorInputs = inputs }
+        bridge.onOpenCamera = {
+            dismissWebViewKeyboard()
+            showInAppCamera = true
+        }
+        bridge.onOpenNativeMediaEditor = { inputs ->
+            dismissWebViewKeyboard()
+            activeMediaEditorInputs = inputs
+        }
         bridge.onOpenPicker = { category ->
             pendingPickerCategory = category
             when (category) {

@@ -162,14 +162,16 @@ fun MediaEditorScreen(
     val previewBitmaps = remember(inputs) { mutableStateMapOf<String, Bitmap>() }
     val thumbBitmaps = remember(inputs) { mutableStateMapOf<String, ImageBitmap>() }
 
-    // Load thumbnails once in background
+    // Load thumbnails once in background; mutate Compose SnapshotStateMap on Main
     LaunchedEffect(inputs) {
-        withContext(Dispatchers.IO) {
-            for (input in inputs) {
-                if (!thumbBitmaps.containsKey(input.token)) {
-                    MediaImageProcessor.loadThumbnailBitmap(context, input.uri, input.inMemoryBytes)?.let { bmp ->
-                        thumbBitmaps[input.token] = bmp.asImageBitmap()
+        for (input in inputs) {
+            if (!thumbBitmaps.containsKey(input.token)) {
+                val bmp =
+                    withContext(Dispatchers.IO) {
+                        MediaImageProcessor.loadThumbnailBitmap(context, input.uri, input.inMemoryBytes)
                     }
+                if (bmp != null) {
+                    thumbBitmaps[input.token] = bmp.asImageBitmap()
                 }
             }
         }

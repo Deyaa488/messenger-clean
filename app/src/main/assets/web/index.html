@@ -5755,7 +5755,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
           inc = document.createElement('div');
           inc.id = 'callIncomingActions';
           inc.style.cssText = 'display:flex;gap:16px;justify-content:center;margin-top:16px;';
-          inc.innerHTML = '<button id="callAcceptBtn" type="button" style="background:#16a34a;color:#fff;border:none;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;">قبول</button><button id="callDeclineBtn" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;">رفض</button>';
+          inc.innerHTML = '<button id="callAcceptBtn" type="button" style="background:#16a34a;color:#fff;border:none;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;">' + _t('قبول', 'Accept') + '</button><button id="callDeclineBtn" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;">' + _t('رفض', 'Decline') + '</button>';
           const actions = overlay.querySelector('.call-actions');
           if (actions && actions.parentNode) actions.parentNode.insertBefore(inc, actions); else overlay.appendChild(inc);
           document.getElementById('callAcceptBtn').onclick = () => { if (window.KnitNative && window.KnitNative.acceptVoiceCall) window.KnitNative.acceptVoiceCall(); };
@@ -6230,7 +6230,7 @@ function renderChat() {
     statusEl.textContent = (window._isEn && window._isEn()) ? 'Public broadcast to nearby devices' : (contact.status || 'البث العام للأجهزة المجاورة');
     statusEl.className = 'chat-header-status online';
   } else if (conv.isGroup) {
-    statusEl.textContent = contact.status || 'مجموعة مشفرة';
+    statusEl.textContent = contact.status || _t('مجموعة مشفرة', 'Encrypted group');
     statusEl.className = 'chat-header-status' + (contact.online ? ' online' : '');
   } else {
     statusEl.textContent = contact.status || '';
@@ -7256,7 +7256,7 @@ function updateAttachmentPreview() {
     return;
   }
   el.hidden = false;
-  $('#attachPreviewName').textContent = a.name || 'ملف';
+  $('#attachPreviewName').textContent = a.name || _t('ملف', 'File');
   $('#attachPreviewSize').textContent = a.type === 'file'
     ? formatFileSize(a.size)
     : a.type === 'voice' ? (typeof _t === 'function' ? _t(`رسالة صوتية (${a.duration}″)`, `Voice message (${a.duration}″)`) : `رسالة صوتية (${a.duration}″)`) : (typeof _t === 'function' ? _t('صورة', 'Photo') : 'صورة');
