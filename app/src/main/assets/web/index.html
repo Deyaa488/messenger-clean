@@ -4233,7 +4233,7 @@ body.liquid-glass #imageViewerReply {
           <div class="me-status" id="myStatus"></div>
         </div>
       </button>
-      <button class="icon-btn" id="systemNotifBtn" title="إشعارات النظام" aria-label="إشعارات النظام">
+      <button class="icon-btn" id="systemNotifBtn" title="إشعارات النظام" data-i18n-title-ar="إشعارات النظام" data-i18n-title-en="System Notifications" aria-label="إشعارات النظام">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="sys-notif-badge" id="systemNotifBadge" hidden>0</span>
       </button>
@@ -4392,7 +4392,7 @@ body.liquid-glass #imageViewerReply {
         <div class="composer-row" id="composerRow">
           <div class="composer-pill">
             <button type="button" class="icon-btn" id="emojiBtn" title="إيموجي" data-i18n-title-ar="إيموجي" data-i18n-title-en="Emoji" aria-label="إيموجي"><svg><use href="#i-smile"/></svg></button>
-            <div class="composer-input-wrap" id="composerInputWrap"><textarea class="composer-input" id="msgInput" placeholder="اكتب رسالة..." rows="1"></textarea><div class="tiny-mirror" id="tinyMirror" aria-hidden="true" hidden><span class="tiny-mirror-inner" id="tinyMirrorInner"></span></div></div>
+            <div class="composer-input-wrap" id="composerInputWrap"><textarea class="composer-input" id="msgInput" placeholder="اكتب رسالة..." data-i18n-placeholder-ar="اكتب رسالة..." data-i18n-placeholder-en="Type a message..." rows="1"></textarea><div class="tiny-mirror" id="tinyMirror" aria-hidden="true" hidden><span class="tiny-mirror-inner" id="tinyMirrorInner"></span></div></div>
             <button type="button" class="icon-btn composer-more-btn" id="composerMoreBtn" title="المرفقات والأدوات" data-i18n-title-ar="المرفقات والأدوات" data-i18n-title-en="Attachments & tools" aria-label="المرفقات والأدوات" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
           </div>
           <button type="button" class="icon-btn record-btn composer-action-btn" id="voiceBtn" title="تسجيل صوتي" data-i18n-title-ar="تسجيل صوتي" data-i18n-title-en="Voice message" aria-label="تسجيل صوتي"><svg><use href="#i-mic"/></svg></button>
@@ -4518,7 +4518,7 @@ body.liquid-glass #imageViewerReply {
         <input class="form-input" id="profileNameInput" maxlength="40" placeholder="اسمك الذي يظهر للأجهزة الأخرى" data-i18n-placeholder-ar="اسمك الذي يظهر للأجهزة الأخرى" data-i18n-placeholder-en="Your display name for other devices" />
       </div>
       <div class="form-group">
-        <label data-i18n-ar="الحالة (Bio)" data-i18n-en="Status (Bio)">الحالة (Bio)</label>
+        <label data-i18n-ar="الحالة (النبذة)" data-i18n-en="Status (Bio)">الحالة (النبذة)</label>
         <input class="form-input" id="profileBioInput" maxlength="60" placeholder="متاح للمحادثة" data-i18n-placeholder-ar="متاح للمحادثة" data-i18n-placeholder-en="Available to chat" />
       </div>
       <div class="setting-row" style="margin-bottom:12px;">
@@ -4693,7 +4693,7 @@ body.liquid-glass #imageViewerReply {
                 <svg style="width:11px;height:11px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               </span>
             </div>
-            <div class="dev-live-title-pill" id="devLiveTitlePill">Developer</div>
+            <div class="dev-live-title-pill" id="devLiveTitlePill" data-i18n-ar="مطوّر" data-i18n-en="Developer">مطوّر</div>
           </div>
         </div>
 
@@ -4778,7 +4778,7 @@ body.liquid-glass #imageViewerReply {
             <button type="button" class="toggle" id="devVoDownloadToggle" aria-label="زر تحميل صور لمرة واحدة"></button>
           </div>
           <div class="setting-row">
-            <div class="setting-label" data-i18n-ar="وضع القراءة الخفي (Ghost Read)" data-i18n-en="Ghost Read Mode">وضع القراءة الخفي (Ghost Read)</div>
+            <div class="setting-label" data-i18n-ar="وضع القراءة الخفي" data-i18n-en="Ghost Read Mode">وضع القراءة الخفي</div>
             <button type="button" class="toggle" id="devGhostReadToggle" aria-label="وضع القراءة الخفي"></button>
           </div>
         </div>
@@ -5294,7 +5294,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         conv = {
           id: convId,
           contactId: convId,
-          title: (contact && contact.name && contact.name !== 'مجهول') ? contact.name : (convId === 'nearby' ? 'غرفة الأجهزة المجاورة (Nearby)' : convId.slice(0, 10)),
+          title: (contact && contact.name && contact.name !== 'مجهول') ? contact.name : (convId === 'nearby' ? _t('غرفة الأجهزة المجاورة', 'Nearby Room') : convId.slice(0, 10)),
           isGroup: !!contact.isGroup || convId.startsWith('g-'),
           isRoom: !!contact.isRoom || convId === 'nearby',
           messages: msgs,
@@ -5410,7 +5410,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     const payload = {
       type: 'voice',
       data: dataUrl,
-      name: 'رسالة صوتية',
+      name: _t('رسالة صوتية', 'Voice message'),
       duration: durationSec || 1,
       size: sizeBytes || 0
     };
@@ -5432,7 +5432,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       const isNearby = convId === 'nearby';
       state.contacts.push({
         id: convId,
-        name: isNearby ? 'غرفة الأجهزة المجاورة (Nearby)' : convId.slice(0, 10),
+        name: isNearby ? _t('غرفة الأجهزة المجاورة', 'Nearby Room') : convId.slice(0, 10),
         status: '',
         online: isNearby,
         isGroup: convId.startsWith('g-'),
@@ -5475,7 +5475,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       conv = {
         id: groupId,
         contactId: groupId,
-        title: grpContact && grpContact.name !== 'مجهول' ? grpContact.name : 'مجموعة مشفرة',
+        title: grpContact && grpContact.name !== 'مجهول' ? grpContact.name : _t('مجموعة مشفرة', 'Encrypted group'),
         isGroup: true,
         isRoom: false,
         messages: [],
@@ -5503,7 +5503,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         conv = {
           id: convId,
           contactId: convId,
-          title: (contact && contact.name && contact.name !== 'مجهول') ? contact.name : (convId === 'nearby' ? 'غرفة الأجهزة المجاورة (Nearby)' : convId.slice(0, 10)),
+          title: (contact && contact.name && contact.name !== 'مجهول') ? contact.name : (convId === 'nearby' ? _t('غرفة الأجهزة المجاورة', 'Nearby Room') : convId.slice(0, 10)),
           isGroup: convId.startsWith('g-'),
           isRoom: convId === 'nearby',
           messages: [],
@@ -5696,7 +5696,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     if (typeof updateStartMeshBanner === 'function') updateStartMeshBanner();
     const myStatus = document.getElementById('myStatus');
     if (myStatus) {
-      myStatus.textContent = statusText || (nodeCount > 0 ? (typeof _t === 'function' ? _t('متصل بـ ' + nodeCount + ' أجهزة (Mesh)', 'Connected to ' + nodeCount + ' devices (Mesh)') : ('متصل بـ ' + nodeCount + ' أجهزة (Mesh)')) : (typeof _t === 'function' ? _t('البحث عن أجهزة قريبة...', 'Searching for nearby devices...') : 'البحث عن أجهزة قريبة...'));
+      myStatus.textContent = statusText || (nodeCount > 0 ? (typeof _t === 'function' ? _t('متصل بـ ' + nodeCount + ' أجهزة قريبة', 'Connected to ' + nodeCount + ' devices (Mesh)') : ('متصل بـ ' + nodeCount + ' أجهزة (Mesh)')) : (typeof _t === 'function' ? _t('البحث عن أجهزة قريبة...', 'Searching for nearby devices...') : 'البحث عن أجهزة قريبة...'));
       if (state.meshEnabled === false) {
         myStatus.style.cursor = 'pointer';
         myStatus.style.color = 'var(--red, #ff3b30)';
@@ -5734,7 +5734,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     const overlay = document.getElementById('callOverlay');
     if (event === 'calling' || event === 'ringing' || event === 'connecting' || event === 'reconnecting') {
       const peer = getContact(peerId);
-      const name = (peer && peer.name && peer.name !== 'مجهول') ? peer.name : (peerId || 'مكالمة');
+      const name = (peer && peer.name && peer.name !== 'مجهول') ? peer.name : (peerId || _t('مكالمة', 'Call'));
       if (overlay && !overlay.classList.contains('active')) {
         const av = document.getElementById('callAvatar');
         if (av) {
@@ -5748,10 +5748,10 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       }
       if (!uiState.call) uiState.call = { peerId, startTs: null, connected: false, muted: false, speaker: false };
       const labels = {
-        calling: 'جاري الاتصال...',
-        ringing: 'يرن لدى الطرف الآخر...',
-        connecting: 'جاري تأسيس القناة الصوتية...',
-        reconnecting: 'جاري إعادة الاتصال...'
+        calling: _t('جاري الاتصال...', 'Calling...'),
+        ringing: _t('يرن لدى الطرف الآخر...', 'Ringing...'),
+        connecting: _t('جاري تأسيس القناة الصوتية...', 'Connecting audio...'),
+        reconnecting: _t('جاري إعادة الاتصال...', 'Reconnecting...')
       };
       if (statusEl) statusEl.textContent = labels[event] || _t('جاري الاتصال...', 'Connecting...');
       const inc = document.getElementById('callIncomingActions');
@@ -5760,7 +5760,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       const peer = getContact(peerId);
       showToast(_t('مكالمة واردة من ', 'Incoming call from ') + (peer ? peer.name : _t('مجهول', 'Unknown')), 'info', 4000);
       if (overlay) {
-        const name = (peer && peer.name && peer.name !== 'مجهول') ? peer.name : (peerId || 'مكالمة واردة');
+        const name = (peer && peer.name && peer.name !== 'مجهول') ? peer.name : (peerId || _t('مكالمة واردة', 'Incoming call'));
         const av = document.getElementById('callAvatar');
         if (av) {
           const [c1, c2] = getAvatarGradient(name);
@@ -5842,8 +5842,10 @@ function formatConvTime(ts) {
   const yest = new Date(today); yest.setDate(today.getDate() - 1);
   const same = (a, b) => a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
   if (same(d, today)) return formatTime(ts);
-  if (same(d, yest)) return 'أمس';
-  const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  if (same(d, yest)) return _t('أمس', 'Yesterday');
+  const days = (document.documentElement.lang === 'en')
+    ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+    : ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
   const diff = Math.floor((today - d) / 86400000);
   if (diff < 7) return days[d.getDay()];
   return `${d.getDate()}/${d.getMonth() + 1}`;
@@ -6106,13 +6108,13 @@ function lastMessage(conv) {
 }
 
 function previewText(msg) {
-  if (!msg) return 'لا توجد رسائل بعد';
-  if (msg.deleted) return 'تم حذف هذه الرسالة';
+  if (!msg) return _t('لا توجد رسائل بعد', 'No messages yet');
+  if (msg.deleted) return _t('تم حذف هذه الرسالة', 'This message was deleted');
   if (msg.type === 'image') {
-    if (msg.viewOnce) return msg.viewed ? (typeof _t === 'function' ? _t('📷 عرض لمرة واحدة (تم العرض)', '📷 View once (opened)') : '📷 عرض لمرة واحدة (تم العرض)') : (typeof _t === 'function' ? _t('📷 عرض لمرة واحدة', '📷 View once') : '📷 عرض لمرة واحدة');
-    return '📷 صورة';
+    if (msg.viewOnce) return msg.viewed ? _t('📷 عرض لمرة واحدة (تم العرض)', '📷 View once (opened)') : _t('📷 عرض لمرة واحدة', '📷 View once');
+    return _t('📷 صورة', '📷 Photo');
   }
-  if (msg.type === 'file') return '📎 ملف';
+  if (msg.type === 'file') return _t('📎 ملف', '📎 File');
   if (msg.type === 'voice') return (typeof _t === 'function' ? _t('🎤 رسالة صوتية', '🎤 Voice message') : '🎤 رسالة صوتية');
   return String(msg.text || '').replace(/^\u2063TINY:(?:\d+:)?/, '');
 }
@@ -6615,7 +6617,7 @@ function messageHtml(m, conv, searchQ) {
   let checks = '';
   if (isSent) {
     if (m.failed || m.status === 'failed') {
-      checks = `<button class="retry-btn" data-retry-id="${m.id}" type="button" style="font-size:11px;color:var(--red);background:rgba(255,69,58,0.12);border:none;cursor:pointer;padding:2px 8px;border-radius:6px;font-weight:600;display:inline-flex;align-items:center;gap:4px;">⚠️ فشل — إعادة المحاولة</button>`;
+      checks = `<button class="retry-btn" data-retry-id="${m.id}" type="button" style="font-size:11px;color:var(--red);background:rgba(255,69,58,0.12);border:none;cursor:pointer;padding:2px 8px;border-radius:6px;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${_t('⚠️ فشل — إعادة المحاولة', '⚠️ Failed — Retry')}</button>`;
     } else {
       const isRead = m.read;
       const isDelivered = m.delivered;
@@ -6657,11 +6659,11 @@ function messageHtml(m, conv, searchQ) {
     if (orig && !orig.deletedForMe) {
       const origSender = orig.senderId === 'me' ? state.currentUser.name : contact.name;
       let origPreview;
-      if (orig.deleted) origPreview = 'تم حذف هذه الرسالة';
+      if (orig.deleted) origPreview = _t('تم حذف هذه الرسالة', 'This message was deleted');
       else if (orig.type === 'image') {
-        if (orig.viewOnce) origPreview = orig.viewed ? (typeof _t === 'function' ? _t('📷 عرض لمرة واحدة (تم العرض)', '📷 View once (opened)') : '📷 عرض لمرة واحدة (تم العرض)') : (typeof _t === 'function' ? _t('📷 عرض لمرة واحدة', '📷 View once') : '📷 عرض لمرة واحدة');
-        else origPreview = '📷 صورة';
-      } else if (orig.type === 'file') origPreview = '📎 ملف';
+        if (orig.viewOnce) origPreview = orig.viewed ? _t('📷 عرض لمرة واحدة (تم العرض)', '📷 View once (opened)') : _t('📷 عرض لمرة واحدة', '📷 View once');
+        else origPreview = _t('📷 صورة', '📷 Photo');
+      } else if (orig.type === 'file') origPreview = _t('📎 ملف', '📎 File');
       else if (orig.type === 'voice') origPreview = (typeof _t === 'function' ? _t('🎤 رسالة صوتية', '🎤 Voice message') : '🎤 رسالة صوتية');
       else origPreview = (orig.isTiny ? '⤓ ' : '') + (orig.text || '');
 
@@ -7040,7 +7042,7 @@ function sendMessage() {
     if (attachment && attachment.token) {
       window.KnitNative.sendStagedAttachment(conv.id, attachment.token, replyTo || '', viewOnce);
     } else if (attachment && attachment.type === 'voice') {
-      window.KnitNative.sendAttachment(conv.id, attachment.type, attachment.data || '', attachment.name || 'رسالة صوتية', attachment.size || 0, attachment.duration || 0, false, replyTo || '');
+      window.KnitNative.sendAttachment(conv.id, attachment.type, attachment.data || '', attachment.name || _t('رسالة صوتية', 'Voice message'), attachment.size || 0, attachment.duration || 0, false, replyTo || '');
     } else {
       const rawPending = (!isTiny && window._devPendingBubbleColor) ? String(window._devPendingBubbleColor).trim() : '';
       const activeBubbleColor = (/^#[0-9A-Fa-f]{6}$/.test(rawPending) ? rawPending.toUpperCase() : (/^FX:[a-z0-9_]{2,24}$/.test(rawPending) ? rawPending : null));
@@ -7312,14 +7314,14 @@ function updateTinyModeUI() {
     $('#tinyPreviewSizeTag').textContent = _t('مصغر ', 'Tiny ') + state.settings.tinyScale;
     bar.hidden = false;
     btn.classList.add('active');
-    btn.title = 'إيقاف وضع الكتابة المصغر';
+    btn.title = _t('إيقاف وضع الكتابة المصغر', 'Disable tiny text mode');
   } else {
     input.classList.remove('tiny-mode');
     input.style.caretColor = '';
     input.style.removeProperty('--tiny-size');
     bar.hidden = true;
     btn.classList.remove('active');
-    btn.title = 'وضع الكتابة المصغر';
+    btn.title = _t('وضع الكتابة المصغر', 'Tiny text mode');
   }
   updateTinyMirror();
 }
@@ -7639,7 +7641,7 @@ function sendVoiceAttachmentImmediately(att) {
       conv.id,
       'voice',
       att.data,
-      att.name || 'رسالة صوتية',
+      att.name || _t('رسالة صوتية', 'Voice message'),
       Number(att.size) || 0,
       Number(att.duration) || 1,
       false,
@@ -7651,7 +7653,7 @@ function sendVoiceAttachmentImmediately(att) {
       senderId: 'me',
       type: 'voice',
       data: att.data,
-      name: att.name || 'رسالة صوتية',
+      name: att.name || _t('رسالة صوتية', 'Voice message'),
       duration: att.duration || 1,
       ts: Date.now(),
       delivered: true,
@@ -8103,7 +8105,7 @@ async function toggleRecording() {
       const reader = new FileReader();
       reader.onloadend = () => {
         const duration = Math.max(1, recordElapsedSec || Math.round((Date.now() - recordStartTime) / 1000));
-        const payload = { type: 'voice', data: reader.result, name: 'رسالة صوتية', duration, size: blob.size };
+        const payload = { type: 'voice', data: reader.result, name: _t('رسالة صوتية', 'Voice message'), duration, size: blob.size };
         setVoiceRecordingUI(false, false, 0);
         hideVoiceLockPill();
         const outcome = voiceMachine.onRecorded(payload);
@@ -11323,7 +11325,7 @@ function showConvContextMenu(convId, x, y, anchorEl) {
           window.KnitNative.deleteConversationThread(conv.id);
         }
         save(); renderAll(); showToast(_t('تم مسح سجل الرسائل', 'Chat history cleared'), 'success');
-      }, 'مسح') },
+      }, _t('مسح', 'Clear')) },
     ...(conv.id !== 'nearby' ? [
       { label: _t('حذف المحادثة', 'Delete chat'), icon: '#i-trash', action: 'delete', danger: true,
         onClick: () => confirmDialog(_t('حذف المحادثة', 'Delete chat'), _t('سيتم حذف المحادثة نهائياً من جهازك.', 'This chat will be permanently deleted from your device.'), () => {
@@ -11333,7 +11335,7 @@ function showConvContextMenu(convId, x, y, anchorEl) {
             window.KnitNative.deleteConversationThread(conv.id);
           }
           save(); renderAll(); showToast(_t('تم حذف المحادثة', 'Chat deleted'), 'success');
-        }, 'حذف') }
+        }, _t('حذف', 'Delete')) }
     ] : []),
   ];
   showContextMenu(x, y, items, anchorEl);
@@ -12815,11 +12817,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const uname = grantBtn.getAttribute('data-dev-uname') || uid;
       openDevConfirm(
         _t('منح علامة التوثيق الزرقاء', 'Grant Blue Verification Badge'),
-        _t(`هل تريد منح علامة التوثيق الزرقاء العالمية لـ «${uname}»؟ سيتم توقيع القرار وبثّه لجميع الأجهزة عبر Mesh.`, `Grant global blue verification badge to "${uname}"? This signed authority record will sync to all peers across Mesh.`),
+        _t(`هل تريد منح علامة التوثيق الزرقاء العالمية لـ «${uname}»؟ سيتم توقيع القرار وبثّه لجميع الأجهزة عبر الشبكة.`, `Grant global blue verification badge to "${uname}"? This signed authority record will sync to all peers across Mesh.`),
         () => {
           if (window.KnitNative && typeof window.KnitNative.grantVerificationBadge === 'function') {
             window.KnitNative.grantVerificationBadge(uid);
-            if (typeof showToast === 'function') showToast(_t('تم منح التوثيق وبثّه عبر شبكة Mesh ✓', 'Verification granted & broadcast over Mesh ✓'), 'success', 2400);
+            if (typeof showToast === 'function') showToast(_t('تم منح التوثيق وبثّه عبر الشبكة ✓', 'Verification granted & broadcast over Mesh ✓'), 'success', 2400);
           }
         }
       );
@@ -13281,7 +13283,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const targets = [];
     const seenIds = new Set();
     // Community
-    targets.push({ id: 'nearby', name: _t('المجتمع (Nearby)', 'Community (Nearby)'), sub: _t('غرفة عامة', 'Public room') });
+    targets.push({ id: 'nearby', name: _t('المجتمع', 'Community'), sub: _t('غرفة عامة', 'Public room') });
     seenIds.add('nearby');
     // Existing conversations (groups + DMs)
     (state.conversations || []).forEach(c => {
