@@ -792,10 +792,14 @@ body.privacy-mode .composer {
 .tiny-preview-bar svg { width: 14px; height: 14px; color: var(--accent); flex-shrink: 0; }
 .tiny-preview-label { font-weight: 600; color: var(--accent); flex-shrink: 0; }
 .tiny-preview-size-tag {
-  margin-inline-start: auto; padding: 2px 8px;
-  background: var(--accent); color: #fff;
-  border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+  margin-inline-start: auto; padding: 4px 10px;
+  background: var(--accent); color: #fff; border: none;
+  border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
 }
+.tiny-preview-size-tag:active { transform: scale(0.94); opacity: 0.85; }
 
 .composer-row { display: flex; align-items: flex-end; gap: 4px; }
 
@@ -4353,7 +4357,7 @@ body.liquid-glass #imageViewerReply {
         <div class="tiny-preview-bar" id="tinyPreviewBar" hidden>
           <svg><use href="#i-tiny"/></svg>
           <span class="tiny-preview-label" data-i18n-ar="وضع الكتابة المصغر" data-i18n-en="Tiny text mode">وضع الكتابة المصغر</span>
-          <span class="tiny-preview-size-tag" id="tinyPreviewSizeTag" data-i18n-ar="مصغر" data-i18n-en="Tiny">مصغر</span>
+          <button type="button" class="tiny-preview-size-tag" id="tinyPreviewSizeTag" data-i18n-ar="مصغر" data-i18n-en="Tiny" title="تخصيص الرسائل المصغرة" data-i18n-title-ar="تخصيص الرسائل المصغرة" data-i18n-title-en="Customize Tiny Text">مصغر</button>
         </div>
 
         <div class="dev-color-chip-bar" id="devColorChipBar" hidden>
@@ -5278,6 +5282,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       applyTheme();
       applyWallpaper();
       applyTinyOpacity();
+      if (typeof updateTinyModeUI === 'function') updateTinyModeUI();
       if (typeof syncTinyMirror === 'function') syncTinyMirror();
       if (typeof window._syncPrivacyPhraseDisplay === 'function') window._syncPrivacyPhraseDisplay();
     } catch (e) { console.warn('onNativeSettingsChanged error', e); }
@@ -10062,6 +10067,16 @@ function bindEvents() {
   });
   // Privacy mode is toggled via #privacyScreenToggle and #privacyExitBtn
 
+    const _tinySizeTagBtn = $('#tinyPreviewSizeTag');
+  if (_tinySizeTagBtn) {
+    _tinySizeTagBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (window.KnitNative && typeof window.KnitNative.openTinyTextSettings === 'function') {
+        window.KnitNative.openTinyTextSettings();
+      }
+    });
+  }
   $('#tinyBtn').addEventListener('click', () => {
     if (uiState.pendingAttachment) {
       showToast(_t('لا يمكن تفعيل الوضع المصغر مع مرفق', 'Tiny mode cannot be enabled with an attachment'), 'error');

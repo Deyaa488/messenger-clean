@@ -407,6 +407,7 @@ class KnitBridge(
     var onOpenPicker: ((String) -> Unit)? = null
     var onOpenCamera: (() -> Unit)? = null
     var onOpenNativeMediaEditor: ((List<MediaEditorInput>) -> Unit)? = null
+    var onOpenTinyTextSettings: (() -> Unit)? = null
     var onNavigateRoute: ((String, String?) -> Unit)? = null
     var onRequestAudioPermission: (() -> Unit)? = null
     @Volatile private var liquidGlassEnabled: Boolean = AppUiPrefsStore.getInstance(context).state.value.liquidGlass
@@ -1979,6 +1980,14 @@ class KnitBridge(
                     runCatching { mp.release() }
                 }
             }
+        }
+    }
+
+    @JavascriptInterface
+    fun openTinyTextSettings() {
+        debugLog("[JS->KT] openTinyTextSettings()")
+        mainHandler.post {
+            onOpenTinyTextSettings?.invoke()
         }
     }
 

@@ -357,6 +357,7 @@ fun CustomMessengerScreen(
         }
 
     var showInAppCamera by remember { mutableStateOf(false) }
+    var showTinyTextDialog by remember { mutableStateOf(false) }
     var activeMediaEditorInputs by remember { mutableStateOf<List<MediaEditorInput>?>(null) }
     val uiPrefs by remember(context) { AppUiPrefsStore.getInstance(context).state }.collectAsStateWithLifecycle()
 
@@ -376,6 +377,10 @@ fun CustomMessengerScreen(
         bridge.onOpenNativeMediaEditor = { inputs ->
             dismissWebViewKeyboard()
             activeMediaEditorInputs = inputs
+        }
+        bridge.onOpenTinyTextSettings = {
+            dismissWebViewKeyboard()
+            showTinyTextDialog = true
         }
         bridge.onOpenPicker = { category ->
             pendingPickerCategory = category
@@ -411,6 +416,7 @@ fun CustomMessengerScreen(
         onDispose {
             bridge.onOpenCamera = null
             bridge.onOpenNativeMediaEditor = null
+            bridge.onOpenTinyTextSettings = null
             bridge.onOpenPicker = null
             bridge.onNavigateRoute = null
             bridge.onRequestAudioPermission = null
@@ -818,6 +824,29 @@ fun CustomMessengerScreen(
                     activeMediaEditorInputs = null
                     bridge.sendNativeMediaEditorBatch(preparedItems)
                 },
+            )
+        }
+        if (showTinyTextDialog) {
+            val prefsStore = remember(context) { AppUiPrefsStore.getInstance(context) }
+            val isEn = uiPrefs.language == AppLocaleManager.LANG_EN
+            val dialogPalette =
+                app.getknit.knit.ui.settings.rememberAnimatedAppSettingsPalette(
+                    isDark = isDark,
+                    isAmoled = isDark && amoledMode,
+                    isLiquidGlass = liquidGlass,
+                )
+            app.getknit.knit.ui.settings.TinyTextCustomDialog(
+                tinyScale = uiPrefs.tinyScale,
+                tinyOpacity = uiPrefs.tinyOpacity,
+                isEn = isEn,
+                palette = dialogPalette,
+                onScaleChange = { prefsStore.setTinyScale(it) },
+                onOpacityChange = { prefsStore.setTinyOpacity(it) },
+                onReset = {
+                    prefsStore.setTinyScale(app.getknit.knit.data.settings.AppUiPrefs.DEFAULT_TINY_SCALE)
+                    prefsStore.setTinyOpacity(app.getknit.knit.data.settings.AppUiPrefs.DEFAULT_TINY_OPACITY)
+                },
+                onDismiss = { showTinyTextDialog = false },
             )
         }
     }
