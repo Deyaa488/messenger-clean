@@ -28,6 +28,23 @@ object StartupThemeSync {
             .apply()
     }
 
+    fun saveThemeMode(
+        context: Context,
+        mode: ThemeMode,
+    ) {
+        val raw =
+            when (mode) {
+                ThemeMode.Dark -> "dark"
+                ThemeMode.Light -> "light"
+                ThemeMode.System -> "system"
+            }
+        context
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_THEME, raw)
+            .apply()
+    }
+
     fun saveAmoled(
         context: Context,
         enabled: Boolean,

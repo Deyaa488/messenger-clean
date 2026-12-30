@@ -15637,6 +15637,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }).observe(callOverlayEl, { attributes: true, attributeFilter: ['class'] });
   }
 
+  // Unlock screen rotation strictly while #imageViewer is active; lock back to portrait immediately on exit
+  const imageViewerEl = document.getElementById('imageViewer');
+  if (imageViewerEl && typeof MutationObserver !== 'undefined') {
+    let lastIvOpen = imageViewerEl.classList.contains('active');
+    const syncIvOrientation = () => {
+      const open = imageViewerEl.classList.contains('active');
+      if (open !== lastIvOpen) {
+        lastIvOpen = open;
+        try {
+          if (window.KnitNative && typeof window.KnitNative.setImageViewerRotationAllowed === 'function') {
+            window.KnitNative.setImageViewerRotationAllowed(open);
+          }
+        } catch (_) {}
+      }
+    };
+    new MutationObserver(syncIvOrientation).observe(imageViewerEl, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('pagehide', () => {
+      if (lastIvOpen) {
+        lastIvOpen = false;
+        try { window.KnitNative?.setImageViewerRotationAllowed?.(false); } catch (_) {}
+      }
+    });
+  }
+
   // Auto-close any active guide if page hides (marking seen safely)
   window.addEventListener('pagehide', () => { if (activeGuide) finishCurrent(false); });
 

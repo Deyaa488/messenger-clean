@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,6 +46,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
@@ -74,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -87,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.getknit.knit.data.settings.AppUiPrefs
+import app.getknit.knit.ui.theme.ThemeMode
 import org.koin.androidx.compose.koinViewModel
 
 /**
@@ -118,10 +122,17 @@ fun AppSettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val systemDark = isSystemInDarkTheme()
+    val effectiveIsDark =
+        when (uiState.themeMode) {
+            ThemeMode.Dark -> true
+            ThemeMode.Light -> false
+            ThemeMode.System -> systemDark
+        }
     val palette =
         rememberAnimatedAppSettingsPalette(
-            isDark = uiState.isDark,
-            isAmoled = uiState.isAmoledActive,
+            isDark = effectiveIsDark,
+            isAmoled = effectiveIsDark && uiState.prefs.amoledMode,
             isLiquidGlass = uiState.prefs.liquidGlass,
         )
 
@@ -178,6 +189,7 @@ fun AppSettingsScreen(
         onPrivacyPhraseChanged = viewModel::setPrivacyPhrase,
         onNavigateBlockedUsers = onNavigateBlockedUsers,
         onNavigateBackup = onNavigateBackup,
+        onSelectSystemMode = { viewModel.setSystemTheme(systemIsDark = systemDark) },
         onSelectLightMode = { viewModel.setTheme(isDark = false) },
         onTapDarkMode = viewModel::onDarkModeButtonTapped,
         onAmoledChanged = viewModel::setAmoledMode,
@@ -276,6 +288,7 @@ internal fun AppSettingsContent(
     onPrivacyPhraseChanged: (String) -> Unit,
     onNavigateBlockedUsers: () -> Unit,
     onNavigateBackup: () -> Unit,
+    onSelectSystemMode: () -> Unit = {},
     onSelectLightMode: () -> Unit,
     onTapDarkMode: () -> Unit,
     onAmoledChanged: (Boolean) -> Unit,
@@ -302,10 +315,18 @@ internal fun AppSettingsContent(
     val prefs = uiState.prefs
     val isEn = uiState.isEnglish
     val layoutDirection = if (isEn) LayoutDirection.Ltr else LayoutDirection.Rtl
+    val systemDark = isSystemInDarkTheme()
+    val effectiveIsDark =
+        when (uiState.themeMode) {
+            ThemeMode.Dark -> true
+            ThemeMode.Light -> false
+            ThemeMode.System -> systemDark
+        }
+    val effectiveAmoled = effectiveIsDark && prefs.amoledMode
     val palette =
         rememberAnimatedAppSettingsPalette(
-            isDark = uiState.isDark,
-            isAmoled = uiState.isAmoledActive,
+            isDark = effectiveIsDark,
+            isAmoled = effectiveAmoled,
             isLiquidGlass = prefs.liquidGlass,
         )
 
@@ -314,9 +335,9 @@ internal fun AppSettingsContent(
         en: String,
     ): String = if (isEn) en else ar
 
-    val activeMode = if (uiState.isDark) AppUiPrefs.THEME_DARK else AppUiPrefs.THEME_LIGHT
+    val activeMode = if (effectiveIsDark) AppUiPrefs.THEME_DARK else AppUiPrefs.THEME_LIGHT
     val activeWallpaperIsCustom =
-        if (uiState.isDark) {
+        if (effectiveIsDark) {
             prefs.darkWallpaperMode == AppUiPrefs.WALLPAPER_CUSTOM && !prefs.darkWallpaperPath.isNullOrBlank()
         } else {
             prefs.lightWallpaperMode == AppUiPrefs.WALLPAPER_CUSTOM && !prefs.lightWallpaperPath.isNullOrBlank()
@@ -495,26 +516,34 @@ internal fun AppSettingsContent(
                             palette = palette,
                         )
                         SettingsCardContainer(palette = palette) {
-                            // Light / Dark segmented mode selector (5 rapid taps on Dark triggers Dev Code)
+                            // Auto (System) / Light / Dark segmented mode selector (5 rapid taps on Dark triggers Dev Code)
                             Row(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
                                         .padding(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 ThemeModeTabButton(
-                                    label = t("الوضع العادي", "Light Mode"),
-                                    selected = !uiState.isDark,
-                                    isDarkTab = false,
+                                    label = t("تلقائي", "Auto"),
+                                    selected = uiState.themeMode == ThemeMode.System,
+                                    icon = Icons.Outlined.BrightnessAuto,
+                                    palette = palette,
+                                    onClick = onSelectSystemMode,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                ThemeModeTabButton(
+                                    label = t("عادي", "Light"),
+                                    selected = uiState.themeMode == ThemeMode.Light,
+                                    icon = Icons.Outlined.LightMode,
                                     palette = palette,
                                     onClick = onSelectLightMode,
                                     modifier = Modifier.weight(1f),
                                 )
                                 ThemeModeTabButton(
-                                    label = t("الوضع الليلي", "Dark Mode"),
-                                    selected = uiState.isDark,
-                                    isDarkTab = true,
+                                    label = t("ليلي", "Dark"),
+                                    selected = uiState.themeMode == ThemeMode.Dark,
+                                    icon = Icons.Outlined.DarkMode,
                                     palette = palette,
                                     onClick = onTapDarkMode,
                                     modifier = Modifier.weight(1f),
@@ -523,7 +552,7 @@ internal fun AppSettingsContent(
 
                             // Conditional AMOLED True Black row (strictly visible when Dark Mode is active)
                             AnimatedVisibility(
-                                visible = uiState.isDark,
+                                visible = effectiveIsDark,
                                 enter = expandVertically(tween(200)) + fadeIn(tween(180)),
                                 exit = shrinkVertically(tween(180)) + fadeOut(tween(140)),
                             ) {
@@ -655,7 +684,7 @@ internal fun AppSettingsContent(
                             ) {
                                 Text(
                                     text =
-                                        if (uiState.isDark) {
+                                        if (effectiveIsDark) {
                                             t("خلفية المحادثة (الوضع الليلي)", "Chat Wallpaper (Dark Mode)")
                                         } else {
                                             t("خلفية المحادثة (الوضع العادي)", "Chat Wallpaper (Light Mode)")
@@ -683,7 +712,7 @@ internal fun AppSettingsContent(
                                         label = t("افتراضي سادة", "Plain Default"),
                                         selected = !activeWallpaperIsCustom,
                                         isCustomTile = false,
-                                        isDark = uiState.isDark,
+                                        isDark = effectiveIsDark,
                                         palette = palette,
                                         onClick = { onSelectPlainWallpaper(activeMode) },
                                         modifier = Modifier.weight(1f),
@@ -697,7 +726,7 @@ internal fun AppSettingsContent(
                                             },
                                         selected = activeWallpaperIsCustom,
                                         isCustomTile = true,
-                                        isDark = uiState.isDark,
+                                        isDark = effectiveIsDark,
                                         palette = palette,
                                         onClick = { onPickCustomWallpaper(activeMode) },
                                         modifier = Modifier.weight(1f),
@@ -1030,7 +1059,7 @@ private fun IosStyleSwitch(
 private fun ThemeModeTabButton(
     label: String,
     selected: Boolean,
-    isDarkTab: Boolean,
+    icon: ImageVector,
     palette: AppSettingsPalette,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1063,12 +1092,12 @@ private fun ThemeModeTabButton(
                     shape = RoundedCornerShape(12.dp),
                 )
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = if (isDarkTab) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
+            imageVector = icon,
             contentDescription = null,
             tint = contentColor,
             modifier = Modifier.size(18.dp),

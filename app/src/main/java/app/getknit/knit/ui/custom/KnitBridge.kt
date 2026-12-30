@@ -1129,7 +1129,18 @@ class KnitBridge(
 
                 val settingsMap =
                     mapOf(
-                        "theme" to (if (themeMode == ThemeMode.Dark) "dark" else "light"),
+                        "theme" to (
+                            when (themeMode) {
+                                ThemeMode.Dark -> "dark"
+                                ThemeMode.Light -> "light"
+                                ThemeMode.System -> {
+                                    val nightMask =
+                                        context.resources.configuration.uiMode and
+                                            android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                                    if (nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
+                                }
+                            }
+                        ),
                         "meshEnabled" to meshEnabled.toString(),
                         "typingIndicators" to typingEnabled.toString(),
                         "contentFiltering" to contentFiltering.toString(),
@@ -1456,9 +1467,23 @@ class KnitBridge(
             try {
                 when (key) {
                     "theme" -> {
-                        val isDark = value == "dark"
-                        val mode = if (isDark) ThemeMode.Dark else ThemeMode.Light
-                        appUiPrefsStore.setTheme(isDark)
+                        val normalized = value.trim().lowercase()
+                        val mode =
+                            when (normalized) {
+                                "dark" -> ThemeMode.Dark
+                                "light" -> ThemeMode.Light
+                                else -> ThemeMode.System
+                            }
+                        val isDark =
+                            when (mode) {
+                                ThemeMode.Dark -> true
+                                ThemeMode.Light -> false
+                                ThemeMode.System ->
+                                    (context.resources.configuration.uiMode and
+                                        android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                                        android.content.res.Configuration.UI_MODE_NIGHT_YES
+                            }
+                        appUiPrefsStore.setTheme(isDark, isSystemMode = mode == ThemeMode.System)
                         settingsStore.setThemeMode(mode)
                         mainHandler.post {
                             val bg = StartupThemeSync.resolveSurfaceColor(context)
@@ -1993,6 +2018,28 @@ class KnitBridge(
 
     @JavascriptInterface
     fun isLiquidGlassEnabled(): Boolean = liquidGlassEnabled
+
+    /** Allows screen rotation strictly while the full-screen image viewer is open; locks back to portrait on close. */
+    @JavascriptInterface
+    fun setImageViewerRotationAllowed(allowed: Boolean) {
+        debugLog("[JS->KT] setImageViewerRotationAllowed(allowed=$allowed)")
+        mainHandler.post {
+            val act = AppLocaleManager.findActivity(context) ?: return@post
+            act.requestedOrientation =
+                if (allowed) {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                } else {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+        }
+    }
+
+    fun resetOrientationToPortrait() {
+        mainHandler.post {
+            val act = AppLocaleManager.findActivity(context) ?: return@post
+            act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
 
     fun pushLiquidGlassState(enabled: Boolean) {
         liquidGlassEnabled = enabled
@@ -2756,9 +2803,14 @@ class KnitBridge(
             val st = appUiPrefsStore.state.value
             liquidGlassEnabled = st.liquidGlass
             _amoledMode.value = st.amoledMode
+            val hasExplicitTheme =
+                payloadJson.contains("\"theme\":\"dark\"") ||
+                    payloadJson.contains("\"theme\":\"light\"")
             scope.launch(Dispatchers.IO) {
                 runCatching {
-                    settingsStore.setThemeMode(if (st.isDark) ThemeMode.Dark else ThemeMode.Light)
+                    if (hasExplicitTheme) {
+                        settingsStore.setThemeMode(if (st.isDark) ThemeMode.Dark else ThemeMode.Light)
+                    }
                     settingsStore.setLiquidGlass(st.liquidGlass)
                 }
             }

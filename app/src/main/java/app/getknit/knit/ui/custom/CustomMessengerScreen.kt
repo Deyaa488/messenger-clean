@@ -657,6 +657,12 @@ fun CustomMessengerScreen(
             ThemeMode.Light -> false
             ThemeMode.System -> systemDark
         }
+    LaunchedEffect(bridge, themeMode, isDark) {
+        val prefsStore = AppUiPrefsStore.getInstance(context)
+        if (prefsStore.state.value.isDark != isDark) {
+            prefsStore.setTheme(isDark, isSystemMode = themeMode == ThemeMode.System)
+        }
+    }
     val isAmoledActive = isDark && amoledMode
     SideEffect {
         (hostActivity ?: AppLocaleManager.findComponentActivity(context))?.window?.let { win ->
@@ -702,6 +708,7 @@ fun CustomMessengerScreen(
         webView.post { ViewCompat.requestApplyInsets(webView) }
 
         onDispose {
+            bridge.resetOrientationToPortrait()
             ViewCompat.setOnApplyWindowInsetsListener(webView, null)
         }
     }

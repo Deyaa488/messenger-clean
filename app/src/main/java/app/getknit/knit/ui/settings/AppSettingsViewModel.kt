@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 @Immutable
 data class AppSettingsUiState(
     val prefs: AppUiPrefs = AppUiPrefs(),
+    val themeMode: ThemeMode = ThemeMode.System,
     val autoDownloadUpdates: Boolean = true,
     val p2pUpdateState: P2pUpdateState = P2pUpdateState(),
 ) {
@@ -61,14 +62,16 @@ class AppSettingsViewModel(
     val uiState: StateFlow<AppSettingsUiState> =
         combine(
             uiPrefsStore.state,
+            settingsStore.themeMode,
             settingsStore.autoDownloadUpdates,
             p2pStateFlow,
             AppLocaleManager.languageFlow,
-        ) { uiPrefs, autoDl, p2pState, activeLang ->
+        ) { uiPrefs, mode, autoDl, p2pState, activeLang ->
             val syncedPrefs =
                 if (uiPrefs.language != activeLang) uiPrefs.copy(language = activeLang) else uiPrefs
             AppSettingsUiState(
                 prefs = syncedPrefs,
+                themeMode = mode,
                 autoDownloadUpdates = autoDl,
                 p2pUpdateState = p2pState,
             )
@@ -81,6 +84,13 @@ class AppSettingsViewModel(
                     p2pUpdateState = p2pUpdateEngine?.state?.value ?: P2pUpdateState(),
                 ),
         )
+
+    fun setSystemTheme(systemIsDark: Boolean) {
+        uiPrefsStore.setTheme(systemIsDark, isSystemMode = true)
+        viewModelScope.launch {
+            settingsStore.setThemeMode(ThemeMode.System)
+        }
+    }
 
     fun setTheme(isDark: Boolean) {
         uiPrefsStore.setTheme(isDark)

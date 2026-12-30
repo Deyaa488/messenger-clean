@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.getknit.knit.ui.theme.AppLocaleManager
+import app.getknit.knit.data.settings.AppUiPrefsStore
 import app.getknit.knit.ui.theme.StartupThemeSync
 
 import android.content.Intent
@@ -126,6 +127,13 @@ class MainActivity : ComponentActivity() {
                     ThemeMode.Light -> false
                     ThemeMode.System -> isSystemDark
                 }
+            LaunchedEffect(themeMode, darkTheme) {
+                StartupThemeSync.saveThemeMode(this@MainActivity, themeMode)
+                val prefsStore = AppUiPrefsStore.getInstance(this@MainActivity)
+                if (prefsStore.state.value.isDark != darkTheme) {
+                    prefsStore.setTheme(darkTheme, isSystemMode = themeMode == ThemeMode.System)
+                }
+            }
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !darkTheme
@@ -133,7 +141,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val appLang by AppLocaleManager.languageFlow.collectAsStateWithLifecycle()
-            val localizedContext = remember(appLang) { AppLocaleManager.wrapContext(this@MainActivity, appLang) }
+            val localizedContext = remember(appLang, isSystemDark) { AppLocaleManager.wrapContext(this@MainActivity, appLang) }
             val localizedConfig = remember(localizedContext) { localizedContext.resources.configuration }
             val layoutDirection = if (appLang == AppLocaleManager.LANG_AR) LayoutDirection.Rtl else LayoutDirection.Ltr
             val storage by storageGate.state.collectAsStateWithLifecycle()

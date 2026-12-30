@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.compose.runtime.Immutable
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.StartupThemeSync
+import app.getknit.knit.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -171,10 +172,20 @@ class AppUiPrefsStore private constructor(
 
     fun isMigratedFromWeb(): Boolean = _state.value.migratedFromWebV1
 
-    fun setTheme(isDark: Boolean) {
+    fun setTheme(
+        isDark: Boolean,
+        isSystemMode: Boolean = false,
+    ) {
         val theme = if (isDark) AppUiPrefs.THEME_DARK else AppUiPrefs.THEME_LIGHT
         prefs.edit().putString(KEY_THEME, theme).apply()
-        StartupThemeSync.saveTheme(appContext, isDark)
+        StartupThemeSync.saveThemeMode(
+            appContext,
+            when {
+                isSystemMode -> ThemeMode.System
+                isDark -> ThemeMode.Dark
+                else -> ThemeMode.Light
+            },
+        )
         updateState { it.copy(theme = theme) }
     }
 
