@@ -43,7 +43,6 @@ import app.getknit.knit.data.DeleteForEveryoneCodec
 import app.getknit.knit.data.DeletedMessagesStore
 import app.getknit.knit.data.DevCosmeticsCodec
 import app.getknit.knit.data.ModerationSnapshot
-import app.getknit.knit.data.SharedPrefsModerationStorage
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.StartupThemeSync
 import androidx.core.content.ContextCompat
@@ -1186,7 +1185,7 @@ class KnitBridge(
         uiContacts.add(
             UiPeer(
                 id = Conversations.NEARBY,
-                name = tr("غرفة الأجهزة المجاورة (Nearby)", "Nearby Community"),
+                name = tr("غرفة الأجهزة المجاورة", "Nearby Community"),
                 status = tr("البث العام لجميع الأجهزة المجاورة", "Public broadcast to nearby devices"),
                 online = true,
                 isRoom = true,
@@ -1622,14 +1621,14 @@ class KnitBridge(
                 if (!sent) {
                     evaluateJs(
                         "if (window.KnitBridge) window.KnitBridge.onMessageSendFailed(" +
-                            "'${escapeJs(conversationId)}', 'تم رفض الرسالة بواسطة فاحص المحتوى أو تعذر إرسالها');",
+                            "'${escapeJs(conversationId)}', '${escapeJs(tr("تم رفض الرسالة بواسطة فاحص المحتوى أو تعذر إرسالها", "Message was rejected by content filter or could not be sent"))}');",
                     )
                 }
             } catch (e: Exception) {
                 Log.e(KNIT_UI_TAG, "sendTextMessage failed", e)
                 evaluateJs(
                     "if (window.KnitBridge) window.KnitBridge.onMessageSendFailed(" +
-                        "'${escapeJs(conversationId)}', 'فشل الإرسال: ${escapeJs(e.message ?: "")}');",
+                        "'${escapeJs(conversationId)}', '${escapeJs(tr("فشل الإرسال: ", "Send failed: "))}${escapeJs(e.message ?: "")}');",
                 )
             }
         }
@@ -1648,7 +1647,7 @@ class KnitBridge(
             try {
                 val contentResolver = context.contentResolver
                 val mime = contentResolver.getType(uri) ?: "application/octet-stream"
-                var name = "ملف"
+                var name = tr("ملف", "File")
                 var size = 0L
 
                 contentResolver.query(uri, null, null, null, null)?.use { cursor ->
@@ -1690,7 +1689,7 @@ class KnitBridge(
                         "'$token', '${escapeJs(name)}', $size, '${escapeJs(mime)}', '$thumbBase64');",
                 )
             } catch (e: Exception) {
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر فتح الملف المختار: ${escapeJs(e.message ?: "")}');")
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تعذر فتح الملف المختار: ", "Could not open selected file: "))}${escapeJs(e.message ?: "")}');")
             }
         }
     }
@@ -1711,7 +1710,7 @@ class KnitBridge(
                         "window.KnitBridge.onWallpaperSelected('$b64');",
                 )
             } catch (e: Exception) {
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر تعيين الخلفية: ${escapeJs(e.message ?: "")}');")
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تعذر تعيين الخلفية: ", "Could not set wallpaper: "))}${escapeJs(e.message ?: "")}');")
             }
         }
     }
@@ -2229,7 +2228,7 @@ class KnitBridge(
                         val mute = moderationEngine.activeMuteFor(myId)
                         if (mute != null) {
                             val minsLeft = ((mute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
-                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تم تقييد الإرسال في المجتمع (المتبقي ~$minsLeft دقيقة)');")
+                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تم تقييد الإرسال في المجتمع (المتبقي ~$minsLeft دقيقة)", "Sending in Community is restricted (~$minsLeft min remaining)"))}');")
                             return@launch
                         }
                     }
@@ -2237,7 +2236,7 @@ class KnitBridge(
                 if (kind == ConversationKind.NEARBY && !staged.mime.startsWith("image/")) {
                     evaluateJs(
                         "if (window.KnitBridge) window.KnitBridge.onAttachmentError(" +
-                            "'${escapeJs(tr("غرفة Nearby العامة تدعم إرسال الصور والرسائل النصية فقط؛ أرسل الملفات في محادثة خاصة أو مجموعة", "Nearby room supports text and photos only; send files in a private chat or group"))}');",
+                            "'${escapeJs(tr("غرفة المجتمع العامة تدعم إرسال الصور والرسائل النصية فقط؛ أرسل الملفات في محادثة خاصة أو مجموعة", "Nearby room supports text and photos only; send files in a private chat or group"))}');",
                     )
                     return@launch
                 }
@@ -2283,7 +2282,7 @@ class KnitBridge(
                         )
                     debugLog("[KT->ENGINE] sendStagedAttachment sendChat -> sent=$sent hash=${ingestResult.ingested.hash}")
                     if (!sent) {
-                        evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تم رفض المرفق بواسطة فاحص المحتوى أو تعذر إرساله');")
+                        evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تم رفض المرفق بواسطة فاحص المحتوى أو تعذر إرساله", "Attachment was rejected by content filter or could not be sent"))}');")
                     }
                 } else if (ingestResult is AttachmentStore.IngestResult.Failed) {
                     val err =
@@ -2291,12 +2290,12 @@ class KnitBridge(
                             AttachmentStore.IngestResult.Reason.TooLarge -> tr("حجم الملف يتجاوز الحد المسموح به لشبكة الراديو (8MB)", "File size exceeds mesh radio limit (8MB)")
                             AttachmentStore.IngestResult.Reason.Installable -> tr("ملفات التثبيت (APK) محظورة في بروتوكول Wavon لأسباب أمنية", "Installable APK files are blocked by Wavon protocol for security")
                             AttachmentStore.IngestResult.Reason.Unreadable -> tr("تعذر قراءة الملف من وحدة التخزين", "Could not read file from storage")
-                            else -> "فشل استيراد الملف: ${ingestResult.reason}"
+                            else -> tr("فشل استيراد الملف: ${ingestResult.reason}", "Failed to import file: ${ingestResult.reason}")
                         }
                     evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(err)}');")
                 }
             } catch (e: Exception) {
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('خطأ أثناء إرسال المرفق: ${escapeJs(e.message ?: "")}');")
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("خطأ أثناء إرسال المرفق: ", "Error sending attachment: "))}${escapeJs(e.message ?: "")}');")
             }
         }
     }
@@ -2379,7 +2378,7 @@ class KnitBridge(
             } else {
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
-                        "window.KnitBridge.onVoiceRecordingState(true, $secs, 'تعذر الإيقاف المؤقت على هذا الجهاز', false);",
+                        "window.KnitBridge.onVoiceRecordingState(true, $secs, '${escapeJs(tr("تعذر الإيقاف المؤقت على هذا الجهاز", "Pause is not supported on this device"))}', false);",
                 )
             }
         }
@@ -2399,7 +2398,7 @@ class KnitBridge(
             } else {
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onVoiceRecordingState) " +
-                        "window.KnitBridge.onVoiceRecordingState(true, $secs, 'تعذر استئناف التسجيل', true);",
+                        "window.KnitBridge.onVoiceRecordingState(true, $secs, '${escapeJs(tr("تعذر استئناف التسجيل", "Could not resume recording"))}', true);",
                 )
             }
         }
@@ -2431,7 +2430,7 @@ class KnitBridge(
                 meshController.downloadAttachment(hash)
                 evaluateJs(
                     "if (window.KnitBridge && window.KnitBridge.onAttachmentSaved) " +
-                        "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, 'جاري تنزيل الرسالة الصوتية عبر الشبكة...');",
+                        "window.KnitBridge.onAttachmentSaved('${escapeJs(msgId)}', false, '${escapeJs(tr("جاري تنزيل الرسالة الصوتية عبر الشبكة...", "Downloading voice message over mesh..."))}');",
                 )
                 return@launch
             }
@@ -2499,7 +2498,7 @@ class KnitBridge(
                         val mute = moderationEngine.activeMuteFor(myId)
                         if (mute != null) {
                             val minsLeft = ((mute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
-                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تم تقييد الإرسال في المجتمع (المتبقي ~$minsLeft دقيقة)');")
+                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تم تقييد الإرسال في المجتمع (المتبقي ~$minsLeft دقيقة)", "Sending in Community is restricted (~$minsLeft min remaining)"))}');")
                             return@launch
                         }
                     }
@@ -2541,10 +2540,10 @@ class KnitBridge(
                         )
                     debugLog("[KT->ENGINE] sendAttachment($type) -> sent=$sent hash=${ingestResult.ingested.hash}")
                 } else if (ingestResult is AttachmentStore.IngestResult.Failed) {
-                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('فشل استيراد المرفق: ${ingestResult.reason}');")
+                    evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("فشل استيراد المرفق: ${ingestResult.reason}", "Failed to import attachment: ${ingestResult.reason}"))}');")
                 }
             } catch (e: Exception) {
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('خطأ أثناء إرسال المرفق: ${escapeJs(e.message ?: "")}');")
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("خطأ أثناء إرسال المرفق: ", "Error sending attachment: "))}${escapeJs(e.message ?: "")}');")
             }
         }
     }
@@ -2609,7 +2608,7 @@ class KnitBridge(
                     meshController.downloadAttachment(hash)
                     evaluateJs(
                         "if (window.KnitBridge && window.KnitBridge.onAttachmentError) " +
-                            "window.KnitBridge.onAttachmentError('جاري تنزيل الصورة عبر الشبكة، اضغط مجدداً بعد اكتمال التنزيل');",
+                            "window.KnitBridge.onAttachmentError('${escapeJs(tr("جاري تنزيل الصورة عبر الشبكة، اضغط مجدداً بعد اكتمال التنزيل", "Downloading photo over mesh, tap again once complete"))}');",
                     )
                     return@launch
                 }
@@ -2661,12 +2660,12 @@ class KnitBridge(
                         evaluateJs("if (window.KnitBridge && window.KnitBridge.onViewOnceConsumed) window.KnitBridge.onViewOnceConsumed('${escapeJs(messageId)}', true);")
                     }
                     ViewOnceProtectionManager.OpenResult.Unavailable -> {
-                        evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentError) window.KnitBridge.onAttachmentError('تعذر فتح صورة المشاهدة لمرة واحدة');")
+                        evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentError) window.KnitBridge.onAttachmentError('${escapeJs(tr("تعذر فتح صورة المشاهدة لمرة واحدة", "Could not open view-once photo"))}');")
                     }
                 }
             } catch (e: Exception) {
                 viewOnceManager.clearSecureFlagIfIdle()
-                evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentError) window.KnitBridge.onAttachmentError('خطأ أثناء فتح الصورة المحمية');")
+                evaluateJs("if (window.KnitBridge && window.KnitBridge.onAttachmentError) window.KnitBridge.onAttachmentError('${escapeJs(tr("خطأ أثناء فتح الصورة المحمية", "Error opening protected photo"))}');")
             }
         }
     }
@@ -2977,7 +2976,7 @@ class KnitBridge(
         scope.launch(Dispatchers.IO) {
             val msg = messageRepository.find(msgId)
             if (msg == null) {
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('الرسالة غير موجودة في قاعدة البيانات');")
+                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("الرسالة غير موجودة في قاعدة البيانات", "Message not found in database"))}');")
                 return@launch
             }
             try {
@@ -2995,7 +2994,7 @@ class KnitBridge(
                     val myId = identity.nodeId()
                     val mute = moderationEngine.activeMuteFor(myId)
                     if (mute != null && !CommunityModerationCodec.isModControl(msg.body)) {
-                        evaluateJs("if (window.showToast) window.showToast('أنت مقيد حالياً من الكتابة في المجتمع', 'error');")
+                        evaluateJs("if (window.showToast) window.showToast('${escapeJs(tr("أنت مقيد حالياً من الكتابة في المجتمع", "You are currently muted in Community"))}', 'error');")
                         evaluateJs(
                             "if (window.KnitBridge) window.KnitBridge.onMessageStatusChanged(" +
                                 "'${escapeJs(msg.conversationId)}', '${escapeJs(msgId)}', 'failed');",
@@ -3043,7 +3042,7 @@ class KnitBridge(
                 val myNodeId = identity.nodeId()
                 if (forEveryone) {
                     if (!DeleteForEveryoneCodec.canDeleteForEveryone(myNodeId, msg.senderId)) {
-                        evaluateJs("if (window.showToast) window.showToast('يمكن حذف رسائلك فقط لدى الجميع', 'error');")
+                        evaluateJs("if (window.showToast) window.showToast('${escapeJs(tr("يمكن حذف رسائلك فقط لدى الجميع", "You can only delete your own messages for everyone"))}', 'error');")
                         return@launch
                     }
                     deletedMessagesStore.markDeleted(msg.id)
@@ -3085,11 +3084,11 @@ class KnitBridge(
             try {
                 val src = messageRepository.find(msgId)
                 if (src == null) {
-                    evaluateJs("if (window.showToast) window.showToast('تعذر العثور على الرسالة', 'error');")
+                    evaluateJs("if (window.showToast) window.showToast('${escapeJs(tr("تعذر العثور على الرسالة", "Message not found"))}', 'error');")
                     return@launch
                 }
                 if (src.body.contains(VIEW_ONCE_MARKER)) {
-                    evaluateJs("if (window.showToast) window.showToast('لا يمكن إعادة توجيه صور المشاهدة لمرة واحدة', 'error');")
+                    evaluateJs("if (window.showToast) window.showToast('${escapeJs(tr("لا يمكن إعادة توجيه صور المشاهدة لمرة واحدة", "View-once photos cannot be forwarded"))}', 'error');")
                     return@launch
                 }
                 val targets = runCatching { json.decodeFromString<List<String>>(targetsJson) }.getOrDefault(emptyList()).distinct()
@@ -3447,7 +3446,7 @@ class KnitBridge(
                 try {
                     val msg = messageRepository.find(msgId)
                     if (msg == null) {
-                        evaluateJs("if (window.KnitBridge) window.KnitBridge.onReactionFailed('${escapeJs(msgId)}', 'الرسالة غير موجودة');")
+                        evaluateJs("if (window.KnitBridge) window.KnitBridge.onReactionFailed('${escapeJs(msgId)}', '${escapeJs(tr("الرسالة غير موجودة", "Message not found"))}');")
                         return@withLock
                     }
                     val kind = Conversations.kindFor(msg.conversationId)
@@ -3491,7 +3490,7 @@ class KnitBridge(
                 } catch (e: Exception) {
                     evaluateJs(
                         "if (window.KnitBridge) window.KnitBridge.onReactionFailed(" +
-                            "'${escapeJs(msgId)}', '${escapeJs(e.message ?: "فشل إرسال التفاعل")}');",
+                            "'${escapeJs(msgId)}', '${escapeJs(e.message ?: tr("فشل إرسال التفاعل", "Failed to send reaction"))}');",
                     )
                 }
             }
@@ -3534,16 +3533,16 @@ class KnitBridge(
                 }
                 if (avatarSaved) {
                     evaluateJs(
-                        "if (window.KnitBridge) window.KnitBridge.onProfileUpdated(true, 'تم حفظ الملف الشخصي بنجاح وبثه للأجهزة المتصلة');",
+                        "if (window.KnitBridge) window.KnitBridge.onProfileUpdated(true, '${escapeJs(tr("تم حفظ الملف الشخصي بنجاح وبثه للأجهزة المتصلة", "Profile saved and broadcast to nearby devices"))}');",
                     )
                 } else {
                     evaluateJs(
-                        "if (window.KnitBridge) window.KnitBridge.onProfileUpdated(false, 'تم حفظ الاسم والحالة لكن تعذر حفظ الصورة');",
+                        "if (window.KnitBridge) window.KnitBridge.onProfileUpdated(false, '${escapeJs(tr("تم حفظ الاسم والحالة لكن تعذر حفظ الصورة", "Name and status saved, but photo could not be saved"))}');",
                     )
                 }
             } catch (e: Exception) {
                 evaluateJs(
-                    "if (window.KnitBridge) window.KnitBridge.onProfileUpdated(false, '${escapeJs(e.message ?: "فشل تحديث الملف الشخصي")}');",
+                    "if (window.KnitBridge) window.KnitBridge.onProfileUpdated(false, '${escapeJs(e.message ?: tr("فشل تحديث الملف الشخصي", "Failed to update profile"))}');",
                 )
             }
         }
@@ -3565,19 +3564,19 @@ class KnitBridge(
     fun startVoiceCall(peerId: String) {
         debugLog("[JS->KT] startVoiceCall(peerId=$peerId)")
         if (peerId.isBlank() || Conversations.kindFor(peerId) != ConversationKind.DM) {
-            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('المكالمات الصوتية متاحة في المحادثات الفردية المباشرة فقط');")
+            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("المكالمات الصوتية متاحة في المحادثات الفردية المباشرة فقط", "Voice calls are only available in direct 1-on-1 chats"))}');")
             return
         }
         val hasAudioPerm =
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (!hasAudioPerm) {
             mainHandler.post { onRequestAudioPermission?.invoke() }
-            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('يرجى السماح بإذن الميكروفون لإجراء المكالمة الصوتية');")
+            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("يرجى السماح بإذن الميكروفون لإجراء المكالمة الصوتية", "Please grant microphone permission to make a voice call"))}');")
             return
         }
         val calls = callManager
         if (calls == null) {
-            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('خدمة المكالمات غير مفعلة في هذا البناء');")
+            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("خدمة المكالمات غير مفعلة في هذا البناء", "Voice calling is not enabled in this build"))}');")
             return
         }
         scope.launch {
@@ -3607,10 +3606,10 @@ class KnitBridge(
             if (refusal != null) {
                 val msg =
                     when (refusal) {
-                        CallRefusal.BUSY -> "توجد مكالمة جارية بالفعل"
-                        CallRefusal.SELF -> "لا يمكنك الاتصال بنفسك"
-                        CallRefusal.NO_LIVE -> "جهاز الطرف الآخر لا يدعم المكالمات الصوتية أو لم يكتمل تبادل مفاتيحه بعد"
-                        CallRefusal.NO_RELAY -> "تعذر بدء المكالمة: يلزم اتصال مباشر أو تفعيل خادم Relay"
+                        CallRefusal.BUSY -> tr("توجد مكالمة جارية بالفعل", "Another call is already in progress")
+                        CallRefusal.SELF -> tr("لا يمكنك الاتصال بنفسك", "You cannot call yourself")
+                        CallRefusal.NO_LIVE -> tr("جهاز الطرف الآخر لا يدعم المكالمات الصوتية أو لم يكتمل تبادل مفاتيحه بعد", "Peer does not support voice calls or key exchange is incomplete")
+                        CallRefusal.NO_RELAY -> tr("تعذر بدء المكالمة: يلزم اتصال مباشر أو تفعيل خادم التمرير", "Could not start call: direct connection or Relay server required")
                     }
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(msg)}');")
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onCallEvent('ended', '${escapeJs(peerId)}');")
@@ -3631,7 +3630,7 @@ class KnitBridge(
     fun acceptVoiceCall() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             mainHandler.post { onRequestAudioPermission?.invoke() }
-            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('يرجى السماح بإذن الميكروفون لقبول المكالمة');")
+            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("يرجى السماح بإذن الميكروفون لقبول المكالمة", "Please grant microphone permission to accept the call"))}');")
             return
         }
         val calls = callManager ?: return
@@ -3777,9 +3776,9 @@ class KnitBridge(
                     debugLog("[MESH->KT] neighborCount=$count meshEnabled=$enabled")
                     val statusText =
                         when {
-                            !enabled -> "الخدمة متوقفة — اضغط لإعادة التشغيل"
-                            count > 0 -> "متصل بـ $count أجهزة قريبة"
-                            else -> "البحث عن أجهزة قريبة..."
+                            !enabled -> tr("الخدمة متوقفة — اضغط لإعادة التشغيل", "Service stopped — tap to restart")
+                            count > 0 -> tr("متصل بـ $count أجهزة قريبة", "Connected to $count nearby devices")
+                            else -> tr("البحث عن أجهزة قريبة...", "Searching for nearby devices...")
                         }
                     val reportedCount = if (enabled) count else 0
                     evaluateJs(
@@ -4036,14 +4035,14 @@ class KnitBridge(
         includeMedia: Boolean = true,
     ): UiMessage? {
         if (kind != MessageEntity.KIND_NORMAL) {
-            val actorName = if (senderId == myNodeId) "أنت" else dir.label(senderId).text.ifBlank { Alias.aliasFor(senderId) }
+            val actorName = if (senderId == myNodeId) tr("أنت", "You") else dir.label(senderId).text.ifBlank { Alias.aliasFor(senderId) }
             val systemText =
                 when (kind) {
-                    MessageEntity.KIND_GROUP_CREATED -> "🔒 قام $actorName بإنشاء المجموعة المشفرة"
-                    MessageEntity.KIND_GROUP_RENAMED -> "✏️ قام $actorName بتغيير اسم المجموعة إلى «$body»"
-                    MessageEntity.KIND_GROUP_PHOTO -> "📷 قام $actorName بتحديث صورة المجموعة"
-                    MessageEntity.KIND_MEMBER_LEFT -> "👋 غادر $actorName المجموعة"
-                    MessageEntity.KIND_MEMBER_REJOINED -> "↩️ عاد $actorName إلى المجموعة"
+                    MessageEntity.KIND_GROUP_CREATED -> tr("🔒 قام $actorName بإنشاء المجموعة المشفرة", "🔒 $actorName created the encrypted group")
+                    MessageEntity.KIND_GROUP_RENAMED -> tr("✏️ قام $actorName بتغيير اسم المجموعة إلى «$body»", "✏️ $actorName renamed the group to "$body"")
+                    MessageEntity.KIND_GROUP_PHOTO -> tr("📷 قام $actorName بتحديث صورة المجموعة", "📷 $actorName updated the group photo")
+                    MessageEntity.KIND_MEMBER_LEFT -> tr("👋 غادر $actorName المجموعة", "👋 $actorName left the group")
+                    MessageEntity.KIND_MEMBER_REJOINED -> tr("↩️ عاد $actorName إلى المجموعة", "↩️ $actorName rejoined the group")
                     MessageEntity.KIND_PEER_RENAMED -> {
                         val rename = PeerRename.decode(body)
                         val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
