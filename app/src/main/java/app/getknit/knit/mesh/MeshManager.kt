@@ -3995,7 +3995,7 @@ class MeshManager(
                     reofferToNeighbors()
                 } catch (e: CancellationException) {
                     throw e
-                } catch (t: Throwable) {
+                } catch (t: Exception) {
                     roundFailed(MeshRound.REOFFER, t)
                 }
             }
