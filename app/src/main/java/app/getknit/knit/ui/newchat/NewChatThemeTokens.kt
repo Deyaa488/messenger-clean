@@ -1,20 +1,25 @@
-package app.getknit.knit.ui.home
+package app.getknit.knit.ui.newchat
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 
 /**
- * Pixel-accurate color and specular glass tokens mirroring `index.html` `#sidebar`
- * across all 4 app themes:
- * - Light
- * - Dark (Wavon Black & Electric Blue)
- * - Dark AMOLED True Black
- * - Liquid Glass (floating translucent capsules with specular highlights & layered depth)
+ * Self-contained color tokens for the native Compose NewChatScreen matching Wavon's 4 themes:
+ * Light, Dark, AMOLED True Black, and Liquid Glass.
  */
 @Immutable
-data class HomePalette(
+internal data class NewChatPalette(
     val background: Color,
     val headerBackground: Color,
     val surface: Color,
@@ -35,14 +40,6 @@ data class HomePalette(
     val green: Color,
     val red: Color,
     val gold: Color,
-    val activeTabBg: Color,
-    val activeTabText: Color,
-    val activeRowBg: Color,
-    val activeRowBorder: Color,
-    val scrubPillBg: Color,
-    val scrubPillDangerBg: Color,
-    val menuBg: Color,
-    val menuScrim: Color,
     val isDark: Boolean,
     val isLiquidGlass: Boolean,
 ) {
@@ -58,14 +55,14 @@ data class HomePalette(
 }
 
 @Composable
-fun rememberHomePalette(
+internal fun rememberNewChatPalette(
     isDark: Boolean,
     isAmoled: Boolean,
     isLiquidGlass: Boolean,
-): HomePalette =
+): NewChatPalette =
     when {
         isDark && isAmoled ->
-            HomePalette(
+            NewChatPalette(
                 background = Color(0xFF000000),
                 headerBackground = if (isLiquidGlass) Color(0xBB05080F) else Color(0xFF000000),
                 surface = Color(0xFF080C12),
@@ -86,20 +83,12 @@ fun rememberHomePalette(
                 green = Color(0xFF30D158),
                 red = Color(0xFFFF453A),
                 gold = Color(0xFFF59E0B),
-                activeTabBg = if (isLiquidGlass) Color(0xFF0A84FF) else Color(0xFFF1F5F9),
-                activeTabText = if (isLiquidGlass) Color(0xFFFFFFFF) else Color(0xFF000000),
-                activeRowBg = if (isLiquidGlass) Color(0x28FFFFFF) else Color(0x1A389BFF),
-                activeRowBorder = if (isLiquidGlass) Color(0x38FFFFFF) else Color(0x2E389BFF),
-                scrubPillBg = if (isLiquidGlass) Color(0x38389BFF) else Color(0x26389BFF),
-                scrubPillDangerBg = Color(0x2EFF453A),
-                menuBg = if (isLiquidGlass) Color(0xE6101827) else Color(0xFF111824),
-                menuScrim = Color(0x7A000000),
                 isDark = true,
                 isLiquidGlass = isLiquidGlass,
             )
 
         isDark ->
-            HomePalette(
+            NewChatPalette(
                 background = Color(0xFF070C15),
                 headerBackground = if (isLiquidGlass) Color(0xBA0A111D) else Color(0xFF0B1220),
                 surface = Color(0xFF0F172A),
@@ -120,20 +109,12 @@ fun rememberHomePalette(
                 green = Color(0xFF30D158),
                 red = Color(0xFFFF453A),
                 gold = Color(0xFFF59E0B),
-                activeTabBg = if (isLiquidGlass) Color(0xFF0A84FF) else Color(0xFFF8FAFC),
-                activeTabText = if (isLiquidGlass) Color(0xFFFFFFFF) else Color(0xFF070C15),
-                activeRowBg = if (isLiquidGlass) Color(0x26FFFFFF) else Color(0x1A389BFF),
-                activeRowBorder = if (isLiquidGlass) Color(0x3DFFFFFF) else Color(0x2E389BFF),
-                scrubPillBg = if (isLiquidGlass) Color(0x38389BFF) else Color(0x28389BFF),
-                scrubPillDangerBg = Color(0x2EFF453A),
-                menuBg = if (isLiquidGlass) Color(0xE8131E30) else Color(0xFF131D2E),
-                menuScrim = Color(0x70000000),
                 isDark = true,
                 isLiquidGlass = isLiquidGlass,
             )
 
         else ->
-            HomePalette(
+            NewChatPalette(
                 background = Color(0xFFFFFFFF),
                 headerBackground = if (isLiquidGlass) Color(0xCCFFFFFF) else Color(0xFFF8FAFC),
                 surface = Color(0xFFFFFFFF),
@@ -154,15 +135,53 @@ fun rememberHomePalette(
                 green = Color(0xFF22C55E),
                 red = Color(0xFFFF3B30),
                 gold = Color(0xFFD97706),
-                activeTabBg = if (isLiquidGlass) Color(0xFF0A84FF) else Color(0xFF0F172A),
-                activeTabText = Color(0xFFFFFFFF),
-                activeRowBg = if (isLiquidGlass) Color(0xD9FFFFFF) else Color(0x140A84FF),
-                activeRowBorder = if (isLiquidGlass) Color(0xAAFFFFFF) else Color(0x280A84FF),
-                scrubPillBg = if (isLiquidGlass) Color(0x240A84FF) else Color(0x1F0A84FF),
-                scrubPillDangerBg = Color(0x20FF3B30),
-                menuBg = if (isLiquidGlass) Color(0xEBFFFFFF) else Color(0xFFFFFFFF),
-                menuScrim = Color(0x42080C14),
                 isDark = false,
                 isLiquidGlass = isLiquidGlass,
             )
     }
+
+private val USER_VERIFIED_BLUE = Color(0xFF0A84FF)
+private val USER_VERIFIED_GLOW_INNER = Color(0xFF38BDF8)
+
+@Composable
+internal fun UserVerifiedBadgeIcon(
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .size(size)
+                .drawBehind {
+                    val glowRadius = this.size.maxDimension * 0.80f
+                    drawCircle(
+                        brush =
+                            Brush.radialGradient(
+                                colorStops =
+                                    arrayOf(
+                                        0.0f to USER_VERIFIED_GLOW_INNER.copy(alpha = 0.36f),
+                                        0.52f to USER_VERIFIED_BLUE.copy(alpha = 0.16f),
+                                        1.0f to Color.Transparent,
+                                    ),
+                                center = center,
+                                radius = glowRadius,
+                            ),
+                        radius = glowRadius,
+                        center = center,
+                    )
+                    drawCircle(
+                        color = Color.White,
+                        radius = this.size.minDimension * 0.28f,
+                        center = center,
+                    )
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Verified,
+            contentDescription = null,
+            tint = USER_VERIFIED_BLUE,
+            modifier = Modifier.size(size),
+        )
+    }
+}

@@ -27,6 +27,10 @@ data class NewChatUiState(
     val contacts: List<NewChatContactRow> = emptyList(),
     val onlineCount: Int = 0,
     val isCreatingGroup: Boolean = false,
+    val isDark: Boolean = false,
+    val isAmoled: Boolean = false,
+    val isLiquidGlass: Boolean = false,
+    val isEnglish: Boolean = false,
 )
 
 internal const val MAX_GROUP_SELECTED_MEMBERS = 7

@@ -56,7 +56,6 @@ import app.getknit.knit.call.CallPhase
 import app.getknit.knit.call.CallRefusal
 import app.getknit.knit.mesh.protocol.CallPayload
 import app.getknit.knit.data.AttachmentStore
-import app.getknit.knit.data.ImageCompressionPolicy
 import app.getknit.knit.data.AvatarStore
 import app.getknit.knit.data.BlobRepository
 import app.getknit.knit.data.GallerySaver
@@ -78,21 +77,6 @@ import app.getknit.knit.data.message.MessageEntity
 import app.getknit.knit.data.message.PeerRename
 import app.getknit.knit.data.message.StatusNotices
 import app.getknit.knit.data.settings.AppUiPrefsStore
-import app.getknit.knit.ui.mediaeditor.MediaEditorInput
-import app.getknit.knit.ui.mediaeditor.MediaEditorSendItem
-import app.getknit.knit.ui.home.HomeConnectedPeer
-import app.getknit.knit.ui.home.HomeConversationRow
-import app.getknit.knit.ui.home.HomeMessageTick
-import app.getknit.knit.ui.home.HomeUiState
-import app.getknit.knit.ui.devconsole.DevConsoleAuditRow
-import app.getknit.knit.ui.devconsole.DevConsoleMuteRow
-import app.getknit.knit.ui.devconsole.DevConsoleUiState
-import app.getknit.knit.ui.devconsole.DevConsoleUserRow
-import app.getknit.knit.ui.home.HomeUserHeader
-import app.getknit.knit.ui.newchat.NewChatContactRow
-import app.getknit.knit.ui.newchat.NewChatUiState
-import app.getknit.knit.ui.share.OwnFile
-import app.getknit.knit.ui.share.SharedContent
 import app.getknit.knit.data.settings.SettingsStore
 import app.getknit.knit.ui.invite.ShareStorageException
 import app.getknit.knit.ui.invite.launchApkShareChooser
@@ -250,13 +234,6 @@ data class UiInitialData(
  * Preserves 100% of Knit's database, mesh, relay, LoRa, attachment, group, reaction, voice, and call capabilities.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-data class ChatSwipeBackState(
-    val active: Boolean = false,
-    val offsetFraction: Float = 0f,
-    val progress: Float = 0f,
-    val animating: Boolean = false,
-)
-
 class KnitBridge(
     private val context: Context,
     private val webView: WebView,
@@ -377,45 +354,9 @@ class KnitBridge(
 
     @Volatile
     private var activeConversationIdState: String = initialConversationId ?: Conversations.NEARBY
-    @Volatile
-    private var activeReplyToState: String = ""
 
     @Volatile
     private var shouldOpenMobileChat: Boolean = !initialConversationId.isNullOrBlank()
-
-    private val _homeState = MutableStateFlow(HomeUiState())
-    val homeState: StateFlow<HomeUiState> = _homeState.asStateFlow()
-
-    private val _isHomeOverlayVisible = MutableStateFlow(!shouldOpenMobileChat)
-    val isHomeOverlayVisible: StateFlow<Boolean> = _isHomeOverlayVisible.asStateFlow()
-
-    private val _chatSwipeBackState = MutableStateFlow(ChatSwipeBackState())
-    val chatSwipeBackState: StateFlow<ChatSwipeBackState> = _chatSwipeBackState.asStateFlow()
-
-    private val _isDevConsoleOpen = MutableStateFlow(false)
-    val isDevConsoleOpen: StateFlow<Boolean> = _isDevConsoleOpen.asStateFlow()
-
-    private val _devConsoleState = MutableStateFlow(DevConsoleUiState())
-    val devConsoleState: StateFlow<DevConsoleUiState> = _devConsoleState.asStateFlow()
-
-    private val _isNewChatOpen = MutableStateFlow(false)
-    val isNewChatOpen: StateFlow<Boolean> = _isNewChatOpen.asStateFlow()
-
-    private val _newChatState = MutableStateFlow(NewChatUiState())
-    val newChatState: StateFlow<NewChatUiState> = _newChatState.asStateFlow()
-
-    @Volatile private var pendingSharedText: String? = null
-    @Volatile private var pendingSharedFileUri: Uri? = null
-    @Volatile private var pendingSharedOwnFile: OwnFile? = null
-
-    private val _isCallOverlayActive = MutableStateFlow(false)
-    val isCallOverlayActive: StateFlow<Boolean> = _isCallOverlayActive.asStateFlow()
-
-    private val _isWebOverlayBlockingSwipe = MutableStateFlow(false)
-    val isWebOverlayBlockingSwipe: StateFlow<Boolean> = _isWebOverlayBlockingSwipe.asStateFlow()
-
-    @Volatile
-    private var lastChatOpenMs: Long = 0L
 
     private var initialDataJob: Job? = null
     private var openConversationJob: Job? = null
@@ -447,7 +388,6 @@ class KnitBridge(
     // Callbacks wired by CustomMessengerScreen to KnitApp's NavHost
     var onOpenPicker: ((String) -> Unit)? = null
     var onOpenCamera: (() -> Unit)? = null
-    var onOpenNativeMediaEditor: ((List<MediaEditorInput>) -> Unit)? = null
     var onNavigateRoute: ((String, String?) -> Unit)? = null
     var onRequestAudioPermission: (() -> Unit)? = null
     @Volatile private var liquidGlassEnabled: Boolean = false
@@ -515,7 +455,6 @@ class KnitBridge(
         pushAutoDownloadUpdatesState(autoDownloadUpdatesEnabled)
         pushAppUiSettingsToJs()
         p2pUpdateEngine?.state?.value?.let { pushP2pUpdateState(it) }
-        flushPendingSharedPayloadsIfReady()
     }
 
     fun onResumeFromKotlin() {
@@ -539,10 +478,6 @@ class KnitBridge(
         debugLog("[NATIVE->KT] openConversationFromNative(conversationId=$conversationId)")
         activeConversationIdState = conversationId
         shouldOpenMobileChat = true
-        lastChatOpenMs = System.currentTimeMillis()
-        _chatSwipeBackState.value = ChatSwipeBackState()
-        _isNewChatOpen.value = false
-        _isHomeOverlayVisible.value = false
         notifier?.setVisibleConversation(conversationId)
         scope.launch {
             withContext(Dispatchers.IO) {
@@ -557,6 +492,14 @@ class KnitBridge(
             }
             markConversationRead(conversationId)
 
+            val shared = shareInbox?.consume()
+            if (shared != null) {
+                val uriStr = shared.imageUri ?: shared.fileUri
+                if (!uriStr.isNullOrBlank()) {
+                    runCatching { handleSelectedUri(uriStr.toUri()) }
+                }
+            }
+
             if (pageLoaded || jsReady) {
                 getInitialDataInternal(forceOpenId = conversationId)
                 debugLog("[KT->JS] firing onOpenConversation($conversationId)")
@@ -565,73 +508,6 @@ class KnitBridge(
                         "window.KnitBridge.onOpenConversation('${escapeJs(conversationId)}');",
                 )
             }
-
-            val shared = shareInbox?.consume()
-            if (shared != null) {
-                handleIncomingSharePayload(shared)
-            }
-        }
-    }
-
-    private fun handleIncomingSharePayload(shared: SharedContent) {
-        val text = shared.text?.trim()?.takeIf { it.isNotEmpty() }
-        if (text != null) {
-            pendingSharedText = text
-        }
-        val imageUriStrings = shared.allImageUris()
-        val isVideo = shared.imageType?.startsWith("video/") == true
-        when {
-            imageUriStrings.isNotEmpty() && !isVideo -> {
-                val parsedUris = imageUriStrings.mapNotNull { runCatching { it.toUri() }.getOrNull() }
-                if (parsedUris.isNotEmpty()) {
-                    debugLog("[SHARE->KT] Routing ${parsedUris.size} shared image(s) directly into native MediaEditor")
-                    handleSelectedImageUris(parsedUris)
-                }
-            }
-            imageUriStrings.isNotEmpty() && isVideo -> {
-                runCatching { imageUriStrings.first().toUri() }.getOrNull()?.let { pendingSharedFileUri = it }
-            }
-            shared.ownFile != null -> {
-                pendingSharedOwnFile = shared.ownFile
-            }
-            !shared.fileUri.isNullOrBlank() -> {
-                runCatching { shared.fileUri.toUri() }.getOrNull()?.let { pendingSharedFileUri = it }
-            }
-        }
-        flushPendingSharedPayloadsIfReady()
-    }
-
-    private fun flushPendingSharedPayloadsIfReady() {
-        if (!pageLoaded && !jsReady) return
-        val textToInject = pendingSharedText
-        if (textToInject != null) {
-            pendingSharedText = null
-            val escaped = escapeJs(textToInject)
-            evaluateJs(
-                "(function(){ try { var inp = document.getElementById('msgInput'); if (inp) { inp.value = inp.value ? (inp.value + '\n' + '$escaped') : '$escaped'; inp.dispatchEvent(new Event('input', { bubbles: true })); } } catch(_) {} })();",
-            )
-        }
-        val fileUri = pendingSharedFileUri
-        if (fileUri != null) {
-            pendingSharedFileUri = null
-            runCatching { handleSelectedUri(fileUri) }
-        }
-        val own = pendingSharedOwnFile
-        if (own != null) {
-            pendingSharedOwnFile = null
-            val token = "staged_" + UUID.randomUUID().toString()
-            stagedAttachments[token] =
-                StagedAttachment(
-                    uri = null,
-                    name = own.name,
-                    size = own.bytes.size.toLong(),
-                    mime = own.mime,
-                    inMemoryBytes = own.bytes,
-                )
-            evaluateJs(
-                "if (window.KnitBridge && window.KnitBridge.onAttachmentStaged) " +
-                    "window.KnitBridge.onAttachmentStaged('${escapeJs(token)}', '${escapeJs(own.name)}', ${own.bytes.size}, '${escapeJs(own.mime)}', '');",
-            )
         }
     }
 
@@ -642,365 +518,13 @@ class KnitBridge(
         debugLog("[JS->KT] getInitialData() shouldOpenMobileChat=$shouldOpenMobileChat target=$target")
         getInitialDataInternal(forceOpenId = target)
         pushAppUiSettingsToJs()
-        flushPendingSharedPayloadsIfReady()
-    }
-
-    @JavascriptInterface
-    fun setWebOverlayBlockingSwipe(blocking: Boolean) {
-        _isWebOverlayBlockingSwipe.value = blocking
-    }
-
-    fun closeChatFromNativeSwipe() {
-        _chatSwipeBackState.value = ChatSwipeBackState()
-        _isWebOverlayBlockingSwipe.value = false
-        shouldOpenMobileChat = false
-        notifier?.setVisibleConversation(null)
-        _isHomeOverlayVisible.value = true
-        evaluateJs(
-            "if (typeof closeChatOnMobile === 'function') closeChatOnMobile(); " +
-                "if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);",
-        )
-    }
-
-    @JavascriptInterface
-    fun onChatSwipeBackState(
-        active: Boolean,
-        offsetFraction: Float,
-        progress: Float,
-        animating: Boolean,
-    ) {
-        val clampedFraction = offsetFraction.coerceIn(-1f, 1f)
-        val clampedProgress = progress.coerceIn(0f, 1f)
-        _chatSwipeBackState.value =
-            if (!active) {
-                ChatSwipeBackState()
-            } else {
-                ChatSwipeBackState(
-                    active = true,
-                    offsetFraction = clampedFraction,
-                    progress = clampedProgress,
-                    animating = animating,
-                )
-            }
     }
 
     @JavascriptInterface
     fun onMobileChatClosed() {
-        _chatSwipeBackState.value = ChatSwipeBackState()
         debugLog("[JS->KT] onMobileChatClosed()")
         shouldOpenMobileChat = false
         notifier?.setVisibleConversation(null)
-        _isHomeOverlayVisible.value = true
-        evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
-    }
-
-    @JavascriptInterface
-    fun setActiveReplyTo(msgId: String) {
-        activeReplyToState = msgId.trim()
-    }
-
-    @JavascriptInterface
-    fun notifyHomeOverlayVisible(visible: Boolean) {
-        if (visible && shouldOpenMobileChat && (System.currentTimeMillis() - lastChatOpenMs) < 1200L) {
-            debugLog("[JS->KT] Ignoring stale notifyHomeOverlayVisible(true) right after opening chat")
-            return
-        }
-        _isHomeOverlayVisible.value = visible
-        evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive($visible);")
-    }
-
-    @JavascriptInterface
-    fun setSystemNotificationCount(count: Int) {
-        val safeCount = count.coerceAtLeast(0)
-        if (_homeState.value.systemNotificationCount != safeCount) {
-            _homeState.value = _homeState.value.copy(systemNotificationCount = safeCount)
-        }
-    }
-
-    fun showHomeOverlay() {
-        _isHomeOverlayVisible.value = true
-        evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
-    }
-
-    fun openConversationFromHome(conversationId: String) {
-        if (conversationId.isBlank()) return
-        activeConversationIdState = conversationId
-        shouldOpenMobileChat = true
-        lastChatOpenMs = System.currentTimeMillis()
-        _chatSwipeBackState.value = ChatSwipeBackState()
-        _isHomeOverlayVisible.value = false
-        evaluateJs(
-            "if (typeof window.openConversationFromNative === 'function') window.openConversationFromNative('${escapeJs(conversationId)}'); else if (typeof startConversation === 'function') startConversation('${escapeJs(conversationId)}');",
-        )
-    }
-
-    fun openHomeWebAction(jsCall: String) {
-        evaluateJs(jsCall)
-        _isHomeOverlayVisible.value = false
-    }
-
-    fun isRecentlyOpeningChat(): Boolean =
-        shouldOpenMobileChat && (System.currentTimeMillis() - lastChatOpenMs) < 2500L
-
-    @JavascriptInterface
-    fun openNativeNewChat() {
-        openNewChatNative()
-    }
-
-    fun openNewChatNative() {
-        _isNewChatOpen.value = true
-        refreshNewChatState()
-    }
-
-    fun closeNewChatNative() {
-        _isNewChatOpen.value = false
-        _newChatState.value = _newChatState.value.copy(isCreatingGroup = false)
-    }
-
-    fun createGroupFromNative(
-        memberIds: List<String>,
-        groupName: String,
-    ) {
-        val cleaned = memberIds.filter { it.isNotBlank() && it != Conversations.NEARBY && !it.startsWith("g-") }.distinct().take(7)
-        if (cleaned.isEmpty()) return
-        _newChatState.value = _newChatState.value.copy(isCreatingGroup = true)
-        createGroupChat(json.encodeToString(cleaned), groupName)
-    }
-
-    fun refreshNewChatState() {
-        scope.launch(Dispatchers.IO) {
-            try {
-                val myId = identity.nodeId()
-                val dir = peerRepository.observeDirectory().first()
-                val onlineIds = meshController.neighbors.value.map { it.nodeId }.toSet()
-                val verifiedSet =
-                    moderationEngine
-                        .snapshot(includeAuditLog = false)
-                        .verifiedUsers
-                        .map { it.trim().lowercase() }
-                        .toSet()
-
-                val rows = mutableListOf<NewChatContactRow>()
-                for (p in dir.peers) {
-                    if (p.nodeId.isBlank() || p.nodeId == myId || p.nodeId.startsWith("g-")) continue
-                    val label = dir.label(p.nodeId).text.ifBlank { displayNameFor(p.name, p.nodeId) }
-                    val isOnline = p.nodeId in onlineIds
-                    val cleanStatus = DevCosmeticsCodec.decode(p.status).cleanText.trim()
-                    rows.add(
-                        NewChatContactRow(
-                            nodeId = p.nodeId,
-                            name = label,
-                            status = cleanStatus,
-                            avatar = cachedAvatarB64(p.avatarHash),
-                            online = isOnline,
-                            verified = p.nodeId.trim().lowercase() in verifiedSet,
-                            isNearby = p.nodeId == Conversations.NEARBY,
-                        ),
-                    )
-                }
-                rows.sortWith(
-                    compareByDescending<NewChatContactRow> { it.online }
-                        .thenBy { it.name.lowercase() },
-                )
-
-                _newChatState.value =
-                    NewChatUiState(
-                        contacts = rows,
-                        onlineCount = rows.count { it.online },
-                        isCreatingGroup = _newChatState.value.isCreatingGroup,
-                    )
-            } catch (e: Exception) {
-                Log.e(KNIT_UI_TAG, "Error refreshing NewChatState", e)
-            }
-        }
-    }
-
-    fun togglePinFromHome(
-        conversationId: String,
-        pinned: Boolean,
-    ) {
-        pinStore.setPinned(conversationId, pinned)
-        _homeState.value =
-            _homeState.value.copy(
-                conversations =
-                    _homeState.value.conversations.map {
-                        if (it.id == conversationId) it.copy(pinned = pinned) else it
-                    },
-            )
-    }
-
-    fun toggleMuteFromHome(
-        conversationId: String,
-        muted: Boolean,
-    ) {
-        evaluateJs("(function(){ var c = state && state.conversations ? state.conversations.find(function(x){ return x.id === '${escapeJs(conversationId)}'; }) : null; if (c) { c.muted = $muted; if (typeof save === 'function') save(); if (typeof renderAll === 'function') renderAll(); } })();")
-        _homeState.value =
-            _homeState.value.copy(
-                conversations =
-                    _homeState.value.conversations.map {
-                        if (it.id == conversationId) it.copy(muted = muted) else it
-                    },
-            )
-    }
-
-    fun toggleArchiveFromHome(
-        conversationId: String,
-        archived: Boolean,
-    ) {
-        evaluateJs("(function(){ var c = state && state.conversations ? state.conversations.find(function(x){ return x.id === '${escapeJs(conversationId)}'; }) : null; if (c) { c.archived = $archived; if ($archived && state.activeConversationId === c.id) state.activeConversationId = null; if (typeof save === 'function') save(); if (typeof renderAll === 'function') renderAll(); } })();")
-        _homeState.value =
-            _homeState.value.copy(
-                conversations =
-                    _homeState.value.conversations.map {
-                        if (it.id == conversationId) it.copy(archived = archived) else it
-                    },
-            )
-    }
-
-    fun markReadFromHome(conversationId: String) {
-        markConversationRead(conversationId)
-        _homeState.value =
-            _homeState.value.copy(
-                conversations =
-                    _homeState.value.conversations.map {
-                        if (it.id == conversationId) it.copy(unread = 0) else it
-                    },
-            )
-    }
-
-    fun clearMessagesFromHome(conversationId: String) {
-        clearConversationMessages(conversationId)
-        _homeState.value =
-            _homeState.value.copy(
-                conversations =
-                    _homeState.value.conversations.map {
-                        if (it.id == conversationId) {
-                            it.copy(
-                                lastMessagePreview = "",
-                                lastMessageTs = 0L,
-                                lastMessageFromMe = false,
-                                lastMessageIsTiny = false,
-                                lastMessageTick = HomeMessageTick.NONE,
-                                unread = 0,
-                                searchableText = "",
-                            )
-                        } else {
-                            it
-                        }
-                    },
-            )
-    }
-
-    fun openConversationDetailsFromHome(
-        conversationId: String,
-        isGroup: Boolean,
-    ) {
-        navigateToNativeScreen(if (isGroup) "groupDetails" else "profileDetails", conversationId)
-    }
-
-    fun deleteConversationFromHome(conversationId: String) {
-        deleteConversationThread(conversationId)
-        _homeState.value =
-            _homeState.value.copy(
-                conversations = _homeState.value.conversations.filterNot { it.id == conversationId },
-            )
-    }
-
-    fun startMeshFromHome() {
-        scope.launch { settingsStore.setMeshEnabled(true) }
-        _homeState.value = _homeState.value.copy(meshEnabled = true)
-    }
-
-    private fun buildHomeUiState(data: UiInitialData): HomeUiState {
-        val contactsById = data.contacts.associateBy { it.id }
-        val rows =
-            data.conversations.map { conv ->
-                val peer = contactsById[conv.contactId]
-                val lastMsg = conv.messages.lastOrNull { !it.deleted }
-                val preview =
-                    when {
-                        lastMsg == null -> ""
-                        lastMsg.viewOnce -> tr("📷 صورة للعرض مرة واحدة", "📷 View once photo")
-                        lastMsg.type == "image" -> tr("📷 صورة", "📷 Photo")
-                        lastMsg.type == "video" -> tr("🎥 فيديو", "🎥 Video")
-                        lastMsg.type == "voice" -> tr("🎤 رسالة صوتية", "🎤 Voice message")
-                        lastMsg.type == "file" -> "📎 ${lastMsg.fileName ?: tr("ملف", "File")}"
-                        else -> lastMsg.text.replace("\n", " ").trim()
-                    }
-                val fromMe = lastMsg?.senderId == "me"
-                val tick =
-                    when {
-                        lastMsg == null || !fromMe -> HomeMessageTick.NONE
-                        lastMsg.failed -> HomeMessageTick.FAILED
-                        lastMsg.read -> HomeMessageTick.READ
-                        lastMsg.delivered -> HomeMessageTick.DELIVERED
-                        lastMsg.pending -> HomeMessageTick.PENDING
-                        else -> HomeMessageTick.SENT
-                    }
-                val title =
-                    when {
-                        conv.title.isNotBlank() -> conv.title
-                        peer != null -> peer.name
-                        else -> conv.id.take(10)
-                    }
-                val isCommunity = conv.id == "nearby" || conv.isRoom
-                val peerCosmetics = peer?.cosmetics
-                val searchable =
-                    conv.messages
-                        .filter { !it.deleted && it.text.isNotBlank() }
-                        .takeLast(80)
-                        .joinToString(" ") { it.text }
-                        .take(2000)
-                val isTinyMsg = lastMsg != null && (lastMsg.isTiny || lastMsg.text.startsWith("\u2063TINY:"))
-                HomeConversationRow(
-                    id = conv.id,
-                    contactId = conv.contactId,
-                    title = title,
-                    avatar = peer?.avatar,
-                    isGroup = conv.isGroup,
-                    isRoom = conv.isRoom,
-                    isCommunity = isCommunity,
-                    online = peer?.online == true,
-                    verified = !conv.isGroup && !isCommunity && isGloballyVerifiedNode(conv.contactId),
-                    devBadge = peerCosmetics?.badge == true,
-                    cosmeticFrame = peerCosmetics?.frame ?: "none",
-                    pinned = conv.pinned,
-                    archived = conv.archived,
-                    muted = conv.muted,
-                    unread = conv.unread,
-                    lastMessagePreview = preview,
-                    lastMessageTs = lastMsg?.ts ?: 0L,
-                    lastMessageFromMe = fromMe,
-                    lastMessageIsTiny = isTinyMsg,
-                    lastMessageTick = tick,
-                    searchableText = searchable,
-                )
-            }
-        val connected =
-            data.contacts
-                .filter { it.online && !it.isRoom && !it.isGroup }
-                .take(12)
-                .map { HomeConnectedPeer(id = it.id, name = it.name, avatar = it.avatar, online = true) }
-
-        return HomeUiState(
-            systemNotificationCount = _homeState.value.systemNotificationCount,
-            currentUser =
-                HomeUserHeader(
-                    id = data.currentUser.nodeId,
-                    name = data.currentUser.name.ifBlank { data.currentUser.alias },
-                    status = data.currentUser.bio,
-                    avatar = data.currentUser.avatar,
-                    verified = isGloballyVerifiedNode(data.currentUser.nodeId),
-                    devBadge = data.currentUser.cosmetics?.badge == true,
-                    cosmeticFrame = data.currentUser.cosmetics?.frame ?: "none",
-                ),
-            conversations = rows,
-            connectedPeers = connected,
-            requestCount = data.requestCount,
-            meshEnabled = data.meshEnabled,
-            activeConversationId = data.activeConversationId ?: activeConversationIdState,
-            isLoaded = true,
-        )
     }
 
     @JavascriptInterface
@@ -1544,8 +1068,6 @@ class KnitBridge(
                     "[KT->JS] onInitialData: contacts=${uiContacts.size} convs=${uiConversations.size} " +
                         "active=$targetActiveId forceOpen=$explicitOpenId requests=$pendingRequestsCount",
                 )
-                _homeState.value = buildHomeUiState(initialData)
-            if (_isHomeOverlayVisible.value) evaluateJs("if (typeof window.setNativeHomeActive === 'function') window.setNativeHomeActive(true);")
                 val jsonStr = sanitizeJsonForJs(json.encodeToString(initialData))
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onInitialData($jsonStr);")
             } catch (e: Exception) {
@@ -1687,7 +1209,7 @@ class KnitBridge(
             try {
                 val newest = messageRepository.newestSentAt(conversationId) ?: System.currentTimeMillis()
                 settingsStore.setLastReadAt(conversationId, maxOf(newest, System.currentTimeMillis()))
-                if (!isDevGhostReadEnabled() && Conversations.kindFor(conversationId) == ConversationKind.DM) {
+                if (Conversations.kindFor(conversationId) == ConversationKind.DM) {
                     val myNodeId = identity.nodeId()
                     val msgs = messageRepository.observeNewestMessages(conversationId, INITIAL_HISTORY_PAGE_SIZE).first()
                     val targetMsg = if (messageId.isNotBlank()) {
@@ -1779,11 +1301,6 @@ class KnitBridge(
 
                 debugLog("[KT->ENGINE] Group created/updated groupId=$groupId members=${members.size}")
                 withContext(Dispatchers.Main) {
-                    lastChatOpenMs = System.currentTimeMillis()
-                    _chatSwipeBackState.value = ChatSwipeBackState()
-                    _newChatState.value = _newChatState.value.copy(isCreatingGroup = false)
-                    _isNewChatOpen.value = false
-                    _isHomeOverlayVisible.value = false
                     if (!conversationMessageJobs.containsKey(groupId)) {
                         attachConversationCollector(groupId)
                     }
@@ -1794,7 +1311,6 @@ class KnitBridge(
                     )
                 }
             } catch (e: Exception) {
-                _newChatState.value = _newChatState.value.copy(isCreatingGroup = false)
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(tr("تعذر إنشاء المجموعة", "Could not create group"))}: ${escapeJs(e.message ?: "")}');")
             }
         }
@@ -2117,8 +1633,6 @@ class KnitBridge(
         scope.launch(Dispatchers.IO) {
             try {
                 val contentResolver = context.contentResolver
-                val useNativeEditor = onOpenNativeMediaEditor != null
-                val nativeInputs = mutableListOf<MediaEditorInput>()
                 val items = mutableListOf<Map<String, String>>()
                 for ((idx, uri) in capped.withIndex()) {
                     val mime = contentResolver.getType(uri) ?: "image/jpeg"
@@ -2134,49 +1648,31 @@ class KnitBridge(
                     }
                     val token = "staged_" + UUID.randomUUID().toString()
                     stagedAttachments[token] = StagedAttachment(uri, name, size, mime)
-                    if (useNativeEditor) {
-                        nativeInputs.add(
-                            MediaEditorInput(
-                                token = token,
-                                uri = uri,
-                                inMemoryBytes = null,
-                                displayName = name,
-                                sizeBytes = size,
-                                mime = mime,
-                            ),
-                        )
-                    } else {
-                        var thumbBase64 = ""
-                        runCatching {
-                            val bmp = decodeOrientedBounded(context, uri, 240)
-                            if (bmp != null) {
-                                val out = ByteArrayOutputStream()
-                                bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
-                                bmp.recycle()
-                                thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-                            }
+                    var thumbBase64 = ""
+                    runCatching {
+                        val bmp = decodeOrientedBounded(context, uri, 240)
+                        if (bmp != null) {
+                            val out = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
+                            bmp.recycle()
+                            thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
                         }
-                        items.add(
-                            mapOf(
-                                "token" to token,
-                                "name" to name,
-                                "size" to size.toString(),
-                                "mime" to mime,
-                                "thumb" to thumbBase64,
-                            ),
-                        )
                     }
-                }
-                if (useNativeEditor) {
-                    debugLog("[KT->UI] Opening native Compose MediaEditor for ${nativeInputs.size} image(s)")
-                    mainHandler.post { onOpenNativeMediaEditor?.invoke(nativeInputs) }
-                } else {
-                    val payloadJson = json.encodeToString(items)
-                    evaluateJs(
-                        "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
-                            "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
+                    items.add(
+                        mapOf(
+                            "token" to token,
+                            "name" to name,
+                            "size" to size.toString(),
+                            "mime" to mime,
+                            "thumb" to thumbBase64,
+                        ),
                     )
                 }
+                val payloadJson = json.encodeToString(items)
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
+                        "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
+                )
             } catch (e: Exception) {
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر فتح الصور المختارة: ${escapeJs(e.message ?: "")}');")
             }
@@ -2366,45 +1862,31 @@ class KnitBridge(
                         mime = "image/jpeg",
                         inMemoryBytes = jpegBytes,
                     )
-                val useNativeEditor = onOpenNativeMediaEditor != null
-                if (useNativeEditor) {
-                    val input =
-                        MediaEditorInput(
-                            token = token,
-                            uri = null,
-                            inMemoryBytes = jpegBytes,
-                            displayName = displayName,
-                            sizeBytes = jpegBytes.size.toLong(),
-                            mime = "image/jpeg",
-                        )
-                    mainHandler.post { onOpenNativeMediaEditor?.invoke(listOf(input)) }
-                } else {
-                    var thumbBase64 = ""
-                    runCatching {
-                        val bmp = decodeOrientedBounded(jpegBytes, 240)
-                        if (bmp != null) {
-                            val out = ByteArrayOutputStream()
-                            bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
-                            bmp.recycle()
-                            thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-                        }
+                var thumbBase64 = ""
+                runCatching {
+                    val bmp = decodeOrientedBounded(jpegBytes, 240)
+                    if (bmp != null) {
+                        val out = ByteArrayOutputStream()
+                        bmp.compress(Bitmap.CompressFormat.JPEG, 76, out)
+                        bmp.recycle()
+                        thumbBase64 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
                     }
-                    val items =
-                        listOf(
-                            mapOf(
-                                "token" to token,
-                                "name" to displayName,
-                                "size" to jpegBytes.size.toString(),
-                                "mime" to "image/jpeg",
-                                "thumb" to thumbBase64,
-                            ),
-                        )
-                    val payloadJson = json.encodeToString(items)
-                    evaluateJs(
-                        "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
-                            "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
-                    )
                 }
+                val items =
+                    listOf(
+                        mapOf(
+                            "token" to token,
+                            "name" to displayName,
+                            "size" to jpegBytes.size.toString(),
+                            "mime" to "image/jpeg",
+                            "thumb" to thumbBase64,
+                        ),
+                    )
+                val payloadJson = json.encodeToString(items)
+                evaluateJs(
+                    "if (window.KnitBridge && window.KnitBridge.onImagesSelectedForEditor) " +
+                        "window.KnitBridge.onImagesSelectedForEditor('${escapeJs(payloadJson)}');",
+                )
             } catch (e: Exception) {
                 evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر معالجة الصورة الملتقطة: ${escapeJs(e.message ?: "")}');")
             }
@@ -2416,116 +1898,6 @@ class KnitBridge(
         val tokens = runCatching { json.decodeFromString<List<String>>(tokensJson) }.getOrDefault(emptyList())
         for (t in tokens) {
             stagedAttachments.remove(t)
-        }
-    }
-
-    fun releaseStagedTokensList(tokens: List<String>) {
-        for (t in tokens) {
-            stagedAttachments.remove(t)
-        }
-    }
-
-    /**
-     * Sends a batch of edited or unedited photos directly from the native Compose MediaEditorScreen,
-     * honoring per-photo [MediaEditorSendItem.qualityPreset] (Standard 72%, Low-Quality 65%, or adaptive HD)
-     * and per-photo View Once without any WebView Base64 round-trips.
-     */
-    fun sendNativeMediaEditorBatch(items: List<MediaEditorSendItem>) {
-        if (items.isEmpty()) return
-        val conversationId = activeConversationIdState.ifBlank { Conversations.NEARBY }
-        scope.launch(Dispatchers.IO) {
-            try {
-                val kind = Conversations.kindFor(conversationId)
-                val groupInfo =
-                    if (kind == ConversationKind.GROUP) {
-                        groupRepository.find(conversationId)?.toGroupInfo()
-                    } else {
-                        null
-                    }
-                val recipientId = if (kind == ConversationKind.DM) conversationId else null
-
-                if (kind == ConversationKind.DM || kind == ConversationKind.GROUP) {
-                    settingsStore.accept(conversationId)
-                }
-                if (kind == ConversationKind.DM) {
-                    runCatching { meshController.importContact(conversationId) }
-                }
-                if (kind == ConversationKind.NEARBY) {
-                    val myId = identity.nodeId()
-                    if (!devLocalPrefs.getBoolean("unlocked", false)) {
-                        val mute = moderationEngine.activeMuteFor(myId)
-                        if (mute != null) {
-                            val minsLeft = ((mute.expiresAtMs - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L)
-                            items.forEach { stagedAttachments.remove(it.token) }
-                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تم تقييد الإرسال في المجتمع (المتبقي ~$minsLeft دقيقة)');")
-                            return@launch
-                        }
-                    }
-                }
-
-                val pendingReplyId = activeReplyToState
-                activeReplyToState = ""
-                if (pendingReplyId.isNotEmpty()) {
-                    evaluateJs("if (window.clearActiveReplyFromNative) window.clearActiveReplyFromNative();")
-                }
-                val firstReplyRef = if (pendingReplyId.isNotEmpty()) resolveReplyRef(pendingReplyId) else null
-
-                for ((itemIdx, item) in items.withIndex()) {
-                    val staged = stagedAttachments.remove(item.token)
-                    val ingestResult =
-                        when {
-                            item.editedBytes != null ->
-                                attachmentStore.ingest(
-                                    bytes = item.editedBytes,
-                                    sourceMime = item.mime,
-                                    screen = false,
-                                    qualityPreset = item.qualityPreset,
-                                )
-                            staged?.inMemoryBytes != null ->
-                                attachmentStore.ingest(
-                                    bytes = staged.inMemoryBytes,
-                                    sourceMime = staged.mime,
-                                    screen = false,
-                                    qualityPreset = item.qualityPreset,
-                                )
-                            staged?.uri != null ->
-                                attachmentStore.ingest(
-                                    uri = staged.uri,
-                                    screen = false,
-                                    qualityPreset = item.qualityPreset,
-                                )
-                            else ->
-                                AttachmentStore.IngestResult.Failed(AttachmentStore.IngestResult.Reason.Unreadable)
-                        }
-
-                    if (ingestResult is AttachmentStore.IngestResult.Success) {
-                        val viewOnceBody = if (item.viewOnce) VIEW_ONCE_MARKER else ""
-                        val sent =
-                            meshController.sendChat(
-                                text = viewOnceBody,
-                                attachment = ingestResult.ingested,
-                                recipientId = recipientId,
-                                group = groupInfo,
-                                replyTo = if (itemIdx == 0) firstReplyRef else null,
-                            )
-                        debugLog("[KT->ENGINE] sendNativeMediaEditorBatch sent=$sent preset=${item.qualityPreset} hash=${ingestResult.ingested.hash}")
-                        if (!sent) {
-                            evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('تعذر إرسال إحدى الصور');")
-                        }
-                    } else if (ingestResult is AttachmentStore.IngestResult.Failed) {
-                        val err =
-                            when (ingestResult.reason) {
-                                AttachmentStore.IngestResult.Reason.TooLarge -> tr("حجم الصورة يتجاوز الحد المسموح به لشبكة الراديو (8MB)", "Image size exceeds mesh radio limit (8MB)")
-                                AttachmentStore.IngestResult.Reason.Unreadable -> tr("تعذر قراءة الصورة من وحدة التخزين", "Could not read image from storage")
-                                else -> "فشل معالجة الصورة: ${ingestResult.reason}"
-                            }
-                        evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('${escapeJs(err)}');")
-                    }
-                }
-            } catch (e: Exception) {
-                Log.w(KNIT_UI_TAG, "sendNativeMediaEditorBatch failed", e)
-                evaluateJs("if (window.KnitBridge) window.KnitBridge.onAttachmentError('فشل إرسال الصور: ${escapeJs(e.message ?: "")}');")
-            }
         }
     }
 
@@ -2585,25 +1957,12 @@ class KnitBridge(
 
                 val replyRef = resolveReplyRef(replyTo)
 
-                val defaultPreset =
-                    ImageCompressionPolicy.defaultNonHdPreset(
-                        AppUiPrefsStore.getInstance(context).state.value.lowQualityPhotoUpload,
-                    )
                 val ingestResult =
                     when {
                         staged.inMemoryBytes != null ->
-                            attachmentStore.ingest(
-                                staged.inMemoryBytes,
-                                sourceMime = staged.mime,
-                                screen = false,
-                                qualityPreset = defaultPreset,
-                            )
+                            attachmentStore.ingest(staged.inMemoryBytes, sourceMime = staged.mime, screen = false)
                         staged.uri != null && staged.mime.startsWith("image/") ->
-                            attachmentStore.ingest(
-                                staged.uri,
-                                screen = false,
-                                qualityPreset = defaultPreset,
-                            )
+                            attachmentStore.ingest(staged.uri, screen = false)
                         staged.uri != null && staged.mime.startsWith("video/") ->
                             attachmentStore.ingestVideo(staged.uri, screen = false)
                         staged.uri != null ->
@@ -3047,6 +2406,15 @@ class KnitBridge(
         debugLog("[JS->KT] openAppSettings()")
         mainHandler.post {
             onNavigateRoute?.invoke("appSettings", null)
+        }
+    }
+
+    /** Opens the native Jetpack Compose NewChatScreen (New Chat & Encrypted Group). */
+    @JavascriptInterface
+    fun openNewChat() {
+        debugLog("[JS->KT] openNewChat()")
+        mainHandler.post {
+            onNavigateRoute?.invoke("newChat", null)
         }
     }
 
@@ -3503,242 +2871,10 @@ class KnitBridge(
         pushModerationUpdateToJs()
     }
 
-    private fun isGloballyVerifiedNode(nodeId: String?): Boolean {
-        val target = nodeId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
-        return moderationEngine.snapshot(includeAuditLog = false).verifiedUsers.any {
-            it.trim().lowercase() == target
-        }
-    }
-
-    private fun syncHomeVerifiedBadges(verifiedUsers: Collection<String>) {
-        val normalized = verifiedUsers.map { it.trim().lowercase() }.toSet()
-        val cur = _homeState.value
-        val updatedRows =
-            cur.conversations.map { row ->
-                val isGlobalVer = !row.isGroup && !row.isCommunity && !row.isRoom && row.contactId.trim().lowercase() in normalized
-                if (row.verified == isGlobalVer) row else row.copy(verified = isGlobalVer)
-            }
-        val meVer = cur.currentUser.id.trim().lowercase() in normalized
-        val updatedMe = if (cur.currentUser.verified == meVer) cur.currentUser else cur.currentUser.copy(verified = meVer)
-        if (updatedRows != cur.conversations || updatedMe != cur.currentUser) {
-            _homeState.value = cur.copy(currentUser = updatedMe, conversations = updatedRows)
-        }
-    }
-
     private fun pushModerationUpdateToJs() {
         val snap = moderationEngine.snapshot(includeAuditLog = devLocalPrefs.getBoolean("unlocked", false))
-        syncHomeVerifiedBadges(snap.verifiedUsers)
-        if (_isDevConsoleOpen.value) {
-            refreshDevConsoleState()
-        }
         val modJson = sanitizeJsonForJs(json.encodeToString(snap))
         evaluateJs("if (window.KnitBridge && window.KnitBridge.onModerationUpdated) window.KnitBridge.onModerationUpdated($modJson);")
-    }
-
-    @JavascriptInterface
-    fun openNativeDevConsole() {
-        openDevConsoleNative()
-    }
-
-    fun openDevConsoleNative() {
-        if (!devLocalPrefs.getBoolean("unlocked", false)) return
-        _isDevConsoleOpen.value = true
-        refreshDevConsoleState()
-    }
-
-    fun closeDevConsoleNative() {
-        _isDevConsoleOpen.value = false
-    }
-
-    fun refreshDevConsoleState() {
-        scope.launch(Dispatchers.IO) {
-            try {
-                val unlocked = devLocalPrefs.getBoolean("unlocked", false)
-                val myId = identity.nodeId()
-                val myName = settingsStore.displayName.first().ifBlank { Alias.aliasFor(myId) }
-                val myAvatar = _homeState.value.currentUser.avatar
-                val dir = peerRepository.observeDirectory().first()
-                val onlineIds = meshController.neighbors.value.map { it.nodeId }.toSet()
-                val modSnap = moderationEngine.snapshot(includeAuditLog = unlocked)
-                val verifiedSet = modSnap.verifiedUsers.map { it.trim().lowercase() }.toSet()
-                val modSet = modSnap.moderators.map { it.trim().lowercase() }.toSet()
-
-                val nameById = HashMap<String, String>()
-                val avatarById = HashMap<String, String?>()
-                nameById[myId] = myName
-                avatarById[myId] = myAvatar
-
-                val userMap = LinkedHashMap<String, DevConsoleUserRow>()
-                userMap[myId] =
-                    DevConsoleUserRow(
-                        nodeId = myId,
-                        name = myName,
-                        avatar = myAvatar,
-                        verified = myId.trim().lowercase() in verifiedSet,
-                        isModerator = myId.trim().lowercase() in modSet,
-                        isSelf = true,
-                        online = true,
-                    )
-
-                for (p in dir.peers) {
-                    val label = dir.label(p.nodeId).text.ifBlank { displayNameFor(p.name, p.nodeId) }
-                    val av = cachedAvatarB64(p.avatarHash)
-                    nameById[p.nodeId] = label
-                    avatarById[p.nodeId] = av
-                    if (p.nodeId != myId) {
-                        userMap[p.nodeId] =
-                            DevConsoleUserRow(
-                                nodeId = p.nodeId,
-                                name = label,
-                                avatar = av,
-                                verified = p.nodeId.trim().lowercase() in verifiedSet,
-                                isModerator = p.nodeId.trim().lowercase() in modSet,
-                                isSelf = false,
-                                online = p.nodeId in onlineIds,
-                            )
-                    }
-                }
-
-                for (vid in modSnap.verifiedUsers) {
-                    if (vid.isNotBlank() && vid !in userMap) {
-                        val label = nameById[vid] ?: Alias.aliasFor(vid)
-                        userMap[vid] =
-                            DevConsoleUserRow(
-                                nodeId = vid,
-                                name = label,
-                                avatar = avatarById[vid],
-                                verified = true,
-                                isModerator = vid.trim().lowercase() in modSet,
-                                isSelf = vid == myId,
-                                online = vid in onlineIds,
-                            )
-                    }
-                }
-
-                val moderatorsList =
-                    modSnap.moderators.map { mid ->
-                        userMap[mid] ?: DevConsoleUserRow(
-                            nodeId = mid,
-                            name = nameById[mid] ?: Alias.aliasFor(mid),
-                            avatar = avatarById[mid],
-                            verified = mid.trim().lowercase() in verifiedSet,
-                            isModerator = true,
-                            isSelf = mid == myId,
-                            online = mid in onlineIds,
-                        )
-                    }
-
-                val activeMutesList =
-                    modSnap.mutes.values.map { m ->
-                        DevConsoleMuteRow(
-                            targetNodeId = m.targetNodeId,
-                            targetName = nameById[m.targetNodeId] ?: Alias.aliasFor(m.targetNodeId),
-                            durationHours = m.durationHours,
-                            expiresAtMs = m.expiresAtMs,
-                        )
-                    }
-
-                val auditRows =
-                    modSnap.auditLog.reversed().map { e ->
-                        DevConsoleAuditRow(
-                            ts = e.ts,
-                            actorName = e.actorName.ifBlank { nameById[e.actorNodeId] ?: Alias.aliasFor(e.actorNodeId) },
-                            action = e.action,
-                            targetId = e.targetId,
-                            targetName = nameById[e.targetId] ?: Alias.aliasFor(e.targetId),
-                            detail = e.detail,
-                        )
-                    }
-
-                val savedCosmeticsJson = devLocalPrefs.getString("cosmetics_json", "").orEmpty()
-                val currentCosmetics =
-                    runCatching {
-                        if (savedCosmeticsJson.isNotBlank()) json.decodeFromString<DevCosmetics>(savedCosmeticsJson) else null
-                    }.getOrNull() ?: DevCosmetics()
-
-                _devConsoleState.value =
-                    DevConsoleUiState(
-                        isUnlocked = unlocked,
-                        currentUserId = myId,
-                        currentUserName = myName,
-                        currentUserAvatar = myAvatar,
-                        users = userMap.values.toList(),
-                        moderators = moderatorsList,
-                        activeMutes = activeMutesList,
-                        auditLog = auditRows,
-                        cosmetics = currentCosmetics,
-                        bubbleCmdEnabled = devLocalPrefs.getBoolean("bubble_cmd", false),
-                        voReopenEnabled = devLocalPrefs.getBoolean("vo_reopen", false),
-                        voDownloadEnabled = devLocalPrefs.getBoolean("vo_download", false),
-                        ghostReadEnabled = devLocalPrefs.getBoolean("ghost_read", false),
-                        meshEnabled = settingsStore.meshEnabled.first(),
-                        connectedPeerCount = onlineIds.size,
-                    )
-            } catch (e: Exception) {
-                Log.e(KNIT_UI_TAG, "Error refreshing DevConsoleState", e)
-            }
-        }
-    }
-
-    fun saveDevConsoleSettings(
-        cosmetics: DevCosmetics,
-        bubbleCmd: Boolean,
-        voReopen: Boolean,
-        voDownload: Boolean,
-        ghostRead: Boolean,
-    ) {
-        if (!devLocalPrefs.getBoolean("unlocked", false)) return
-        devLocalPrefs
-            .edit()
-            .putBoolean("bubble_cmd", bubbleCmd)
-            .putBoolean("vo_reopen", voReopen)
-            .putBoolean("vo_download", voDownload)
-            .putBoolean("ghost_read", ghostRead)
-            .apply()
-        val cosJson = json.encodeToString(DevCosmetics.serializer(), cosmetics)
-        setDevCosmetics(cosJson)
-        val safeCosJson = sanitizeJsonForJs(cosJson)
-        evaluateJs(
-            "(function(){ try {" +
-                "localStorage.setItem('knit_dev_bubble_cmd', '${if (bubbleCmd) "1" else "0"}');" +
-                "localStorage.setItem('knit_dev_vo_reopen', '${if (voReopen) "1" else "0"}');" +
-                "localStorage.setItem('knit_dev_vo_download', '${if (voDownload) "1" else "0"}');" +
-                "localStorage.setItem('knit_dev_ghost_read', '${if (ghostRead) "1" else "0"}');" +
-                "localStorage.setItem('knit_dev_cosmetics_v3', JSON.stringify($safeCosJson));" +
-                "if (typeof renderAll === 'function') renderAll();" +
-                "} catch(_) {} })();",
-        )
-        refreshDevConsoleState()
-    }
-
-    fun lockDevModeFromNative() {
-        devLocalPrefs
-            .edit()
-            .putBoolean("unlocked", false)
-            .putBoolean("bubble_cmd", false)
-            .putBoolean("vo_reopen", false)
-            .putBoolean("vo_download", false)
-            .putBoolean("ghost_read", false)
-            .apply()
-        setDevUnlockedNative(false)
-        setDevCosmetics("")
-        evaluateJs(
-            "(function(){ try {" +
-                "localStorage.removeItem('knit_dev_unlocked');" +
-                "localStorage.removeItem('knit_dev_bubble_cmd');" +
-                "localStorage.removeItem('knit_dev_vo_reopen');" +
-                "localStorage.removeItem('knit_dev_vo_download');" +
-                "localStorage.removeItem('knit_dev_ghost_read');" +
-                "localStorage.removeItem('knit_dev_cosmetics_v3');" +
-                "if (typeof renderAll === 'function') renderAll();" +
-                "} catch(_) {} })();",
-        )
-        _isDevConsoleOpen.value = false
-    }
-
-    fun healMeshFromDevConsole() {
-        meshController.heal()
-        refreshDevConsoleState()
     }
 
     fun pushSystemNotificationToJs(payload: SystemNotificationPayload) {
@@ -4171,38 +3307,6 @@ class KnitBridge(
     }
 
     @JavascriptInterface
-    fun setCallMuted(muted: Boolean) {
-        debugLog("[JS->KT] setCallMuted(muted=$muted)")
-        scope.launch {
-            runCatching { callManager?.setMuted(muted) }
-        }
-    }
-
-    @JavascriptInterface
-    fun setCallSpeaker(speaker: Boolean) {
-        debugLog("[JS->KT] setCallSpeaker(speaker=$speaker)")
-        runCatching {
-            val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                if (speaker) {
-                    val spk =
-                        am.availableCommunicationDevices.firstOrNull {
-                            it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-                        }
-                    if (spk != null) {
-                        am.setCommunicationDevice(spk)
-                    }
-                } else {
-                    am.clearCommunicationDevice()
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                am.isSpeakerphoneOn = speaker
-            }
-        }
-    }
-
-    @JavascriptInterface
     fun declineVoiceCall() {
         val calls = callManager ?: return
         val id = activeCallId ?: calls.state.value?.id
@@ -4235,7 +3339,6 @@ class KnitBridge(
                 var lastPeerId: String? = null
                 var lastWalkie: Boolean? = null
                 calls.state.collect { callState ->
-                    _isCallOverlayActive.value = (callState != null)
                     if (callState == null) {
                         if (lastCallId != null || lastPhase != null) {
                             val endedPeer = lastPeerId ?: ""

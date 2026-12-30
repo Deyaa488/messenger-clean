@@ -51,6 +51,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import org.koin.androidx.compose.koinViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,10 +72,31 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.getknit.knit.ui.home.HomePalette
-import app.getknit.knit.ui.home.UserVerifiedBadgeIcon
-import app.getknit.knit.ui.home.rememberHomePalette
 import kotlin.math.abs
+
+@Composable
+fun NewChatRoute(
+    onBack: () -> Unit,
+    onSelectContact: (String) -> Unit,
+    onAddFriendQr: () -> Unit,
+    onGroupCreated: (String) -> Unit,
+    viewModel: NewChatViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsState()
+    NewChatScreen(
+        state = state,
+        isDark = state.isDark,
+        isAmoled = state.isAmoled,
+        isLiquidGlass = state.isLiquidGlass,
+        isEnglish = state.isEnglish,
+        onBack = onBack,
+        onSelectContact = onSelectContact,
+        onAddFriendQr = onAddFriendQr,
+        onCreateGroup = { memberIds, groupName ->
+            viewModel.createGroup(memberIds, groupName, onCreated = onGroupCreated)
+        },
+    )
+}
 
 @Composable
 fun NewChatScreen(
@@ -89,7 +112,7 @@ fun NewChatScreen(
     onCreateGroup: (memberIds: List<String>, groupName: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = rememberHomePalette(isDark = isDark, isAmoled = isAmoled, isLiquidGlass = isLiquidGlass)
+    val palette = rememberNewChatPalette(isDark = isDark, isAmoled = isAmoled, isLiquidGlass = isLiquidGlass)
     var mode by remember(initialMode) { mutableStateOf(initialMode) }
     var searchQuery by remember { mutableStateOf("") }
     var groupName by remember { mutableStateOf("") }
@@ -318,7 +341,7 @@ fun NewChatScreen(
 
 @Composable
 private fun NewChatTopBar(
-    palette: HomePalette,
+    palette: NewChatPalette,
     mode: NewChatMode,
     isEnglish: Boolean,
     onlineCount: Int,
@@ -402,7 +425,7 @@ private fun NewChatTopBar(
 
 @Composable
 private fun QuickActionCardsRow(
-    palette: HomePalette,
+    palette: NewChatPalette,
     isEnglish: Boolean,
     onAddFriendQr: () -> Unit,
     onOpenCreateGroup: () -> Unit,
@@ -437,7 +460,7 @@ private fun QuickActionCardsRow(
 
 @Composable
 private fun QuickActionTile(
-    palette: HomePalette,
+    palette: NewChatPalette,
     icon: ImageVector,
     iconTint: Color,
     title: String,
@@ -496,7 +519,7 @@ private fun QuickActionTile(
 
 @Composable
 private fun GroupNameInputCard(
-    palette: HomePalette,
+    palette: NewChatPalette,
     groupName: String,
     isEnglish: Boolean,
     onGroupNameChange: (String) -> Unit,
@@ -563,7 +586,7 @@ private fun GroupNameInputCard(
 
 @Composable
 private fun SelectedMembersStrip(
-    palette: HomePalette,
+    palette: NewChatPalette,
     selected: List<NewChatContactRow>,
     onRemove: (String) -> Unit,
 ) {
@@ -614,7 +637,7 @@ private fun SelectedMembersStrip(
 
 @Composable
 private fun NewChatSearchField(
-    palette: HomePalette,
+    palette: NewChatPalette,
     query: String,
     placeholder: String,
     onQueryChange: (String) -> Unit,
@@ -677,7 +700,7 @@ private fun NewChatSearchField(
 @Composable
 private fun NewChatContactItem(
     contact: NewChatContactRow,
-    palette: HomePalette,
+    palette: NewChatPalette,
     isEnglish: Boolean,
     selectable: Boolean,
     selected: Boolean,
@@ -791,7 +814,7 @@ private fun NewChatContactItem(
 
 @Composable
 private fun NewChatEmptyState(
-    palette: HomePalette,
+    palette: NewChatPalette,
     isEnglish: Boolean,
     hasQuery: Boolean,
     onAddFriendQr: () -> Unit,

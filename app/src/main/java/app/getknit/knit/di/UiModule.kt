@@ -48,6 +48,7 @@ import app.getknit.knit.ui.diagnostics.DiagnosticsViewModel
 import app.getknit.knit.ui.diagnostics.FieldLogViewModel
 import app.getknit.knit.ui.group.GroupDetailsViewModel
 import app.getknit.knit.ui.lora.LoraRadioViewModel
+import app.getknit.knit.ui.newchat.NewChatViewModel
 import app.getknit.knit.ui.onboarding.OnboardingViewModel
 import app.getknit.knit.ui.profile.ProfileDetailsViewModel
 import app.getknit.knit.ui.profile.ProfileViewModel
@@ -195,6 +196,7 @@ val uiModule =
             )
         }
         viewModel { AppSettingsViewModel(get(), get(), getOrNull()) }
+        viewModel { NewChatViewModel(androidContext(), get(), get(), get(), get(), get(), get(), get(), get()) }
         viewModel { BackupViewModel(androidContext(), get(), get()) }
         // ProfileDetailsViewModel takes the tapped peer's node id as a runtime param.
         viewModel { params ->

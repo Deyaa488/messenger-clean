@@ -94,6 +94,7 @@ import app.getknit.knit.ui.search.SearchScreen
 import app.getknit.knit.ui.settings.ChatSettingsScreen
 import app.getknit.knit.ui.invite.launchApkShareChooser
 import app.getknit.knit.ui.invite.prepareKnitApk
+import app.getknit.knit.ui.newchat.NewChatRoute
 import app.getknit.knit.ui.settings.AppSettingsScreen
 import app.getknit.knit.ui.settings.SettingsScreen
 import app.getknit.knit.ui.signout.SignOut
@@ -127,6 +128,7 @@ private object Routes {
     const val BLOCKED_USERS = "blocked"
     const val MESSAGE_REQUESTS = "requests"
     const val APP_SETTINGS = "appSettings"
+    const val NEW_CHAT = "newChat"
     const val OPEN_DEV_MENU = "openDevMenu"
     const val DEVELOPER_INFO = "developerInfo"
     const val ADD_CONTACT = "addContact"
@@ -384,6 +386,7 @@ fun KnitApp(startRoute: String? = null) {
             "search" -> navController.navigate(Routes.search(param))
             "about" -> navController.navigate(Routes.ABOUT)
             "appSettings" -> navController.navigate(Routes.APP_SETTINGS) { launchSingleTop = true }
+            "newChat" -> navController.navigate(Routes.NEW_CHAT) { launchSingleTop = true }
             "developerInfo" -> navController.navigate(Routes.DEVELOPER_INFO)
         }
     }
@@ -691,6 +694,20 @@ fun KnitApp(startRoute: String? = null) {
                     onOpenConversation = { id ->
                         appScope.launch { settings.accept(id) }
                         navController.openChatInMainList(id)
+                    },
+                )
+            }
+            composable(Routes.NEW_CHAT) { entry ->
+                NewChatRoute(
+                    onBack = { navController.popFrom(entry) },
+                    onSelectContact = { conversationId ->
+                        appScope.launch { settings.accept(conversationId) }
+                        navController.openChatInMainList(conversationId)
+                    },
+                    onAddFriendQr = { navController.navigate(Routes.ADD_CONTACT) },
+                    onGroupCreated = { groupId ->
+                        appScope.launch { settings.accept(groupId) }
+                        navController.openChatInMainList(groupId)
                     },
                 )
             }

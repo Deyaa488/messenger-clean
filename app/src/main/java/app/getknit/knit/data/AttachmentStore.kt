@@ -164,12 +164,10 @@ class AttachmentStore(
         uri: Uri,
         screen: Boolean = false,
         fitBytes: Int? = null,
-        qualityPreset: ImageQualityPreset = ImageQualityPreset.STANDARD,
     ): IngestResult =
         withContext(Dispatchers.IO) {
             val sourceMime = context.contentResolver.getType(uri)
-            readBounded(uri)?.let { raw -> return@withContext ingestPicked(raw, sourceMime, screen, fitBytes, qualityPreset) }
-            val decodeMax = decodeBoundFor(qualityPreset)
+            readBounded(uri)?.let { raw -> return@withContext ingestPicked(raw, sourceMime, screen, fitBytes) }
             ingest(
                 sourceMime = sourceMime,
                 screen = screen,
@@ -177,9 +175,8 @@ class AttachmentStore(
                 // Guarded as readBounded is: a resolver refuses a stream by throwing, and a GIF typed as one
                 // reaches this read rather than the decode, which guards its own (#268).
                 readRaw = { runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() },
-                decodeOriented = { decodeOrientedBounded(context, uri, decodeMax) },
+                decodeOriented = { decodeOrientedBounded(context, uri, MAX_DIMENSION) },
                 fitBytes = fitBytes,
-                qualityPreset = qualityPreset,
             )
         }
 
@@ -193,22 +190,17 @@ class AttachmentStore(
         sourceMime: String?,
         screen: Boolean = false,
         fitBytes: Int? = null,
-        qualityPreset: ImageQualityPreset = ImageQualityPreset.STANDARD,
     ): IngestResult =
         withContext(Dispatchers.IO) {
-            if (qualityPreset == ImageQualityPreset.STANDARD) {
-                reused(raw, screen = screen)?.let { return@withContext it }
-            }
-            val decodeMax = decodeBoundFor(qualityPreset)
+            reused(raw, screen = screen)?.let { return@withContext it }
             val result =
                 ingest(
                     sourceMime = sourceMime,
                     screen = screen,
                     held = raw,
                     readRaw = { raw },
-                    decodeOriented = { decodeOrientedBounded(raw, decodeMax) },
+                    decodeOriented = { decodeOrientedBounded(raw, MAX_DIMENSION) },
                     fitBytes = fitBytes,
-                    qualityPreset = qualityPreset,
                 )
             if (result !is IngestResult.Success) return@withContext result
             val source = sha256(raw)
@@ -262,18 +254,15 @@ class AttachmentStore(
         sourceMime: String?,
         screen: Boolean = false,
         fitBytes: Int? = null,
-        qualityPreset: ImageQualityPreset = ImageQualityPreset.STANDARD,
     ): IngestResult =
         withContext(Dispatchers.IO) {
-            val decodeMax = decodeBoundFor(qualityPreset)
             ingest(
                 sourceMime = sourceMime,
                 screen = screen,
                 held = bytes,
                 readRaw = { bytes },
-                decodeOriented = { decodeOrientedBounded(bytes, decodeMax) },
+                decodeOriented = { decodeOrientedBounded(bytes, MAX_DIMENSION) },
                 fitBytes = fitBytes,
-                qualityPreset = qualityPreset,
             )
         }
 
@@ -550,7 +539,6 @@ class AttachmentStore(
         readRaw: () -> ByteArray?,
         decodeOriented: () -> Bitmap?,
         fitBytes: Int? = null,
-        qualityPreset: ImageQualityPreset = ImageQualityPreset.STANDARD,
     ): IngestResult {
         val kind = held?.let(FileTypes::imageMimeOf) ?: sourceMime
         val (mime, bytes) =
@@ -564,12 +552,8 @@ class AttachmentStore(
             } else {
                 held?.let(::animated)
                     ?: fitted(
-                        held?.let { passThrough(it, qualityPreset) }
-                            ?: reencoded(
-                                bitmap = decodeOriented() ?: return IngestResult.Failed(IngestResult.Reason.Unreadable),
-                                preset = qualityPreset,
-                                sourceSizeBytes = held?.size?.toLong() ?: 0L,
-                            ),
+                        held?.let(::passThrough)
+                            ?: reencoded(decodeOriented() ?: return IngestResult.Failed(IngestResult.Reason.Unreadable)),
                         fitBytes,
                         decodeOriented,
                     )
@@ -588,36 +572,10 @@ class AttachmentStore(
         )
     }
 
-    private fun decodeBoundFor(preset: ImageQualityPreset): Int =
-        when (preset) {
-            ImageQualityPreset.HD -> ImageCompressionPolicy.HD_MAX_DIMENSION
-            ImageQualityPreset.STANDARD -> ImageCompressionPolicy.STANDARD_TALL_MAX_DIMENSION
-            ImageQualityPreset.LOW_QUALITY -> ImageCompressionPolicy.LOW_TALL_MAX_DIMENSION
-        }
-
-    /** [bitmap] bounded and encoded according to [ImageCompressionPolicy] for [preset]. */
-    private fun reencoded(
-        bitmap: Bitmap,
-        preset: ImageQualityPreset = ImageQualityPreset.STANDARD,
-        sourceSizeBytes: Long = 0L,
-    ): Pair<String, ByteArray> {
-        val isTall = ImageCompressionPolicy.isTallScreenshot(bitmap.width, bitmap.height)
-        val encoding =
-            ImageCompressionPolicy.resolve(
-                preset = preset,
-                sourceSizeBytes = sourceSizeBytes,
-                isEdited = false,
-                isTallScreenshot = isTall,
-            )
-        val scaled = downscale(bitmap, encoding.maxDimension)
-        val initial = encoded(scaled, if (scaled.hasAlpha()) encoding.webpQuality else encoding.jpegQuality)
-        if (initial.second.size <= MAX_BYTES) return initial
-        for ((edge, q) in listOf(2048 to 88, 1600 to 82, 1280 to 75)) {
-            val smaller = downscale(bitmap, edge)
-            val attempt = encoded(smaller, q)
-            if (attempt.second.size <= MAX_BYTES) return attempt
-        }
-        return initial
+    /** [bitmap] bounded to [MAX_DIMENSION] and encoded afresh — the long way, and one generation of loss. */
+    private fun reencoded(bitmap: Bitmap): Pair<String, ByteArray> {
+        val scaled = downscale(bitmap, MAX_DIMENSION)
+        return encoded(scaled, if (scaled.hasAlpha()) WEBP_QUALITY else JPEG_QUALITY)
     }
 
     /**
@@ -672,37 +630,18 @@ class AttachmentStore(
      * another. Then it must decode at the size it declares, so nothing goes out untouched that the long way would
      * have refused. Null sends it the long way.
      */
-    private fun passThrough(
-        raw: ByteArray,
-        preset: ImageQualityPreset = ImageQualityPreset.STANDARD,
-    ): Pair<String, ByteArray>? {
+    private fun passThrough(raw: ByteArray): Pair<String, ByteArray>? {
         // The header and the tag first: a camera original fails here without being copied.
         val declared = declaredSize(raw) ?: return null
-        val isTall = ImageCompressionPolicy.isTallScreenshot(declared.first, declared.second)
-        val encoding =
-            ImageCompressionPolicy.resolve(
-                preset = preset,
-                sourceSizeBytes = raw.size.toLong(),
-                isEdited = false,
-                isTallScreenshot = isTall,
-            )
-        if (exifOrientation(raw) !in UPRIGHT) return null
-        if (maxOf(declared.first, declared.second) > encoding.maxDimension) return null
+        if (maxOf(declared.first, declared.second) > MAX_DIMENSION || exifOrientation(raw) !in UPRIGHT) return null
         val stripped = ImageStrip.of(raw) ?: return null
         val (width, height) = stripped.width to stripped.height
-        if (encoding.allowOriginalPassThrough) {
-            val cleanHd =
-                maxOf(width, height) <= encoding.maxDimension &&
-                    stripped.bytes.size <= ImageCompressionPolicy.HD_ORIGINAL_PASS_THROUGH_MAX_BYTES &&
-                    decodesAt(stripped.bytes, width, height)
-            return if (cleanHd) stripped.mime to stripped.bytes else null
-        }
         val sharp =
             when (val quality = stripped.quality) {
                 null -> stripped.bytes.size > width.toLong() * height * WEBP_MAX_BYTES_PER_PIXEL
-                else -> quality > encoding.jpegQuality + QUALITY_SLACK
+                else -> quality > JPEG_QUALITY + QUALITY_SLACK
             }
-        val clean = maxOf(width, height) <= encoding.maxDimension && !sharp && decodesAt(stripped.bytes, width, height)
+        val clean = maxOf(width, height) <= MAX_DIMENSION && !sharp && decodesAt(stripped.bytes, width, height)
         return if (clean) stripped.mime to stripped.bytes else null
     }
 

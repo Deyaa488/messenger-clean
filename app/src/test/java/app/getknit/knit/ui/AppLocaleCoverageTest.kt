@@ -34,8 +34,8 @@ class AppLocaleCoverageTest {
         assertTrue(
             "Native Settings UI must include Arabic/English AppLanguageDialog",
             dialogs.contains("fun AppLanguageDialog") &&
-                dialogs.contains("AppLocaleManager.LANG_AR") &&
-                dialogs.contains("AppLocaleManager.LANG_EN"),
+                dialogs.contains("\"ar\"") &&
+                dialogs.contains("\"en\""),
         )
         val html = findRepoFile("src/main/assets/web/index.html")!!.readText(Charsets.UTF_8)
         assertTrue(
