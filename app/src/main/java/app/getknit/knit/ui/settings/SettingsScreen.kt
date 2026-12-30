@@ -180,10 +180,12 @@ fun SettingsScreen(
                 ThemeMode.Light -> false
                 ThemeMode.System -> sysDark
             }
+        val uiPrefs = app.getknit.knit.data.settings.AppUiPrefsStore.getInstance(context).state.value
         val dialogPalette =
             rememberAnimatedAppSettingsPalette(
                 isDark = isDark,
-                isAmoled = isDark && app.getknit.knit.data.settings.AppUiPrefsStore.getInstance(context).state.value.amoledMode,
+                isAmoled = isDark && uiPrefs.amoledMode,
+                isLiquidGlass = uiPrefs.liquidGlass,
             )
         P2pUpdateStatusDialog(
             state = p2pUpdateState,

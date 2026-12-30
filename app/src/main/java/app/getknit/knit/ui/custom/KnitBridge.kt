@@ -4039,7 +4039,7 @@ class KnitBridge(
             val systemText =
                 when (kind) {
                     MessageEntity.KIND_GROUP_CREATED -> tr("🔒 قام $actorName بإنشاء المجموعة المشفرة", "🔒 $actorName created the encrypted group")
-                    MessageEntity.KIND_GROUP_RENAMED -> tr("✏️ قام $actorName بتغيير اسم المجموعة إلى «$body»", "✏️ $actorName renamed the group to "$body"")
+                    MessageEntity.KIND_GROUP_RENAMED -> tr("✏️ قام $actorName بتغيير اسم المجموعة إلى «$body»", "✏️ $actorName renamed the group to \"$body\"")
                     MessageEntity.KIND_GROUP_PHOTO -> tr("📷 قام $actorName بتحديث صورة المجموعة", "📷 $actorName updated the group photo")
                     MessageEntity.KIND_MEMBER_LEFT -> tr("👋 غادر $actorName المجموعة", "👋 $actorName left the group")
                     MessageEntity.KIND_MEMBER_REJOINED -> tr("↩️ عاد $actorName إلى المجموعة", "↩️ $actorName rejoined the group")
