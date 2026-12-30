@@ -8566,17 +8566,35 @@ function closeChatOnMobile() { if (typeof setPrivacyMode === 'function') setPriv
 /* ============================================================
    VIEWPORT
    ============================================================ */
+function updateBaselineViewportH() {
+  const innerW = window.innerWidth || 0;
+  const innerH = window.innerHeight || 0;
+  const vvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : innerH;
+  const candidateH = Math.max(innerH, vvH);
+  // Reset baseline only on orientation / width change; otherwise keep monotonic maximum so rapid
+  // keyboard open/close cycles can NEVER corrupt the baseline to a keyboard-shrunk height!
+  if (!window._baselineViewportW || Math.abs(innerW - window._baselineViewportW) > 40) {
+    window._baselineViewportW = innerW;
+    window._baselineViewportH = candidateH;
+  } else if (candidateH > (window._baselineViewportH || 0)) {
+    window._baselineViewportH = candidateH;
+  }
+  return window._baselineViewportH || candidateH;
+}
 function computeEffectiveKbInsetPx(rawImeDp) {
   const safeRaw = Math.max(0, Math.round(Number(rawImeDp) || 0));
   if (safeRaw <= 0) return 0;
   const vv = window.visualViewport;
   const innerH = window.innerHeight || 0;
-  const vvShrunkPx = (vv && innerH > 0) ? Math.max(0, Math.round(innerH - vv.height)) : 0;
-  const fullH = window._privacyFullH || 0;
-  const layoutShrunkPx = (fullH > 0 && innerH > 0 && fullH > innerH + 60)
-    ? Math.max(0, Math.round(fullH - innerH))
+  const baselineH = updateBaselineViewportH();
+  const layoutShrunkPx = (baselineH > 0 && innerH > 0 && baselineH > innerH + 40)
+    ? Math.max(0, Math.round(baselineH - innerH))
     : 0;
-  const alreadyShrunk = Math.max(vvShrunkPx, layoutShrunkPx);
+  const vvShrunkPx = (vv && innerH > 0 && innerH > vv.height + 4)
+    ? Math.max(0, Math.round(innerH - vv.height))
+    : 0;
+  // Total pixels already reclaimed by OS layout shrink + WebView visualViewport shrink
+  const alreadyShrunk = layoutShrunkPx + vvShrunkPx;
   return Math.max(0, safeRaw - alreadyShrunk);
 }
 function syncEffectiveKbInset() {
@@ -8592,10 +8610,9 @@ function updateViewportMetrics() {
   const vv = window.visualViewport;
   const h = vv ? vv.height : window.innerHeight;
   document.documentElement.style.setProperty('--app-h', h + 'px');
-  const isKeyboardOpen = (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT'));
-  const rawImeOpen = (Number(window._lastRawImeDp || 0) > 40);
-  if (!window._privacyFullH || (!isKeyboardOpen && !rawImeOpen && h > 200)) {
-    window._privacyFullH = Math.max(h, window.innerHeight || 0);
+  const baselineH = updateBaselineViewportH();
+  if (baselineH > 200) {
+    window._privacyFullH = baselineH;
     document.documentElement.style.setProperty('--privacy-full-h', window._privacyFullH + 'px');
   }
   if (isKeyboardOpen && window._privacyFullH && h < window._privacyFullH - 140) {
@@ -8699,6 +8716,11 @@ function initViewportListeners() {
         updateViewportMetrics();
         if (safeDp > 0) keepMessagesAnchored(nearBottomBeforeIme);
       });
+      setTimeout(() => {
+        if (document.body && !document.body.classList.contains('ime-animating')) {
+          updateViewportMetrics();
+        }
+      }, 140);
     }
   };
   window.KnitBridge = window.KnitBridge || {};
