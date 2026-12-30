@@ -12257,39 +12257,87 @@ document.addEventListener('DOMContentLoaded', () => {
   window._applyWebLanguage = applyWebLanguage;
   applyWebLanguage(currentLang);
 
-  // Keep lightweight P2P update ready system notification listener (UI moved to native AppSettingsScreen)
-  (function initP2pReadySystemNotification() {
-    function notifyIfUpdateReady(st) {
-      if (!st || st.phase !== 'READY_TO_INSTALL') return;
-      const ver = st.targetVersionName || '';
-      const notifPayload = {
-        id: 'p2p_update_ready_' + (ver || 'latest'),
-        dedupKey: 'p2p_update_ready',
-        category: 'update',
-        persistent: true,
-        dismissible: false,
-        action: 'install_p2p_update',
-        titleAr: 'تحديث Wavon جاهز للتثبيت' + (ver ? ' (' + ver + ')' : ''),
-        titleEn: 'Wavon update ready to install' + (ver ? ' (' + ver + ')' : ''),
-        bodyAr: 'اكتمل استقبال التحديث عبر الشبكة القريبة والتحقق من توقيعه بنجاح. يمكنك تثبيته الآن في أي وقت.',
-        bodyEn: 'Nearby mesh update downloaded and signature-verified. You can install it anytime.',
-        timestampMs: Date.now(),
-      };
+  // Full in-app P2P update notifications (discovery, live transfer + transport, and ready-to-install)
+  (function initP2pInAppNotifications() {
+    let lastDiscoveredToastVer = '';
+    let lastProgressSig = '';
+    function transportNames(kind) {
+      if (kind === 'SOFTAP_LAN') return { ar: 'واي فاي محلي / نقطة اتصال', en: 'Local Wi-Fi / Hotspot' };
+      if (kind === 'WIFI_DIRECT') return { ar: 'Wi-Fi Direct', en: 'Wi-Fi Direct' };
+      if (kind === 'MESH_BLUETOOTH') return { ar: 'بلوتوث (يبحث عن شبكة أسرع)', en: 'Bluetooth (checking Wi-Fi)' };
+      return { ar: 'الشبكة القريبة', en: 'Nearby network' };
+    }
+    function pushToSystemNotifications(payload) {
       if (window.SystemNotifications && typeof window.SystemNotifications.add === 'function') {
-        window.SystemNotifications.add(notifPayload);
+        window.SystemNotifications.add(payload);
       } else {
-        window._pendingP2pReadyNotif = notifPayload;
+        window._pendingP2pReadyNotif = payload;
+      }
+    }
+    function handleP2pUpdateState(st) {
+      if (!st || !st.phase || st.phase === 'IDLE') return;
+      const ver = st.targetVersionName || '';
+      const verTag = ver ? ' (' + ver + ')' : '';
+      if (st.phase === 'READY_TO_INSTALL') {
+        if (window.SystemNotifications && typeof window.SystemNotifications.dismiss === 'function') {
+          try { window.SystemNotifications.dismiss('p2p_update_progress'); } catch (_) {}
+        }
+        pushToSystemNotifications({
+          id: 'p2p_update_ready_' + (ver || 'latest'),
+          dedupKey: 'p2p_update_ready',
+          category: 'update',
+          persistent: true,
+          dismissible: false,
+          action: 'install_p2p_update',
+          titleAr: 'تحديث Wavon جاهز للتثبيت' + verTag,
+          titleEn: 'Wavon update ready to install' + verTag,
+          bodyAr: 'اكتمل استقبال التحديث والتحقق من توقيعه بنجاح. اضغط للتثبيت الآن.',
+          bodyEn: 'Nearby update downloaded and signature-verified. Tap to install now.',
+          timestampMs: Date.now(),
+        });
+        return;
+      }
+      if (st.phase === 'DISCOVERED' || st.phase === 'DOWNLOADING' || st.phase === 'VERIFYING') {
+        const pct = Math.max(0, Math.min(100, Number(st.progressPercent) || 0));
+        const sig = st.phase + '|' + (st.activeTransport || '') + '|' + pct + '|' + ver;
+        if (sig === lastProgressSig) return;
+        lastProgressSig = sig;
+        const tr = transportNames(st.activeTransport);
+        const bodyAr = st.phase === 'VERIFYING'
+          ? 'اكتمل التحميل (100%) — جارٍ التحقق من التوقيع الأمني...'
+          : 'جارٍ استقبال التحديث عبر ' + tr.ar + ' — ' + pct + '%';
+        const bodyEn = st.phase === 'VERIFYING'
+          ? 'Download complete (100%) — verifying security signature...'
+          : 'Receiving update via ' + tr.en + ' — ' + pct + '%';
+        pushToSystemNotifications({
+          id: 'p2p_update_progress',
+          dedupKey: 'p2p_update_progress',
+          category: 'update',
+          persistent: false,
+          dismissible: true,
+          titleAr: 'يتوفر تحديث جديد لـ Wavon' + verTag,
+          titleEn: 'New Wavon update available' + verTag,
+          bodyAr,
+          bodyEn,
+          timestampMs: Date.now(),
+        });
+        if (ver && ver !== lastDiscoveredToastVer && typeof showToast === 'function') {
+          lastDiscoveredToastVer = ver;
+          showToast(window._isEn && window._isEn()
+            ? ('New Wavon update' + verTag + ' found nearby')
+            : ('تم العثور على تحديث جديد' + verTag + ' — جارٍ التحميل'));
+        }
       }
     }
     if (window.KnitBridge) {
       window.KnitBridge.onP2pUpdateState = (rawJson) => {
-        try { notifyIfUpdateReady(typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson); } catch (_) {}
+        try { handleP2pUpdateState(typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson); } catch (_) {}
       };
     }
     try {
       if (window.KnitNative && typeof window.KnitNative.getP2pUpdateState === 'function') {
         const raw = window.KnitNative.getP2pUpdateState();
-        if (raw) notifyIfUpdateReady(JSON.parse(raw));
+        if (raw) handleP2pUpdateState(JSON.parse(raw));
       }
     } catch (_) {}
   })();

@@ -21,8 +21,8 @@ object P2pUpdateConstants {
     /** Maximum chunks allowed in a single manifest (512 MiB / 16 KiB = 32768). */
     const val MAX_CHUNK_COUNT = 32_768
 
-    /** Maximum raw bytes allowed in a single Mesh/Bluetooth fallback chunk segment (48 KiB). */
-    const val MESH_FALLBACK_SEGMENT_BYTES = 48 * 1024
+    /** Maximum raw bytes allowed in a single Mesh/Bluetooth fallback chunk segment (16 KiB raw ≈ 21.8 KiB Base64). */
+    const val MESH_FALLBACK_SEGMENT_BYTES = 16 * 1024
 
     /**
      * Permanent Knit release signing certificate SHA-256 fingerprint (canonical uppercase hex, no colons).

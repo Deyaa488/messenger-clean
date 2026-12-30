@@ -54,6 +54,7 @@ import app.getknit.knit.BuildConfig
 import app.getknit.knit.data.settings.AppUiPrefs
 import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.update.P2pUpdateState
+import app.getknit.knit.update.P2pUpdateTransportKind
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.pow
@@ -349,6 +350,21 @@ internal fun P2pUpdateStatusDialog(
                 StatusMetricRow(
                     label = if (isEn) "Phase" else "الحالة الحالية",
                     value = state.phase.name,
+                    palette = palette,
+                )
+                val transportLabel =
+                    when (state.activeTransport) {
+                        P2pUpdateTransportKind.SOFTAP_LAN ->
+                            if (isEn) "Local Wi-Fi / Hotspot (Fast)" else "واي فاي محلي / نقطة اتصال (سريع)"
+                        P2pUpdateTransportKind.WIFI_DIRECT ->
+                            if (isEn) "Wi-Fi Direct (Fast)" else "Wi-Fi Direct (سريع)"
+                        P2pUpdateTransportKind.MESH_BLUETOOTH ->
+                            if (isEn) "Bluetooth (Checking Wi-Fi)" else "بلوتوث (يبحث عن شبكة أسرع)"
+                        P2pUpdateTransportKind.NONE -> "—"
+                    }
+                StatusMetricRow(
+                    label = if (isEn) "Transport" else "وسيلة النقل",
+                    value = transportLabel,
                     palette = palette,
                 )
                 if (state.targetVersionName.isNotBlank()) {

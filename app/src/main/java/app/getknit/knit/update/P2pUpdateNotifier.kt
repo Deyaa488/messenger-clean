@@ -1,20 +1,11 @@
 package app.getknit.knit.update
 
-import android.Manifest
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import app.getknit.knit.MainActivity
-import app.getknit.knit.R
-import app.getknit.knit.notifications.NotificationChannels
 import java.io.File
 
 /**
@@ -43,9 +34,9 @@ interface P2pUpdateNotifier {
 }
 
 /**
- * Production Android notifier implementing the strict two-notification flow:
- * 1. [NOTIF_ID_DISCOVERED]: "An update was found nearby — downloading in the background" (AR/EN)
- * 2. [NOTIF_ID_READY]: "Update ready — tap to install" (AR/EN) — opens standard Android installer.
+ * Production Android notifier: update notifications are delivered strictly inside the app's
+ * in-app SystemNotifications center (via P2pUpdateState -> KnitBridge -> index.html) rather than
+ * posting external Android status-bar notifications.
  */
 class AndroidP2pUpdateNotifier(
     private val context: Context,
@@ -54,86 +45,20 @@ class AndroidP2pUpdateNotifier(
         versionName: String,
         autoDownloadEnabled: Boolean,
     ) {
-        if (!canPostNotifications()) return
-        NotificationChannels.ensure(context)
-        val title = context.getString(R.string.p2p_update_notif_title)
-        val body =
-            if (autoDownloadEnabled) {
-                context.getString(R.string.p2p_update_discovered_downloading)
-            } else {
-                context.getString(R.string.p2p_update_discovered_manual, versionName)
-            }
-        val openAppIntent =
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-        val pi =
-            PendingIntent.getActivity(
-                context,
-                NOTIF_ID_DISCOVERED,
-                openAppIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        val notif =
-            NotificationCompat
-                .Builder(context, NotificationChannels.UPDATES)
-                .setSmallIcon(R.drawable.ic_stat_mesh)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setContentIntent(pi)
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .build()
-        runCatching { NotificationManagerCompat.from(context).notify(NOTIF_ID_DISCOVERED, notif) }
+        // Delivered strictly inside the app via P2pUpdateState -> SystemNotifications.
     }
 
     override fun notifyUpdateReady(
         versionName: String,
         stagedApkFile: File,
     ) {
-        if (!canPostNotifications()) return
-        if (!stagedApkFile.exists() || !stagedApkFile.isFile) return
-        NotificationChannels.ensure(context)
-        // Clear the discovery notification so only the verified Ready-to-Install notification remains.
+        // Delivered strictly inside the app via P2pUpdateState -> SystemNotifications.
         cancelDiscovery()
-
-        val title = context.getString(R.string.p2p_update_notif_title)
-        val body = context.getString(R.string.p2p_update_ready_install)
-        val installIntent = P2pUpdateInstaller.buildInstallOrPermissionIntent(context, stagedApkFile) ?: return
-        val pi =
-            PendingIntent.getActivity(
-                context,
-                NOTIF_ID_READY,
-                installIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        val notif =
-            NotificationCompat
-                .Builder(context, NotificationChannels.UPDATES)
-                .setSmallIcon(R.drawable.ic_stat_mesh)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setContentIntent(pi)
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .build()
-        runCatching { NotificationManagerCompat.from(context).notify(NOTIF_ID_READY, notif) }
     }
 
     override fun cancelDiscovery() {
         runCatching { NotificationManagerCompat.from(context).cancel(NOTIF_ID_DISCOVERED) }
     }
-
-    private fun canPostNotifications(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
 
     companion object {
         const val NOTIF_ID_DISCOVERED = 9101

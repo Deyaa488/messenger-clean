@@ -471,4 +471,245 @@ class P2pUpdateEngineTest {
             P2pUpdateManifest(P2pUpdateConstants.EXPECTED_PACKAGE_NAME, 200L, "2.0", P2pUpdateConstants.MAX_APK_SIZE_BYTES + 1L, 262144, 1, fakeHash, listOf(fakeHash)).withCanonicalHash()
         assertEquals("invalid_apk_size", hugeApk.validate(P2pUpdateConstants.EXPECTED_PACKAGE_NAME))
     }
+
+    @Test
+    fun unreachableLanFallsBackToBluetoothAndCompletes100Percent() =
+        runBlocking {
+            // Simulate a 1.5 MiB APK (~6 chunks of 256 KiB -> requires 2 Bluetooth batches of 4 + 2 chunks!)
+            val apkV2 = createSyntheticApk("knit-bt-v2.apk", 1536 * 1024, seed = 777L)
+            val senderStore = P2pUpdateStorage(tempFolder.newFolder("sim-bt-sender"))
+            val receiverStore = P2pUpdateStorage(tempFolder.newFolder("sim-bt-receiver"))
+            val senderNotifier = RecordingNotifier()
+            val receiverNotifier = RecordingNotifier()
+
+            lateinit var senderEngine: P2pUpdateEngine
+            lateinit var receiverEngine: P2pUpdateEngine
+
+            // Sender advertises an unreachable RFC 5737 IP (simulating Sender on home Wi-Fi while Receiver is Bluetooth-only)
+            val unreachableLan = InetAddress.getByName("192.0.2.1")
+
+            senderEngine =
+                P2pUpdateEngine(
+                    storage = senderStore,
+                    verifier = acceptingVerifier(300L),
+                    notifier = senderNotifier,
+                    signals = { _, raw ->
+                        receiverEngine.onSignal("peer-sender", raw)
+                        true
+                    },
+                    localInfoProvider = {
+                        LocalInstalledApkInfo(
+                            packageName = P2pUpdateConstants.EXPECTED_PACKAGE_NAME,
+                            versionCode = 300L,
+                            versionName = "3.0.0",
+                            sourceApkFile = apkV2,
+                            isSplitInstall = false,
+                            signerMatchesPermanentKey = true,
+                            sourceEligible = true,
+                        )
+                    },
+                    stagingFileProvider = { File(tempFolder.root, "sim-bt-s-$it.apk") },
+                    autoDownloadFlow = MutableStateFlow(true),
+                    scope = this,
+                    lanEndpointsProvider = { listOf(unreachableLan) },
+                    io = Dispatchers.IO,
+                )
+
+            receiverEngine =
+                P2pUpdateEngine(
+                    storage = receiverStore,
+                    verifier = acceptingVerifier(300L),
+                    notifier = receiverNotifier,
+                    signals = { _, raw ->
+                        senderEngine.onSignal("peer-receiver", raw)
+                        true
+                    },
+                    localInfoProvider = {
+                        LocalInstalledApkInfo(
+                            packageName = P2pUpdateConstants.EXPECTED_PACKAGE_NAME,
+                            versionCode = 200L,
+                            versionName = "2.0.0",
+                            sourceApkFile = null,
+                            isSplitInstall = false,
+                            signerMatchesPermanentKey = true,
+                            sourceEligible = false,
+                        )
+                    },
+                    stagingFileProvider = { File(tempFolder.root, "sim-bt-r-$it.apk") },
+                    autoDownloadFlow = MutableStateFlow(true),
+                    scope = this,
+                    lanEndpointsProvider = { emptyList() },
+                    io = Dispatchers.IO,
+                )
+
+            senderEngine.start()
+            receiverEngine.start()
+            try {
+                // Connect over Bluetooth Mesh
+                senderEngine.onPeerConnected("peer-receiver")
+                receiverEngine.onPeerConnected("peer-sender")
+
+                // Wait up to 25s for unreachable LAN timeout -> automatic Bluetooth fallback -> 2 batches -> 100% READY
+                val deadline = System.currentTimeMillis() + 25_000L
+                while (System.currentTimeMillis() < deadline && receiverEngine.state.value.phase != P2pUpdatePhase.READY_TO_INSTALL) {
+                    kotlinx.coroutines.delay(100)
+                }
+
+                val finalState = receiverEngine.state.value
+                assertEquals(P2pUpdatePhase.READY_TO_INSTALL, finalState.phase)
+                assertEquals(100, finalState.progressPercent)
+                assertEquals(6, finalState.verifiedChunks)
+                assertEquals(1, receiverNotifier.discovered.size)
+                assertEquals(1, receiverNotifier.ready.size)
+                assertTrue(File(finalState.stagedApkPath!!).readBytes().contentEquals(apkV2.readBytes()))
+            } finally {
+                senderEngine.stop()
+                receiverEngine.stop()
+            }
+        }
+
+    @Test
+    fun bluetoothTransferUpgradesLiveToSoftApLanMidTransferWithoutLosingChunks() =
+        runBlocking {
+            // 2 MiB APK (8 chunks of 256 KiB): first 4 chunks over Bluetooth, then Hotspot/LAN turns ON ->
+            // remaining 4 chunks automatically upgrade to SOFTAP_LAN TCP without re-downloading first 4!
+            val apkV2 = createSyntheticApk("knit-upgrade-v2.apk", 2048 * 1024, seed = 888L)
+            val senderStore = P2pUpdateStorage(tempFolder.newFolder("sim-upg-sender"))
+            val receiverStore = P2pUpdateStorage(tempFolder.newFolder("sim-upg-receiver"))
+            val senderNotifier = RecordingNotifier()
+            val receiverNotifier = RecordingNotifier()
+            val hotspotActive = AtomicBoolean(false)
+            val observedTransports = CopyOnWriteArrayList<P2pUpdateTransportKind>()
+
+            lateinit var senderEngine: P2pUpdateEngine
+            lateinit var receiverEngine: P2pUpdateEngine
+
+            senderEngine =
+                P2pUpdateEngine(
+                    storage = senderStore,
+                    verifier = acceptingVerifier(400L),
+                    notifier = senderNotifier,
+                    signals = { _, raw ->
+                        receiverEngine.onSignal("peer-sender", raw)
+                        true
+                    },
+                    localInfoProvider = {
+                        LocalInstalledApkInfo(
+                            packageName = P2pUpdateConstants.EXPECTED_PACKAGE_NAME,
+                            versionCode = 400L,
+                            versionName = "4.0.0",
+                            sourceApkFile = apkV2,
+                            isSplitInstall = false,
+                            signerMatchesPermanentKey = true,
+                            sourceEligible = true,
+                        )
+                    },
+                    stagingFileProvider = { File(tempFolder.root, "sim-upg-s-$it.apk") },
+                    autoDownloadFlow = MutableStateFlow(true),
+                    scope = this,
+                    lanEndpointsProvider = {
+                        if (hotspotActive.get()) listOf(InetAddress.getLoopbackAddress()) else emptyList()
+                    },
+                    io = Dispatchers.IO,
+                )
+
+            receiverEngine =
+                P2pUpdateEngine(
+                    storage = receiverStore,
+                    verifier = acceptingVerifier(400L),
+                    notifier = receiverNotifier,
+                    signals = { _, raw ->
+                        senderEngine.onSignal("peer-receiver", raw)
+                        true
+                    },
+                    localInfoProvider = {
+                        LocalInstalledApkInfo(
+                            packageName = P2pUpdateConstants.EXPECTED_PACKAGE_NAME,
+                            versionCode = 200L,
+                            versionName = "2.0.0",
+                            sourceApkFile = null,
+                            isSplitInstall = false,
+                            signerMatchesPermanentKey = true,
+                            sourceEligible = false,
+                        )
+                    },
+                    stagingFileProvider = { File(tempFolder.root, "sim-upg-r-$it.apk") },
+                    autoDownloadFlow = MutableStateFlow(true),
+                    scope = this,
+                    lanEndpointsProvider = {
+                        if (hotspotActive.get()) listOf(InetAddress.getLoopbackAddress()) else emptyList()
+                    },
+                    io = Dispatchers.IO,
+                )
+
+            val observerJob =
+                launch(Dispatchers.Default) {
+                    receiverEngine.state.collect { state ->
+                        if (state.activeTransport != P2pUpdateTransportKind.NONE) {
+                            observedTransports.add(state.activeTransport)
+                        }
+                        // Turn on Hotspot/LAN right after the first chunk arrives over Bluetooth!
+                        if (state.verifiedChunks >= 1 && !hotspotActive.get()) {
+                            hotspotActive.set(true)
+                        }
+                    }
+                }
+
+            senderEngine.start()
+            receiverEngine.start()
+            try {
+                senderEngine.onPeerConnected("peer-receiver")
+                receiverEngine.onPeerConnected("peer-sender")
+
+                val deadline = System.currentTimeMillis() + 25_000L
+                while (System.currentTimeMillis() < deadline && receiverEngine.state.value.phase != P2pUpdatePhase.READY_TO_INSTALL) {
+                    kotlinx.coroutines.delay(50)
+                }
+
+                val finalState = receiverEngine.state.value
+                assertEquals(P2pUpdatePhase.READY_TO_INSTALL, finalState.phase)
+                assertEquals(100, finalState.progressPercent)
+                assertTrue("Expected initial Bluetooth transfer", P2pUpdateTransportKind.MESH_BLUETOOTH in observedTransports)
+                assertTrue("Expected live upgrade to SOFTAP_LAN TCP", P2pUpdateTransportKind.SOFTAP_LAN in observedTransports)
+                assertTrue(File(finalState.stagedApkPath!!).readBytes().contentEquals(apkV2.readBytes()))
+            } finally {
+                observerJob.cancel()
+                senderEngine.stop()
+                receiverEngine.stop()
+            }
+        }
+
+    @Test
+    fun wildcardTcpServerAcceptsSecondaryHotspotInterface() =
+        runBlocking {
+            val apkV2 = createSyntheticApk("knit-ap0-v2.apk", 512 * 1024, seed = 999L)
+            val manifest = P2pUpdateChunkManager.buildManifestFromApk(apkV2, P2pUpdateConstants.EXPECTED_PACKAGE_NAME, 500L, "5.0.0")
+            val storage = P2pUpdateStorage(tempFolder.newFolder("sim-ap0-store"))
+            val sessionKey = P2pUpdateTcpTransport.generateSessionKey()
+            val sessionId = P2pUpdateTcpTransport.generateSessionId()
+
+            // Pass a non-loopback primary + loopback secondary (simulating wlan0 + ap0/swlan0 Hotspot)
+            val server = P2pUpdateTcpTransport.bindServer(listOf(InetAddress.getByName("192.0.2.1"), InetAddress.getLoopbackAddress()))
+            val serverJob =
+                launch(Dispatchers.IO) {
+                    server.serveOneSession(sessionId, sessionKey, apkV2, manifest, Dispatchers.IO)
+                }
+            try {
+                val written =
+                    P2pUpdateTcpTransport.fetchMissingChunks(
+                        endpoints = listOf("127.0.0.1"),
+                        port = server.port,
+                        sessionId = sessionId,
+                        sessionKey = sessionKey,
+                        manifest = manifest,
+                        missingIndices = (0 until manifest.chunkCount).toList(),
+                        storage = storage,
+                        io = Dispatchers.IO,
+                    )
+                assertEquals(manifest.chunkCount, written)
+            } finally {
+                server.close()
+                serverJob.cancel()
+            }
+        }
 }

@@ -14,7 +14,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -84,6 +87,10 @@ class P2pUpdateEngine(
 
     // Mesh/Bluetooth fallback segment reassembly buffer: "$apkSha256:$chunkIndex" -> array of segments.
     private val pendingMeshSegments = ConcurrentHashMap<String, Array<ByteArray?>>()
+
+    // Emits chunkIndex whenever a Mesh/Bluetooth chunk is verified on disk so the download loop
+    // awaits real delivery instead of returning 0 immediately and terminating at 0%.
+    private val meshChunkVerifiedEvents = MutableSharedFlow<Pair<String, Int>>(replay = 8, extraBufferCapacity = 64)
 
     private var autoWatchJob: Job? = null
 
@@ -473,7 +480,8 @@ class P2pUpdateEngine(
 
         // Tier 1: Prefer active SoftAP / Shared Local LAN TCP (zero radio disruption!).
         val lanAddrs = lanEndpointsProvider()
-        if (lanAddrs.isNotEmpty() && req.transport != P2pUpdateTransportKind.WIFI_DIRECT) {
+        val allowLan = req.transport == null || req.transport == P2pUpdateTransportKind.SOFTAP_LAN
+        if (lanAddrs.isNotEmpty() && allowLan) {
             val server = runCatching { P2pUpdateTcpTransport.bindServer(lanAddrs) }.getOrNull()
             if (server != null) {
                 activeServer?.close()
@@ -507,7 +515,8 @@ class P2pUpdateEngine(
         // Tier 2: Wi-Fi Direct via DirectWifiLease.UPDATE (lowest priority — only if completely free).
         val lease = wifiLease
         val wifi = leasedWifi
-        if (lease != null && wifi != null && lease.owner == null && lease.mayHost() && wifi.hostRefusal() == null) {
+        val allowWifiDirect = req.transport != P2pUpdateTransportKind.MESH_BLUETOOTH
+        if (allowWifiDirect && lease != null && wifi != null && lease.owner == null && lease.mayHost() && wifi.hostRefusal() == null) {
             val creds = GroupCredentials.random()
             activeWifiDirectJob?.cancel()
             activeWifiDirectJob =
@@ -623,6 +632,7 @@ class P2pUpdateEngine(
             if (storage.writeVerifiedChunk(manifest, msg.chunkIndex, assembledChunk)) {
                 val recon = storage.reconcileDiskState(manifest)
                 updateDownloadProgress(manifest, recon, P2pUpdateTransportKind.MESH_BLUETOOTH)
+                meshChunkVerifiedEvents.tryEmit(hash to msg.chunkIndex)
                 if (recon.isComplete(manifest.chunkCount)) {
                     finalizeAndVerify(manifest)
                 }
@@ -650,6 +660,7 @@ class P2pUpdateEngine(
      */
     private suspend fun runDownloadLoop(apkSha256: String) {
         val manifest = storage.loadManifest(apkSha256) ?: return
+        var consecutiveEmptyRounds = 0
         while (scope.isActive && autoDownloadEnabled.get()) {
             val recon = storage.reconcileDiskState(manifest)
             if (recon.isComplete(manifest.chunkCount)) {
@@ -687,12 +698,58 @@ class P2pUpdateEngine(
                 }
             }
 
-            if (!madeProgress) {
-                // Avoid tight spin loops on transient disconnect; wait cleanly before retry.
+            if (madeProgress) {
+                consecutiveEmptyRounds = 0
+            } else {
+                consecutiveEmptyRounds++
+                if (consecutiveEmptyRounds >= MAX_EMPTY_RETRY_ROUNDS) {
+                    val latestRecon = storage.reconcileDiskState(manifest)
+                    _state.value =
+                        _state.value.copy(
+                            phase = P2pUpdatePhase.WAITING_FOR_PEER,
+                            verifiedChunks = latestRecon.verifiedIndices.size,
+                            totalChunks = manifest.chunkCount,
+                            bytesDownloaded = latestRecon.verifiedBytes,
+                            totalBytes = manifest.apkSize,
+                            progressPercent = computePercent(latestRecon.verifiedBytes, manifest.apkSize),
+                            activeTransport = P2pUpdateTransportKind.NONE,
+                            sourcePeerCount = sourcesByHash[apkSha256]?.size ?: 0,
+                        )
+                    return
+                }
                 delay(RETRY_BACKOFF_MS)
-                return
             }
         }
+    }
+
+    private suspend fun negotiateSession(
+        peerId: String,
+        apkSha256: String,
+        preferredTransport: P2pUpdateTransportKind?,
+    ): Pair<String, P2pUpdateWireMessage>? {
+        val sessionId = P2pUpdateTcpTransport.generateSessionId()
+        val deferred = kotlinx.coroutines.CompletableDeferred<P2pUpdateWireMessage>()
+        pendingSessions[sessionId] = deferred
+
+        val localLanIps = lanEndpointsProvider().mapNotNull { it.hostAddress }
+        val req =
+            P2pUpdateWireMessage.encode(
+                P2pUpdateWireMessage(
+                    type = P2pUpdateWireMessage.TYPE_SESSION_REQ,
+                    sessionId = sessionId,
+                    apkSha256 = apkSha256,
+                    transport = preferredTransport,
+                    lanEndpoints = localLanIps,
+                ),
+            )
+        if (!signals.sendP2pUpdateSignal(peerId, req)) {
+            pendingSessions.remove(sessionId)
+            return null
+        }
+
+        val resp = withTimeoutOrNull(SESSION_NEGOTIATE_TIMEOUT_MS) { deferred.await() }
+        pendingSessions.remove(sessionId)
+        return if (resp != null) sessionId to resp else null
     }
 
     private suspend fun transferMissingFromPeer(
@@ -701,60 +758,21 @@ class P2pUpdateEngine(
         missingIndices: List<Int>,
     ): Int {
         if (missingIndices.isEmpty()) return 0
-        val sessionId = P2pUpdateTcpTransport.generateSessionId()
-        val deferred = kotlinx.coroutines.CompletableDeferred<P2pUpdateWireMessage>()
-        pendingSessions[sessionId] = deferred
 
-        val req =
-            P2pUpdateWireMessage.encode(
-                P2pUpdateWireMessage(
-                    type = P2pUpdateWireMessage.TYPE_SESSION_REQ,
-                    sessionId = sessionId,
-                    apkSha256 = manifest.apkSha256,
-                ),
-            )
-        if (!signals.sendP2pUpdateSignal(peerId, req)) {
-            pendingSessions.remove(sessionId)
-            return 0
-        }
+        // Step 1: Always probe the fastest available path first (Tier 1 SoftAP/LAN TCP).
+        // Because runDownloadLoop re-enters this method after every Bluetooth batch, joining the
+        // same Wi-Fi network or enabling a Hotspot mid-transfer automatically upgrades to TCP!
+        val initial = negotiateSession(peerId, manifest.apkSha256, preferredTransport = null) ?: return 0
+        val (sessionId, resp) = initial
 
-        val resp = kotlinx.coroutines.withTimeoutOrNull(SESSION_NEGOTIATE_TIMEOUT_MS) { deferred.await() }
-        pendingSessions.remove(sessionId)
-        if (resp == null) return 0
-
-        return when (resp.transport) {
-            P2pUpdateTransportKind.SOFTAP_LAN -> {
-                val keyHex = resp.sessionKeyHex ?: return 0
-                val key = runCatching { P2pUpdateConstants.hexToBytes(keyHex) }.getOrNull() ?: return 0
+        if (resp.transport == P2pUpdateTransportKind.SOFTAP_LAN) {
+            val keyHex = resp.sessionKeyHex
+            val key = keyHex?.let { runCatching { P2pUpdateConstants.hexToBytes(it) }.getOrNull() }
+            if (key != null && resp.lanEndpoints.isNotEmpty() && resp.tcpPort > 0) {
                 updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.SOFTAP_LAN)
-                P2pUpdateTcpTransport.fetchMissingChunks(
-                    endpoints = resp.lanEndpoints,
-                    port = resp.tcpPort,
-                    sessionId = sessionId,
-                    sessionKey = key,
-                    manifest = manifest,
-                    missingIndices = missingIndices,
-                    storage = storage,
-                    onChunkVerified = { _, _ ->
-                        updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.SOFTAP_LAN)
-                    },
-                    io = io,
-                )
-            }
-
-            P2pUpdateTransportKind.WIFI_DIRECT -> {
-                val ssid = resp.wifiDirectSsid ?: return 0
-                val pass = resp.wifiDirectPassphrase ?: return 0
-                val keyHex = resp.sessionKeyHex ?: return 0
-                val key = runCatching { P2pUpdateConstants.hexToBytes(keyHex) }.getOrNull() ?: return 0
-                val wifi = leasedWifi ?: return 0
-                if (wifiLease?.owner != null) return 0
-                try {
-                    val joined = wifi.join(GroupCredentials(ssid, pass), WIFI_DIRECT_JOIN_TIMEOUT_MS)
-                    val hostIp = joined.ownerAddress.hostAddress ?: return 0
-                    updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.WIFI_DIRECT)
+                val written =
                     P2pUpdateTcpTransport.fetchMissingChunks(
-                        endpoints = listOf(hostIp),
+                        endpoints = resp.lanEndpoints,
                         port = resp.tcpPort,
                         sessionId = sessionId,
                         sessionKey = key,
@@ -762,34 +780,122 @@ class P2pUpdateEngine(
                         missingIndices = missingIndices,
                         storage = storage,
                         onChunkVerified = { _, _ ->
-                            updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.WIFI_DIRECT)
+                            updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.SOFTAP_LAN)
                         },
                         io = io,
                     )
-                } catch (_: Exception) {
-                    0
-                } finally {
-                    withContext(NonCancellable) { runCatching { wifi.release() } }
+                if (written > 0) return written
+                log("p2p-update: LAN/Hotspot TCP unreachable from peer $peerId; falling back cleanly")
+            }
+
+            // Step 2: LAN/Hotspot was unreachable (different networks) -> try Tier 2 Wi-Fi Direct if free.
+            val peerHello = peerHellos[peerId]
+            if (peerHello?.canHostWifiDirect == true && leasedWifi != null && wifiLease?.owner == null) {
+                val wfdSession = negotiateSession(peerId, manifest.apkSha256, preferredTransport = P2pUpdateTransportKind.WIFI_DIRECT)
+                if (wfdSession != null && wfdSession.second.transport == P2pUpdateTransportKind.WIFI_DIRECT) {
+                    val wfdWritten = fetchOverWifiDirect(wfdSession.first, wfdSession.second, manifest, missingIndices)
+                    if (wfdWritten > 0) return wfdWritten
                 }
             }
 
-            P2pUpdateTransportKind.MESH_BLUETOOTH, null -> {
-                updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.MESH_BLUETOOTH)
-                val batch = missingIndices.take(MAX_MESH_CHUNKS_PER_BATCH)
-                val chunkReq =
-                    P2pUpdateWireMessage.encode(
-                        P2pUpdateWireMessage(
-                            type = P2pUpdateWireMessage.TYPE_CHUNK_REQ,
-                            apkSha256 = manifest.apkSha256,
-                            chunkIndices = batch,
-                        ),
-                    )
-                signals.sendP2pUpdateSignal(peerId, chunkReq)
-                0
-            }
-
-            P2pUpdateTransportKind.NONE -> 0
+            // Step 3: Guaranteed Tier 3 Bluetooth Mesh fallback (never stall at 0%).
+            return fetchBatchOverMeshBluetooth(peerId, manifest, missingIndices)
         }
+
+        if (resp.transport == P2pUpdateTransportKind.WIFI_DIRECT) {
+            val wfdWritten = fetchOverWifiDirect(sessionId, resp, manifest, missingIndices)
+            if (wfdWritten > 0) return wfdWritten
+            return fetchBatchOverMeshBluetooth(peerId, manifest, missingIndices)
+        }
+
+        if (resp.transport == P2pUpdateTransportKind.MESH_BLUETOOTH || resp.transport == null) {
+            return fetchBatchOverMeshBluetooth(peerId, manifest, missingIndices)
+        }
+
+        return 0
+    }
+
+    private suspend fun fetchOverWifiDirect(
+        sessionId: String,
+        resp: P2pUpdateWireMessage,
+        manifest: P2pUpdateManifest,
+        missingIndices: List<Int>,
+    ): Int {
+        val ssid = resp.wifiDirectSsid ?: return 0
+        val pass = resp.wifiDirectPassphrase ?: return 0
+        val keyHex = resp.sessionKeyHex ?: return 0
+        val key = runCatching { P2pUpdateConstants.hexToBytes(keyHex) }.getOrNull() ?: return 0
+        val wifi = leasedWifi ?: return 0
+        if (wifiLease?.owner != null) return 0
+        return try {
+            val joined = wifi.join(GroupCredentials(ssid, pass), WIFI_DIRECT_JOIN_TIMEOUT_MS)
+            val hostIp = joined.ownerAddress.hostAddress ?: return 0
+            updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.WIFI_DIRECT)
+            P2pUpdateTcpTransport.fetchMissingChunks(
+                endpoints = listOf(hostIp),
+                port = resp.tcpPort,
+                sessionId = sessionId,
+                sessionKey = key,
+                manifest = manifest,
+                missingIndices = missingIndices,
+                storage = storage,
+                onChunkVerified = { _, _ ->
+                    updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.WIFI_DIRECT)
+                },
+                io = io,
+            )
+        } catch (_: Exception) {
+            0
+        } finally {
+            withContext(NonCancellable) { runCatching { wifi.release() } }
+        }
+    }
+
+    /**
+     * Requests a bounded batch of chunks over Bluetooth Mesh and awaits real verified chunk
+     * arrivals (with per-chunk timeout) before returning the exact number of newly verified chunks.
+     * Returning after each small batch lets [runDownloadLoop] automatically re-check for a faster
+     * Wi-Fi / Hotspot LAN connection and upgrade seamlessly mid-transfer.
+     */
+    private suspend fun fetchBatchOverMeshBluetooth(
+        peerId: String,
+        manifest: P2pUpdateManifest,
+        missingIndices: List<Int>,
+    ): Int {
+        val batch = missingIndices.take(MAX_MESH_CHUNKS_PER_BATCH)
+        if (batch.isEmpty()) return 0
+        val hash = P2pUpdateConstants.normalizeHex(manifest.apkSha256)
+        val beforeCount = storage.reconcileDiskState(manifest).verifiedIndices.size
+        updateDownloadProgress(manifest, storage.reconcileDiskState(manifest), P2pUpdateTransportKind.MESH_BLUETOOTH)
+
+        val pendingSet = batch.toMutableSet()
+        val chunkReq =
+            P2pUpdateWireMessage.encode(
+                P2pUpdateWireMessage(
+                    type = P2pUpdateWireMessage.TYPE_CHUNK_REQ,
+                    apkSha256 = manifest.apkSha256,
+                    chunkIndices = batch,
+                ),
+            )
+        if (!signals.sendP2pUpdateSignal(peerId, chunkReq)) return 0
+
+        // Wait up to MESH_CHUNK_WAIT_TIMEOUT_MS per chunk in the batch so slow Bluetooth links
+        // keep making steady progress without timing out prematurely or hanging forever.
+        // Re-check disk state before every await so chunks that arrived synchronously or before
+        // subscription are never missed.
+        while (pendingSet.isNotEmpty() && scope.isActive && autoDownloadEnabled.get()) {
+            val alreadyOnDisk = storage.reconcileDiskState(manifest).verifiedIndices
+            pendingSet.removeAll(alreadyOnDisk)
+            if (pendingSet.isEmpty()) break
+            val arrived =
+                withTimeoutOrNull(MESH_CHUNK_WAIT_TIMEOUT_MS) {
+                    meshChunkVerifiedEvents.first { (evHash, evIdx) -> evHash == hash && evIdx in pendingSet }
+                } ?: break
+            pendingSet.remove(arrived.second)
+        }
+
+        val afterCount = storage.reconcileDiskState(manifest).verifiedIndices.size
+        return (afterCount - beforeCount).coerceAtLeast(0)
     }
 
     private fun updateDownloadProgress(
@@ -900,8 +1006,10 @@ class P2pUpdateEngine(
         private const val SESSION_NEGOTIATE_TIMEOUT_MS = 10_000L
         private const val WIFI_DIRECT_HOST_TIMEOUT_MS = 15_000L
         private const val WIFI_DIRECT_JOIN_TIMEOUT_MS = 12_000L
-        private const val MESH_SEGMENT_PACE_MS = 35L
+        private const val MESH_SEGMENT_PACE_MS = 20L
         private const val MAX_MESH_CHUNKS_PER_BATCH = 4
+        private const val MESH_CHUNK_WAIT_TIMEOUT_MS = 12_000L
+        private const val MAX_EMPTY_RETRY_ROUNDS = 3
         private const val RETRY_BACKOFF_MS = 5_000L
 
         internal fun computePercent(

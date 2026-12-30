@@ -37,7 +37,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 object P2pUpdateTcpTransport {
     private const val SOCKET_BUFFER_BYTES = 256 * 1024
-    private const val CONNECT_TIMEOUT_MS = 2_500
+    private const val CONNECT_TIMEOUT_MS = 1_500
     private const val IO_TIMEOUT_MS = 12_000
     private const val ACCEPT_TIMEOUT_MS = 20_000
     private const val HMAC_ALGO = "HmacSHA256"
@@ -72,6 +72,22 @@ object P2pUpdateTcpTransport {
      */
     fun bindServer(bindAddresses: List<InetAddress>): BoundChunkServer {
         val sockets = mutableListOf<ServerSocket>()
+        // Prefer a single wildcard 0.0.0.0 bind so connections arriving on ANY active LAN,
+        // Wi-Fi router, SoftAP Hotspot (ap0/swlan0/wlan1), or Wi-Fi Direct interface succeed.
+        val wildcard =
+            runCatching {
+                ServerSocket().apply {
+                    reuseAddress = true
+                    receiveBufferSize = SOCKET_BUFFER_BYTES
+                    bind(InetSocketAddress(InetAddress.getByName("0.0.0.0"), 0), 4)
+                    soTimeout = ACCEPT_TIMEOUT_MS
+                }
+            }.getOrNull()
+        if (wildcard != null) {
+            sockets.add(wildcard)
+            return BoundChunkServer(sockets, wildcard.localPort)
+        }
+
         var chosenPort = 0
         for (addr in bindAddresses) {
             runCatching {
