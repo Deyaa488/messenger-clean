@@ -4537,72 +4537,6 @@ body.liquid-glass #imageViewerReply {
 
 <div class="context-menu" id="contextMenu"></div>
 <div class="toast-container" id="toastContainer"></div>
-<div class="media-editor-modal" id="mediaEditorModal" aria-modal="true" role="dialog">
-  <div class="me-topbar">
-    <div class="me-glass-group">
-      <button type="button" class="me-tool-btn" id="meCloseBtn" title="إغلاق" data-i18n-title-ar="إغلاق" data-i18n-title-en="Close" aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="me-glass-group">
-      <button type="button" class="me-tool-btn" id="meCropBtn" title="قص" data-i18n-title-ar="قص" data-i18n-title-en="Crop" aria-label="قص"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></button>
-      <button type="button" class="me-tool-btn" id="meRotateBtn" title="تدوير" data-i18n-title-ar="تدوير" data-i18n-title-en="Rotate" aria-label="تدوير"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg></button>
-      <button type="button" class="me-tool-btn" id="meDrawBtn" title="رسم" data-i18n-title-ar="رسم" data-i18n-title-en="Draw" aria-label="رسم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg></button>
-      <button type="button" class="me-tool-btn" id="meTextBtn" title="نص" data-i18n-title-ar="نص" data-i18n-title-en="Text" aria-label="إضافة نص"><span style="font-size:15px;font-weight:800;letter-spacing:-0.5px;">Aa</span></button>
-      <button type="button" class="me-tool-btn" id="meEmojiBtn" title="ملصق / إيموجي" data-i18n-title-ar="ملصق / إيموجي" data-i18n-title-en="Sticker / Emoji" aria-label="إيموجي"><svg><use href="#i-smile"/></svg></button>
-    </div>
-  </div>
-  <div class="me-subbar" id="meDrawSubbar" hidden>
-    <button type="button" class="me-color-dot active" data-me-color="#ffffff" style="background:#ffffff;"></button>
-    <button type="button" class="me-color-dot" data-me-color="#ef4444" style="background:#ef4444;"></button>
-    <button type="button" class="me-color-dot" data-me-color="#facc15" style="background:#facc15;"></button>
-    <button type="button" class="me-color-dot" data-me-color="#22c55e" style="background:#22c55e;"></button>
-    <button type="button" class="me-color-dot" data-me-color="#38bdf8" style="background:#38bdf8;"></button>
-    <button type="button" class="me-color-dot" data-me-color="#111827" style="background:#111827;"></button>
-    <button type="button" class="me-pill-action" id="meUndoStrokeBtn" data-i18n-ar="تراجع" data-i18n-en="Undo">تراجع</button>
-  </div>
-  <div class="me-subbar" id="meCropSubbar" hidden>
-    <button type="button" class="me-pill-action" id="meCropResetBtn" data-i18n-ar="إعادة ضبط القص" data-i18n-en="Reset Crop">إعادة ضبط القص</button>
-    <button type="button" class="me-pill-action" id="meCropDoneBtn" data-i18n-ar="تم" data-i18n-en="Done">تم</button>
-  </div>
-  <div class="me-subbar" id="meTextSubbar" hidden>
-    <input type="text" class="me-text-input" id="meTextInput" maxlength="80" placeholder="اكتب نصاً..." data-i18n-placeholder-ar="اكتب نصاً..." data-i18n-placeholder-en="Type text..." />
-    <button type="button" class="me-color-dot active" data-me-text-color="#ffffff" style="background:#ffffff;"></button>
-    <button type="button" class="me-color-dot" data-me-text-color="#facc15" style="background:#facc15;"></button>
-    <button type="button" class="me-color-dot" data-me-text-color="#ef4444" style="background:#ef4444;"></button>
-    <button type="button" class="me-color-dot" data-me-text-color="#38bdf8" style="background:#38bdf8;"></button>
-    <button type="button" class="me-color-dot" data-me-text-color="#111827" style="background:#111827;"></button>
-    <button type="button" class="me-pill-action" id="meTextAddBtn" data-i18n-ar="إضافة" data-i18n-en="Add">إضافة</button>
-    <button type="button" class="me-pill-action" id="meTextClearBtn" data-i18n-ar="حذف" data-i18n-en="Undo">حذف</button>
-  </div>
-  <div class="me-subbar" id="meEmojiSubbar" hidden>
-    <button type="button" class="me-emoji-btn" data-me-emoji="❤️">❤️</button>
-    <button type="button" class="me-emoji-btn" data-me-emoji="🔥">🔥</button>
-    <button type="button" class="me-emoji-btn" data-me-emoji="😂">😂</button>
-    <button type="button" class="me-emoji-btn" data-me-emoji="😍">😍</button>
-    <button type="button" class="me-emoji-btn" data-me-emoji="👍">👍</button>
-    <button type="button" class="me-emoji-btn" data-me-emoji="✨">✨</button>
-    <button type="button" class="me-emoji-btn" data-me-emoji="🎉">🎉</button>
-    <button type="button" class="me-emoji-btn" data-me-emoji="😎">😎</button>
-    <button type="button" class="me-pill-action" id="meClearOverlayBtn" data-i18n-ar="حذف آخر ملصق" data-i18n-en="Remove Last">حذف آخر ملصق</button>
-  </div>
-  <div class="me-stage" id="meStage">
-    <div class="me-canvas-wrap">
-      <canvas id="mediaEditorCanvas" width="600" height="600"></canvas>
-    </div>
-  </div>
-  <div class="me-bottom">
-    <div class="me-thumbs" id="meThumbs"></div>
-    <div class="me-footer-bar">
-      <button type="button" class="me-vo-btn" id="mediaEditorViewOnceBtn" title="عرض لمرة واحدة لهذه الصورة" data-i18n-title-ar="عرض لمرة واحدة لهذه الصورة" data-i18n-title-en="View once photo">
-        <span style="display:inline-flex;width:20px;height:20px;border-radius:50%;border:1.8px dashed currentColor;align-items:center;justify-content:center;font-size:11px;font-weight:800;">1</span>
-        <span id="meVoLabel" data-i18n-ar="عرض لمرة واحدة" data-i18n-en="View Once">عرض لمرة واحدة</span>
-      </button>
-      <button type="button" class="me-send-btn" id="meSendBtn">
-        <span id="meSendLabel" data-i18n-ar="إرسال" data-i18n-en="Send">إرسال</span>
-        <svg><use href="#i-send"/></svg>
-      </button>
-    </div>
-  </div>
-</div>
 <div class="image-viewer" id="imageViewer">
   <div class="iv-top-bar" id="imageViewerBar">
     <button type="button" class="iv-icon-btn" id="imageViewerClose" aria-label="إغلاق"><svg style="width:20px;height:20px;"><use href="#i-close"/></svg></button>
@@ -4980,7 +4914,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     updateSendBtn();
     const msgInput = $('#msgInput');
     if (msgInput) msgInput.focus();
-    showToast('تم اختيار الملف (' + formatFileSize(size) + ') دون ضغط', 'info', 2000);
+    showToast(_t('تم اختيار الملف (', 'File selected (') + formatFileSize(size) + _t(') دون ضغط', ') uncompressed'), 'info', 2000);
   },
 
   onAttachmentError: function(reason) {
@@ -4994,11 +4928,11 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         renderMessages();
       }
     }
-    showToast(reason || 'خطأ في معالجة المرفق', 'error', 3500);
+    showToast(reason || _t('خطأ في معالجة المرفق', 'Error processing attachment'), 'error', 3500);
   },
 
   onAttachmentCancelled: function() {
-    showToast('تم إلغاء اختيار الملف', 'info', 1500);
+    showToast(_t('تم إلغاء اختيار الملف', 'File selection cancelled'), 'info', 1500);
   },
 
   onMessageSendFailed: function(convId, reason) {
@@ -5012,7 +4946,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         renderAll();
       }
     }
-    showToast(reason || 'فشل إرسال الرسالة عبر شبكة الراديو', 'error', 3500);
+    showToast(reason || _t('فشل إرسال الرسالة عبر شبكة الراديو', 'Failed to send message over mesh'), 'error', 3500);
   },
 
   onReactionConfirmed: function(convId, msgId, emoji, added, reactorId, authoritativeEntriesJson) {
@@ -5074,7 +5008,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
 
   onReactionFailed: function(msgId, reason) {
     if (window._releaseReactionLock) window._releaseReactionLock(msgId);
-    showToast('فشل إرسال التفاعل: ' + reason, 'error', 2500);
+    showToast(_t('فشل إرسال التفاعل: ', 'Failed to send reaction: ') + reason, 'error', 2500);
   },
 
   onProfileUpdated: function(success, message) {
@@ -5092,9 +5026,9 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       updateUserUI();
       closeAllModals();
       renderAll();
-      showToast(message || 'تم حفظ الملف الشخصي', 'success');
+      showToast(message || _t('تم حفظ الملف الشخصي', 'Profile saved'), 'success');
     } else {
-      showToast(message || 'فشل حفظ الملف الشخصي', 'error');
+      showToast(message || _t('فشل حفظ الملف الشخصي', 'Failed to save profile'), 'error');
     }
   },
 
@@ -5417,7 +5351,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     mp.customWallpaper = dataUrl;
     save();
     applyWallpaper();
-    showToast(mode === 'dark' ? 'تم تحديث خلفية الوضع الليلي' : 'تم تحديث خلفية الوضع العادي', 'success');
+    showToast(mode === 'dark' ? _t('تم تحديث خلفية الوضع الليلي', 'Dark mode wallpaper updated') : _t('تم تحديث خلفية الوضع العادي', 'Light mode wallpaper updated'), 'success');
   },
 
   onVoiceRecordingState: function(active, elapsedSec, errorMsg, paused) {
@@ -5508,19 +5442,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   },
 
   onAttachmentSaved: function(msgId, success, message) {
-    showToast(message || (success ? 'تم حفظ الملف' : 'تعذر حفظ الملف'), success ? 'success' : 'info', 3000);
-  },
-
-  onTypingChanged: function(typingConvIds) {
-    try {
-      const list = typeof typingConvIds === 'string' ? JSON.parse(typingConvIds) : typingConvIds;
-      uiState.typingConvs = new Set(Array.isArray(list) ? list : []);
-      const active = getActiveConv();
-      if (active) {
-        showTypingIndicator(uiState.typingConvs.has(active.id));
-        renderChat();
-      }
-    } catch (e) {}
+    showToast(message || (success ? _t('تم حفظ الملف', 'File saved') : _t('تعذر حفظ الملف', 'Could not save file')), success ? 'success' : 'info', 3000);
   },
 
   onGroupCreated: function(groupId) {
@@ -5546,7 +5468,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     closeAllModals();
     renderAll();
     openChatOnMobile();
-    showToast('تم إنشاء المجموعة المشفرة بنجاح', 'success');
+    showToast(_t('تم إنشاء المجموعة المشفرة بنجاح', 'Encrypted group created'), 'success');
   },
 
   onMessageReceived: function(convId, msgJson) {
@@ -5637,7 +5559,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       }
       if (isBrandNew && msg.senderId !== 'me' && !msg.read && !msg.pending && !_notifiedIds.has(String(msg.id)) && Date.now() >= (window._suppressToastUntil || 0) && !chatVisibleNow && !conv.muted) { markMsgNotified(msg.id);
         const contact = getContact(conv.contactId);
-        showToast((contact ? contact.name : 'رسالة جديدة') + ': ' + previewText(msg).slice(0, 40), 'info', 3000);
+        showToast((contact ? contact.name : _t('رسالة جديدة', 'New message')) + ': ' + previewText(msg).slice(0, 40), 'info', 3000);
         playNotificationSound();
       }
     } catch (e) {
@@ -5659,7 +5581,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
     renderConversations();
   },
 
-  onTypingChanged: function(activeConvs) { try { const list = typeof activeConvs === 'string' ? JSON.parse(activeConvs) : (Array.isArray(activeConvs) ? activeConvs : []); uiState.typingConvs = new Set(list); clearTimeout(uiState._typingSafetyTimer); if (uiState.typingConvs.size > 0) { uiState._typingSafetyTimer = setTimeout(() => { uiState.typingConvs.clear(); if (state.activeConversationId) showTypingIndicator(false); }, 4500); } const activeId = state.activeConversationId; if (activeId) { const isTyping = uiState.typingConvs.has(activeId); showTypingIndicator(isTyping); const statusEl = $('#chatStatus'); if (statusEl) { if (isTyping) { statusEl.textContent = 'يكتب الآن...'; statusEl.className = 'chat-header-status online'; } else { const conv = getActiveConv(); const contact = conv ? getContact(conv.contactId) : null; if (conv && (conv.id === 'nearby' || conv.isRoom)) { statusEl.textContent = (contact && contact.status) || 'الأجهزة المتصلة قريباً منك'; statusEl.className = 'chat-header-status online'; } else if (conv && contact) { statusEl.textContent = contact.status || ''; statusEl.className = 'chat-header-status' + (contact.online ? ' online' : ''); } } } } } catch (e) {} }, onAttachmentSaved: function(msgId, ok, msg) { const fb = ok ? (window._t ? window._t('تم حفظ الصورة في المعرض', 'Saved to gallery') : 'تم حفظ الصورة في المعرض') : (window._t ? window._t('تعذر حفظ الصورة', 'Could not save photo') : 'تعذر حفظ الصورة'); showToast(msg || fb); }, onTransferProgress: function(msgId, percent, bytesTransferred, totalBytes) {
+  onTypingChanged: function(activeConvs) { try { const list = typeof activeConvs === 'string' ? JSON.parse(activeConvs) : (Array.isArray(activeConvs) ? activeConvs : []); uiState.typingConvs = new Set(list); clearTimeout(uiState._typingSafetyTimer); if (uiState.typingConvs.size > 0) { uiState._typingSafetyTimer = setTimeout(() => { uiState.typingConvs.clear(); if (state.activeConversationId) showTypingIndicator(false); }, 4500); } const activeId = state.activeConversationId; if (activeId) { const isTyping = uiState.typingConvs.has(activeId); showTypingIndicator(isTyping); const statusEl = $('#chatStatus'); if (statusEl) { if (isTyping) { statusEl.textContent = _t('يكتب الآن...', 'Typing...'); statusEl.className = 'chat-header-status online'; } else { const conv = getActiveConv(); const contact = conv ? getContact(conv.contactId) : null; if (conv && (conv.id === 'nearby' || conv.isRoom)) { statusEl.textContent = (contact && contact.status) || _t('الأجهزة المتصلة قريباً منك', 'Connected devices near you'); statusEl.className = 'chat-header-status online'; } else if (conv && contact) { statusEl.textContent = contact.status || ''; statusEl.className = 'chat-header-status' + (contact.online ? ' online' : ''); } } } } } catch (e) {} }, onAttachmentSaved: function(msgId, ok, msg) { const fb = ok ? (window._t ? window._t('تم حفظ الصورة في المعرض', 'Saved to gallery') : 'تم حفظ الصورة في المعرض') : (window._t ? window._t('تعذر حفظ الصورة', 'Could not save photo') : 'تعذر حفظ الصورة'); showToast(msg || fb); }, onTransferProgress: function(msgId, percent, bytesTransferred, totalBytes) {
     const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
     let matchedConv = null;
     let msg = null;
@@ -5758,7 +5680,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
         myStatus.onclick = () => {
           if (window.KnitNative && window.KnitNative.restartMeshService) {
             window.KnitNative.restartMeshService();
-            showToast('جاري إعادة تشغيل خدمة الشبكة...', 'info', 2000);
+            showToast(_t('جاري إعادة تشغيل خدمة الشبكة...', 'Restarting mesh service...'), 'info', 2000);
           }
         };
       } else {
@@ -5813,7 +5735,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
       if (inc) inc.hidden = true;
     } else if (event === 'incoming') {
       const peer = getContact(peerId);
-      showToast('مكالمة واردة من ' + (peer ? peer.name : 'مجهول'), 'info', 4000);
+      showToast(_t('مكالمة واردة من ', 'Incoming call from ') + (peer ? peer.name : _t('مجهول', 'Unknown')), 'info', 4000);
       if (overlay) {
         const name = (peer && peer.name && peer.name !== 'مجهول') ? peer.name : (peerId || 'مكالمة واردة');
         const av = document.getElementById('callAvatar');
@@ -7239,14 +7161,14 @@ function copyMessage(msgId) {
   const msg = conv?.messages.find(m => m.id === msgId);
   if (!msg) return;
   const text = (msg.text || '').replace(/^\u2063TINY(?::\d+)?\u2063/, '');
-  if (!text) { showToast('لا يوجد نص لنسخه', 'info'); return; }
+  if (!text) { showToast(_t('لا يوجد نص لنسخه', 'No text to copy'), 'info'); return; }
   navigator.clipboard?.writeText(text).then(() => {
-    showToast('تم نسخ النص', 'success');
+    showToast(_t('تم نسخ النص', 'Text copied'), 'success');
   }).catch(() => {
     const ta = document.createElement('textarea');
     ta.value = text; document.body.appendChild(ta); ta.select();
     document.execCommand('copy'); ta.remove();
-    showToast('تم نسخ النص', 'success');
+    showToast(_t('تم نسخ النص', 'Text copied'), 'success');
   });
 }
 function showMessageInfo(msgId) {
@@ -7310,15 +7232,17 @@ function toggleReaction(msgId, emoji) {
 function updateReplyPreview() {
   const el = $('#replyPreview');
   const conv = getActiveConv();
-  if (!uiState.activeReplyTo || !conv) { el.hidden = true; return; }
+  if (!uiState.activeReplyTo || !conv) { el.hidden = true; try { window.KnitNative?.setActiveReplyTo?.(''); } catch (_) {} return; }
   const msg = conv.messages.find(m => m.id === uiState.activeReplyTo);
-  if (!msg) { el.hidden = true; return; }
+  if (!msg) { el.hidden = true; try { window.KnitNative?.setActiveReplyTo?.(''); } catch (_) {} return; }
+  try { window.KnitNative?.setActiveReplyTo?.(String(uiState.activeReplyTo)); } catch (_) {}
   const contact = getContact(conv.contactId);
   const senderName = msg.senderId === 'me' ? state.currentUser.name : contact.name;
   $('#replyPreviewName').textContent = senderName; let rThumb = el.querySelector('.reply-preview-thumb'); if (msg.type === 'image' && msg.data && !msg.viewOnce) { if (!rThumb) { rThumb = document.createElement('img'); rThumb.className = 'reply-preview-thumb'; rThumb.style.cssText = 'width:34px;height:34px;border-radius:6px;object-fit:cover;margin-inline-end:8px;flex-shrink:0;'; el.insertBefore(rThumb, el.firstChild); } rThumb.src = msg.data; rThumb.hidden = false; } else if (rThumb) { rThumb.hidden = true; }
   if (msg.isTiny || /^\u2063TINY/.test(msg.text || '')) { const sc = clampTinyScale(state.settings?.tinyScale ?? 80); const tk = Math.max(0.0005, tinyScaleToPx(sc) / TINY_REF_PX); $('#replyPreviewText').innerHTML = `<span class="tiny-text" data-tiny-scale="${sc}" data-tiny-k="${tk}"><span class="tiny-inner" style="transform:scale(${tk});">${escapeHtml(previewText(msg))}</span></span>`; requestAnimationFrame(() => layoutTinyTexts(el)); } else { $('#replyPreviewText').textContent = previewText(msg); }
   el.hidden = false;
 }
+window.clearActiveReplyFromNative = function() { uiState.activeReplyTo = null; updateReplyPreview(); };
 
 function updateAttachmentPreview() {
   const el = $('#attachmentPreview');
@@ -8037,7 +7961,7 @@ async function sendMediaEditorBatch() {
     closeMediaEditor();
   } catch (err) {
     console.error('sendMediaEditorBatch failed', err);
-    showToast('تعذر إرسال الصور', 'error');
+    showToast(_t('تعذر إرسال الصور', 'Could not send photos'), 'error');
     mediaEditorSending = false;
     syncMediaEditorFooter();
   }
@@ -8137,7 +8061,7 @@ async function toggleRecording() {
     return;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showToast('التسجيل الصوتي يتطلب صلاحية الميكروفون في تطبيق Android', 'error');
+    showToast(_t('التسجيل الصوتي يتطلب صلاحية الميكروفون في تطبيق Android', 'Voice recording requires microphone permission'), 'error');
     return;
   }
   try {
@@ -8187,7 +8111,7 @@ async function toggleRecording() {
     }
     setVoiceRecordingUI(true, false, 0);
   } catch (e) {
-    showToast('تعذر الوصول إلى الميكروفون: تأكد من منح الإذن للتطبيق', 'error');
+    showToast(_t('تعذر الوصول إلى الميكروفون: تأكد من منح الإذن للتطبيق', 'Could not access microphone: check app permissions'), 'error');
   }
 }
 
@@ -9394,7 +9318,7 @@ function initMessageGestures() {
       const msg = conv?.messages.find(m => m.id === viewOnceEl.dataset.viewOnce);
       if (!msg || !msg.viewOnce) return;
       if (msg.viewed) {
-        showToast('تمت مشاهدة هذه الصورة مسبقاً ولا يمكن فتحها مجدداً', 'info', 2400);
+        showToast(_t('تمت مشاهدة هذه الصورة مسبقاً ولا يمكن فتحها مجدداً', 'This photo was already viewed and cannot be opened again'), 'info', 2400);
         return;
       }
       if (window.KnitNative && window.KnitNative.openViewOnceImage) {
@@ -9418,7 +9342,7 @@ function initMessageGestures() {
       const msgId = retryBtn.dataset.retryId;
       if (window.KnitNative) {
         window.KnitNative.retryMessage(msgId);
-        showToast('جاري إعادة الإرسال عبر الشبكة...', 'info');
+        showToast(_t('جاري إعادة الإرسال عبر الشبكة...', 'Resending over mesh...'), 'info');
       }
       return;
     }
@@ -9480,9 +9404,9 @@ function initMessageGestures() {
       const msg = conv?.messages.find(m => m.id === msgId);
       if (msg && msg.data) {
         const audio = new Audio(msg.data);
-        audio.play().catch(() => showToast('تعذر تشغيل الصوت', 'error'));
+        audio.play().catch(() => showToast(_t('تعذر تشغيل الصوت', 'Could not play audio'), 'error'));
       } else {
-        showToast('جاري تنزيل الرسالة الصوتية عبر الشبكة...', 'info');
+        showToast(_t('جاري تنزيل الرسالة الصوتية عبر الشبكة...', 'Downloading voice message over mesh...'), 'info');
       }
       return;
     }
@@ -9517,7 +9441,7 @@ let callInterval = null;
 
 function startCall() {
   const conv = getActiveConv();
-  if (!conv) { showToast('اختر محادثة أولاً', 'error'); return; }
+  if (!conv) { showToast(_t('اختر محادثة أولاً', 'Select a chat first'), 'error'); return; }
   if (window.KnitNative && window.KnitNative.startVoiceCall) {
     window.KnitNative.startVoiceCall(conv.contactId || conv.id);
     return;
@@ -9552,7 +9476,7 @@ function startCall() {
   }
   uiState.call = null;
   overlay.classList.remove('active');
-  showToast('خدمة المكالمات الصوتية غير متاحة خارج تطبيق Android', 'error');
+  showToast(_t('خدمة المكالمات الصوتية غير متاحة خارج تطبيق Android', 'Voice calls are only available in the Android app'), 'error');
 }
 
 function updateCallMicState() {
@@ -10027,13 +9951,13 @@ function bindEvents() {
 
   $('#tinyBtn').addEventListener('click', () => {
     if (uiState.pendingAttachment) {
-      showToast('لا يمكن تفعيل الوضع المصغر مع مرفق', 'error');
+      showToast(_t('لا يمكن تفعيل الوضع المصغر مع مرفق', 'Tiny mode cannot be enabled with an attachment'), 'error');
       return;
     }
     uiState.tinyMode = !uiState.tinyMode;
     updateTinyModeUI();
     $('#msgInput').focus();
-    showToast(uiState.tinyMode ? 'وضع الكتابة المصغر مفعل' : 'عادت الكتابة للحجم الطبيعي', 'info', 1800);
+    showToast(uiState.tinyMode ? _t('وضع الكتابة المصغر مفعل', 'Tiny text mode enabled') : _t('عادت الكتابة للحجم الطبيعي', 'Normal text size restored'), 'info', 1800);
   });
 
   $('#replyCancel').addEventListener('click', () => {
@@ -10054,7 +9978,7 @@ function bindEvents() {
       e.stopPropagation();
       uiState.pendingViewOnce = !uiState.pendingViewOnce;
       updateAttachmentPreview();
-      if (uiState.pendingViewOnce) showToast('الصورة ستُرسل للعرض مرة واحدة فقط', 'info', 1800);
+      if (uiState.pendingViewOnce) showToast(_t('الصورة ستُرسل للعرض مرة واحدة فقط', 'Photo will be sent as View Once'), 'info', 1800);
     });
   }
 
@@ -10480,7 +10404,7 @@ function bindEvents() {
         audio.play().then(() => {
           playBtn.innerHTML = '<svg><use href="#i-pause"/></svg>';
         }).catch(() => {
-          showToast('تعذر تشغيل المعاينة الصوتية', 'error');
+          showToast(_t('تعذر تشغيل المعاينة الصوتية', 'Could not play voice preview'), 'error');
         });
       } else {
         audio.pause();
@@ -10522,7 +10446,7 @@ function bindEvents() {
   $('#fileInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { showToast('حجم الملف كبير جداً (الحد 2MB)', 'error'); return; }
+    if (file.size > 2 * 1024 * 1024) { showToast(_t('حجم الملف كبير جداً (الحد 2MB)', 'File is too large (2MB limit)'), 'error'); return; }
     const reader = new FileReader();
     reader.onloadend = () => {
       uiState.pendingAttachment = { type: 'file', data: reader.result, name: file.name, size: file.size };
@@ -10827,7 +10751,7 @@ function bindEvents() {
         selectedGroupMembers.delete(id);
       } else {
         if (selectedGroupMembers.size >= 7) {
-          showToast('الحد الأقصى للمجموعة هو 8 أعضاء (بما فيهم أنت)', 'error');
+          showToast(_t('الحد الأقصى للمجموعة هو 8 أعضاء (بما فيهم أنت)', 'Group limit is 8 members (including you)'), 'error');
           return;
         }
         selectedGroupMembers.add(id);
@@ -10841,14 +10765,14 @@ function bindEvents() {
     confirmCreateGroupBtn.addEventListener('click', () => {
       const members = Array.from(selectedGroupMembers);
       if (members.length === 0) {
-        showToast('اختر عضواً واحداً على الأقل لإنشاء المجموعة', 'error');
+        showToast(_t('اختر عضواً واحداً على الأقل لإنشاء المجموعة', 'Select at least one member to create a group'), 'error');
         return;
       }
       const groupName = ($('#groupNameInput')?.value || '').trim();
       if (window.KnitNative && window.KnitNative.createGroupChat) {
         window.KnitNative.createGroupChat(JSON.stringify(members), groupName);
       } else {
-        showToast('إنشاء المجموعة المشفرة يتطلب محرك Wavon', 'error');
+        showToast(_t('إنشاء المجموعة المشفرة يتطلب محرك Wavon', 'Creating an encrypted group requires Wavon engine'), 'error');
       }
     });
   }
@@ -10872,7 +10796,7 @@ function bindEvents() {
       } else if (window.KnitNative && window.KnitNative.setNativeSetting) {
         window.KnitNative.setNativeSetting('meshEnabled', 'true');
       }
-      showToast('جاري إعادة تشغيل خدمة الشبكة...', 'info', 2000);
+      showToast(_t('جاري إعادة تشغيل خدمة الشبكة...', 'Restarting mesh service...'), 'info', 2000);
     });
   }
 
@@ -11111,7 +11035,7 @@ function bindEvents() {
   })();
   $('#saveProfileBtn').addEventListener('click', () => {
     const name = $('#profileNameInput').value.trim();
-    if (!name) { showToast('أدخل اسمك', 'error'); return; }
+    if (!name) { showToast(_t('أدخل اسمك', 'Enter your name'), 'error'); return; }
     const bio = $('#profileBioInput').value.trim();
     const btn = $('#saveProfileBtn');
     if (btn) {
@@ -11127,7 +11051,7 @@ function bindEvents() {
       updateUserUI();
       closeAllModals();
       renderAll();
-      showToast('تم حفظ الملف الشخصي', 'success');
+      showToast(_t('تم حفظ الملف الشخصي', 'Profile saved'), 'success');
       if (btn) { btn.disabled = false; btn.textContent = _t('حفظ التعديلات', 'Save Changes'); }
     }
   });
@@ -11212,7 +11136,7 @@ window.closeImageViewer = function(fromBackground) {
       const m = c.messages.find(x => x.id === msgId);
       if (m) { m.viewed = true; m.data = null; m.blobAvailable = false; }
     });
-    if (showAlreadyToast) showToast('تمت مشاهدة هذه الصورة مسبقاً ولا يمكن فتحها مجدداً', 'info', 2400);
+    if (showAlreadyToast) showToast(_t('تمت مشاهدة هذه الصورة مسبقاً ولا يمكن فتحها مجدداً', 'This photo was already viewed and cannot be opened again'), 'info', 2400);
     renderMessages();
   }; 
   $('#imageViewer').addEventListener('click', (e) => { if (e.target === $('#imageViewer') || e.target === $('#imageViewerStage')) window.closeImageViewer(); }); $('#imageViewerClose')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); }); (function() { const img = $('#imageViewerImg'); if (!img) return; let scale = 1, tx = 0, ty = 0, startDist = 0, startScale = 1, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0, mode = null; function applyTransform() { img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; const rBtn = $('#imageViewerReset'); if (rBtn) rBtn.textContent = scale > 1.05 ? `${scale.toFixed(1)}×` : '1:1'; } window._resetImageViewer = function() { scale = 1; tx = 0; ty = 0; applyTransform(); }; $('#imageViewerReset')?.addEventListener('click', (e) => { e.stopPropagation(); window._resetImageViewer(); }); $('#imageViewerSave')?.addEventListener('click', (e) => { e.stopPropagation(); if (window._viewerMsgId && window.KnitNative && window.KnitNative.saveOrOpenAttachment) window.KnitNative.saveOrOpenAttachment(window._viewerMsgId); }); $('#imageViewerReply')?.addEventListener('click', (e) => { e.stopPropagation(); window.closeImageViewer(); if (window._viewerMsgId) startReply(window._viewerMsgId); }); img.addEventListener('click', (e) => e.stopPropagation()); img.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches.length === 2) { mode = 'pinch'; startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); startScale = scale; } else if (e.touches.length === 1 && scale > 1) { mode = 'pan'; panStartX = e.touches[0].clientX; panStartY = e.touches[0].clientY; startTx = tx; startTy = ty; } else { mode = null; } }, { passive: false }); img.addEventListener('touchmove', (e) => { e.stopPropagation(); if (mode === 'pinch' && e.touches.length === 2 && startDist > 0) { e.preventDefault(); const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); scale = Math.min(5, Math.max(1, startScale * (dist / startDist))); if (scale === 1) { tx = 0; ty = 0; } applyTransform(); } else if (mode === 'pan' && e.touches.length === 1 && scale > 1) { e.preventDefault(); tx = startTx + (e.touches[0].clientX - panStartX); ty = startTy + (e.touches[0].clientY - panStartY); applyTransform(); } }, { passive: false }); img.addEventListener('touchend', (e) => { e.stopPropagation(); if (e.touches.length < 2 && mode === 'pinch') mode = null; if (e.touches.length === 0) { mode = null; if (scale <= 1) { scale = 1; tx = 0; ty = 0; applyTransform(); } } }); })(); const _saveScrollDebounced = debounce(() => { if (state.activeConversationId) recordConvScroll(state.activeConversationId, $('#messages')); }, 120);
@@ -11284,12 +11208,12 @@ function showConvContextMenu(convId, x, y) {
       } },
     { label: conv.muted ? _t('إلغاء الكتم', 'Unmute notifications') : _t('كتم الإشعارات', 'Mute notifications'), icon: '#i-bell-off', action: 'mute',
       onClick: () => { conv.muted = !conv.muted; save(); renderAll();
-        showToast(conv.muted ? 'تم كتم الإشعارات' : 'تم إلغاء الكتم', 'success'); } },
+        showToast(conv.muted ? _t('تم كتم الإشعارات', 'Notifications muted') : _t('تم إلغاء الكتم', 'Notifications unmuted'), 'success'); } },
     { label: conv.archived ? _t('إلغاء الأرشفة', 'Unarchive chat') : _t('أرشفة المحادثة', 'Archive chat'), icon: '#i-archive', action: 'archive',
       onClick: () => { conv.archived = !conv.archived;
         if (conv.archived && state.activeConversationId === conv.id) state.activeConversationId = null;
         save(); renderAll();
-        showToast(conv.archived ? 'تم أرشفة المحادثة' : 'تم إلغاء الأرشفة', 'success'); } },
+        showToast(conv.archived ? _t('تم أرشفة المحادثة', 'Chat archived') : _t('تم إلغاء الأرشفة', 'Chat unarchived'), 'success'); } },
     ...(conv.id !== 'nearby' ? [
       { divider: true },
       { label: conv.isGroup ? _t('تفاصيل وأعضاء المجموعة', 'Group details & members') : _t('معلومات الصديق والتحقق من التشفير', 'Contact info & encryption'), icon: '#i-info', action: 'details',
@@ -11309,7 +11233,7 @@ function showConvContextMenu(convId, x, y) {
         } else if (window.KnitNative && window.KnitNative.deleteConversationThread) {
           window.KnitNative.deleteConversationThread(conv.id);
         }
-        save(); renderAll(); showToast('تم مسح سجل الرسائل', 'success');
+        save(); renderAll(); showToast(_t('تم مسح سجل الرسائل', 'Chat history cleared'), 'success');
       }, 'مسح') },
     ...(conv.id !== 'nearby' ? [
       { label: _t('حذف المحادثة', 'Delete chat'), icon: '#i-trash', action: 'delete', danger: true,
@@ -11319,7 +11243,7 @@ function showConvContextMenu(convId, x, y) {
           if (window.KnitNative && window.KnitNative.deleteConversationThread) {
             window.KnitNative.deleteConversationThread(conv.id);
           }
-          save(); renderAll(); showToast('تم حذف المحادثة', 'success');
+          save(); renderAll(); showToast(_t('تم حذف المحادثة', 'Chat deleted'), 'success');
         }, 'حذف') }
     ] : []),
   ];

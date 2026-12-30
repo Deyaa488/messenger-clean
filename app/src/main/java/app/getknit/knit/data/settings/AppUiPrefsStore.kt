@@ -31,6 +31,7 @@ data class AppUiPrefs(
     val swipeBack: Boolean = true,
     val sound: Boolean = true,
     val sendOnEnter: Boolean = true,
+    val lowQualityPhotoUpload: Boolean = false,
     val tinyScale: Int = DEFAULT_TINY_SCALE,
     val tinyOpacity: Int = DEFAULT_TINY_OPACITY,
     val lightWallpaperMode: String = WALLPAPER_PLAIN,
@@ -156,6 +157,7 @@ class AppUiPrefsStore private constructor(
             swipeBack = prefs.getBoolean(KEY_SWIPE_BACK, true),
             sound = prefs.getBoolean(KEY_SOUND, true),
             sendOnEnter = prefs.getBoolean(KEY_SEND_ON_ENTER, true),
+            lowQualityPhotoUpload = prefs.getBoolean(KEY_LOW_QUALITY_PHOTO_UPLOAD, false),
             tinyScale = clampTinyScale(prefs.getInt(KEY_TINY_SCALE, AppUiPrefs.DEFAULT_TINY_SCALE)),
             tinyOpacity = clampTinyOpacity(prefs.getInt(KEY_TINY_OPACITY, AppUiPrefs.DEFAULT_TINY_OPACITY)),
             lightWallpaperMode = lightMode,
@@ -219,6 +221,11 @@ class AppUiPrefsStore private constructor(
     fun setSendOnEnter(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_SEND_ON_ENTER, enabled).apply()
         updateState { it.copy(sendOnEnter = enabled) }
+    }
+
+    fun setLowQualityPhotoUpload(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_LOW_QUALITY_PHOTO_UPLOAD, enabled).apply()
+        updateState { it.copy(lowQualityPhotoUpload = enabled) }
     }
 
     fun setTinyScale(scale: Int) {
@@ -489,6 +496,7 @@ class AppUiPrefsStore private constructor(
         private const val KEY_SWIPE_BACK = "swipe_back"
         private const val KEY_SOUND = "sound"
         private const val KEY_SEND_ON_ENTER = "send_on_enter"
+        private const val KEY_LOW_QUALITY_PHOTO_UPLOAD = "low_quality_photo_upload"
         private const val KEY_TINY_SCALE = "tiny_scale"
         private const val KEY_TINY_OPACITY = "tiny_opacity"
         private const val KEY_LIGHT_WALLPAPER_MODE = "light_wallpaper_mode"
