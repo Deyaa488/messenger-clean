@@ -132,9 +132,6 @@ body {
   box-shadow: var(--shadow-lg); border: 1px solid var(--border-2);
   padding-bottom: var(--kb-inset, 0px);
 }
-body.ime-animating .composer {
-  transition: none !important;
-}
 
 /* ============================================================
    SIDEBAR
@@ -3729,15 +3726,6 @@ body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-
 /* 120Hz Keyboard/IME smoothness: isolate layout and pause expensive glass blur during keyboard slide animation */
 .messages { contain: layout style; }
 .chat-item, .conv-item { contain: layout style; }
-body.ime-transitioning.liquid-glass .chat-header::before,
-body.ime-transitioning.liquid-glass .chat-header > .icon-btn,
-body.ime-transitioning.liquid-glass .chat-header .chat-header-info,
-body.ime-transitioning.liquid-glass .composer,
-body.ime-transitioning.liquid-glass .composer-pill {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  transition: none !important;
-}
 body.liquid-glass.chat-view-active #chatActive:not([hidden]) .chat-header .chat-search-wrap.active {
   background: var(--lg-surface-strong) !important;
   backdrop-filter: var(--lg-blur) !important;
@@ -6975,7 +6963,7 @@ function setLastActiveConv(convId) {
 function recordConvScroll(convId, container) {
   if (!convId || !container) return;
   if (container.clientHeight <= 0 || container.scrollHeight <= 0) return;
-  if (container.offsetParent === null || document.body.classList.contains('ime-transitioning')) return;
+  if (container.offsetParent === null) return;
   if (typeof isChatActuallyVisible === 'function' && !isChatActuallyVisible(convId)) return;
   const distFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
   const atBottom = distFromBottom < 80;
@@ -9321,15 +9309,18 @@ function initViewportListeners() {
   // Single authoritative IME inset entry point driven by Compose WindowInsets.ime
   window.KnitBridge = window.KnitBridge || {};
   window.KnitBridge.onImeInsetChanged = (imeDp) => {
-    const safeDp = Math.max(0, Math.round(Number(imeDp) || 0));
+    const rawDp = Math.max(0, Math.round(Number(imeDp) || 0));
+    const emojiOpen = !!document.getElementById('emojiPicker')?.classList.contains('active');
+    // When emoji keyboard is active, zero out --kb-inset so system keyboard dismiss never double-stacks with emoji keyboard
+    const safeDp = emojiOpen ? 0 : rawDp;
+    if (rawDp > 140) {
+      const clamped = Math.max(268, Math.min(356, rawDp));
+      document.documentElement.style.setProperty('--emoji-kb-height', clamped + 'px');
+    }
     if (safeDp === lastKbInsetDp) return;
     lastKbInsetDp = safeDp;
     document.documentElement.style.setProperty('--kb-inset', safeDp + 'px');
     lockRootScroll();
-    if (safeDp > 140) {
-      const clamped = Math.max(268, Math.min(356, safeDp));
-      document.documentElement.style.setProperty('--emoji-kb-height', clamped + 'px');
-    }
     if (safeDp > 0 && nearBottomBeforeIme) {
       requestAnimationFrame(() => keepMessagesAnchored(true));
     }
@@ -11288,6 +11279,9 @@ function bindEvents() {
     const msgInput = $('#msgInput');
     if (document.activeElement === msgInput) msgInput.blur();
     picker.classList.add('active');
+    if (window.KnitBridge && window.KnitBridge.onImeInsetChanged) {
+      window.KnitBridge.onImeInsetChanged(0);
+    }
     const chatActive = $('#chatActive');
     chatActive?.classList.add('emoji-kb-open');
     setEmojiBtnMode(true);
