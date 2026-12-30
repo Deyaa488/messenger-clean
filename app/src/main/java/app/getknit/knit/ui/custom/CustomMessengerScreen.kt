@@ -582,7 +582,8 @@ fun CustomMessengerScreen(
 
         if (!wasReused || !bridge.isContentLoaded) {
             val initialLang = AppLocaleManager.getLanguage(context)
-            val entryUrl = "file:///android_asset/web/index.html?lang=$initialLang"
+            val initialLg = AppUiPrefsStore.getInstance(context).state.value.liquidGlass
+            val entryUrl = "file:///android_asset/web/index.html?lang=$initialLang&lg=${if (initialLg) "1" else "0"}"
             if (wasReused) {
                 logUi("Retained WebView had not finished booting (isContentLoaded=false) — recovering with reload of $entryUrl")
                 webView.onResume()
@@ -612,9 +613,14 @@ fun CustomMessengerScreen(
         }
     }
     val themeMode = settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.System).value
-    val liquidGlass = settingsStore.liquidGlass.collectAsStateWithLifecycle(initialValue = false).value
+    val initialLiquidGlass = remember(context) { AppUiPrefsStore.getInstance(context).state.value.liquidGlass }
+    val liquidGlass = settingsStore.liquidGlass.collectAsStateWithLifecycle(initialValue = initialLiquidGlass).value
     val amoledMode by bridge.amoledMode.collectAsStateWithLifecycle()
     LaunchedEffect(bridge, liquidGlass) {
+        val prefsStore = AppUiPrefsStore.getInstance(context)
+        if (prefsStore.state.value.liquidGlass != liquidGlass) {
+            prefsStore.setLiquidGlass(liquidGlass)
+        }
         bridge.pushLiquidGlassState(liquidGlass)
     }
     val systemDark = isSystemInDarkTheme()

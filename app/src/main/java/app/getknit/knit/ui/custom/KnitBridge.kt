@@ -410,7 +410,7 @@ class KnitBridge(
     var onOpenNativeMediaEditor: ((List<MediaEditorInput>) -> Unit)? = null
     var onNavigateRoute: ((String, String?) -> Unit)? = null
     var onRequestAudioPermission: (() -> Unit)? = null
-    @Volatile private var liquidGlassEnabled: Boolean = false
+    @Volatile private var liquidGlassEnabled: Boolean = AppUiPrefsStore.getInstance(context).state.value.liquidGlass
     @Volatile private var autoDownloadUpdatesEnabled: Boolean = true
     @Volatile private var preparingShareApp: Boolean = false
 
@@ -1942,6 +1942,49 @@ class KnitBridge(
         val js = "window.KnitBridge && window.KnitBridge.onP2pUpdateState && window.KnitBridge.onP2pUpdateState($escaped);"
         evaluateJs(js)
     }
+
+    @Volatile private var lastNotifSoundMs: Long = 0L
+
+    @JavascriptInterface
+    fun playNotificationSound() {
+        val now = System.currentTimeMillis()
+        if (now - lastNotifSoundMs < 250L) return
+        lastNotifSoundMs = now
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
+                if (am != null) {
+                    if (am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) return@launch
+                    if (am.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION) <= 0) return@launch
+                }
+                val afd = context.resources.openRawResourceFd(app.getknit.knit.R.raw.knit) ?: return@launch
+                val mp = android.media.MediaPlayer()
+                try {
+                    mp.setAudioAttributes(
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build(),
+                    )
+                    mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    afd.close()
+                    mp.setOnCompletionListener { player -> runCatching { player.release() } }
+                    mp.setOnErrorListener { player, _, _ ->
+                        runCatching { player.release() }
+                        true
+                    }
+                    mp.prepare()
+                    mp.start()
+                } catch (e: Exception) {
+                    runCatching { afd.close() }
+                    runCatching { mp.release() }
+                }
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun isLiquidGlassEnabled(): Boolean = liquidGlassEnabled
 
     fun pushLiquidGlassState(enabled: Boolean) {
         liquidGlassEnabled = enabled

@@ -146,7 +146,6 @@ body.ime-animating .composer {
   width: 360px; min-width: 360px;
   display: flex; flex-direction: column;
   background: var(--sidebar-bg);
-  padding-bottom: var(--kb-inset, 0px);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   border-inline-start: 1px solid var(--border);
@@ -4158,6 +4157,28 @@ body.liquid-glass #imageViewerReply {
 </style>
 <script>(function(){try{var p=JSON.parse(localStorage.getItem('knit-ui-prefs-v2')||'{}');var t=p.theme||localStorage.getItem('knit-theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('wavon_amoled_black_v1')==='1')document.documentElement.setAttribute('data-amoled','true');}catch(_){}})();</script></head>
 <body>
+<script>
+(function preInitLiquidGlass() {
+  try {
+    var lg = null;
+    if (window.KnitNative && typeof window.KnitNative.isLiquidGlassEnabled === 'function') {
+      lg = !!window.KnitNative.isLiquidGlassEnabled();
+    }
+    if (lg === null) {
+      var m = /[?&]lg=([01])(?:&|$)/i.exec(window.location.search || '');
+      if (m) lg = (m[1] === '1');
+    }
+    if (lg === null) {
+      lg = (localStorage.getItem('knit_liquid_glass') === '1');
+    }
+    if (lg) {
+      document.body.classList.add('liquid-glass');
+      document.documentElement.setAttribute('data-liquid-glass', '1');
+    }
+    try { localStorage.setItem('knit_liquid_glass', lg ? '1' : '0'); } catch (_) {}
+  } catch (_) {}
+})();
+</script>
 
 <!-- SVG ICON SPRITE -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -5192,6 +5213,7 @@ const NOTIFIED_IDS_KEY = 'knit-notified-ids-v1'; const _notifiedIds = new Set(((
   },
 
   onLiquidGlassChanged: function(enabled) {
+    try { localStorage.setItem('knit_liquid_glass', enabled ? '1' : '0'); } catch (_) {}
     if (typeof applyLiquidGlassAppearance === 'function') {
       applyLiquidGlassAppearance(!!enabled);
     }
@@ -8321,6 +8343,9 @@ function applyWallpaper() {
 let notifyAudioEl = null;
 function playNotificationSound() {
   if (!state.settings.sound) return;
+  if (window.KnitNative && typeof window.KnitNative.playNotificationSound === 'function') {
+    try { window.KnitNative.playNotificationSound(); return; } catch (_) {}
+  }
   try {
     if (!notifyAudioEl) {
       notifyAudioEl = new Audio('sounds/notify.ogg');
@@ -8538,20 +8563,43 @@ function closeChatOnMobile() { if (typeof setPrivacyMode === 'function') setPriv
 /* ============================================================
    VIEWPORT
    ============================================================ */
+function computeEffectiveKbInsetPx(rawImeDp) {
+  const safeRaw = Math.max(0, Math.round(Number(rawImeDp) || 0));
+  if (safeRaw <= 0) return 0;
+  const vv = window.visualViewport;
+  const innerH = window.innerHeight || 0;
+  const vvShrunkPx = (vv && innerH > 0) ? Math.max(0, Math.round(innerH - vv.height)) : 0;
+  const fullH = window._privacyFullH || 0;
+  const layoutShrunkPx = (fullH > 0 && innerH > 0 && fullH > innerH + 60)
+    ? Math.max(0, Math.round(fullH - innerH))
+    : 0;
+  const alreadyShrunk = Math.max(vvShrunkPx, layoutShrunkPx);
+  return Math.max(0, safeRaw - alreadyShrunk);
+}
+function syncEffectiveKbInset() {
+  const rawDp = Number(window._lastRawImeDp || 0);
+  const effective = computeEffectiveKbInsetPx(rawDp);
+  if (effective !== window._lastEffectiveKbInsetDp) {
+    window._lastEffectiveKbInsetDp = effective;
+    document.documentElement.style.setProperty('--kb-inset', effective + 'px');
+  }
+}
 function updateViewportMetrics() {
   if (document.body && document.body.classList.contains('ime-animating')) return;
   const vv = window.visualViewport;
   const h = vv ? vv.height : window.innerHeight;
   document.documentElement.style.setProperty('--app-h', h + 'px');
   const isKeyboardOpen = (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT'));
-  if (!window._privacyFullH || (!isKeyboardOpen && h > window._privacyFullH * 0.88)) {
-    window._privacyFullH = Math.max(window._privacyFullH || 0, h, window.innerHeight);
+  const rawImeOpen = (Number(window._lastRawImeDp || 0) > 40);
+  if (!window._privacyFullH || (!isKeyboardOpen && !rawImeOpen && h > 200)) {
+    window._privacyFullH = Math.max(h, window.innerHeight || 0);
     document.documentElement.style.setProperty('--privacy-full-h', window._privacyFullH + 'px');
   }
   if (isKeyboardOpen && window._privacyFullH && h < window._privacyFullH - 140) {
     const kbH = Math.max(268, Math.min(356, Math.round(window._privacyFullH - h)));
     document.documentElement.style.setProperty('--emoji-kb-height', kbH + 'px');
   }
+  syncEffectiveKbInset();
 }
 function positionPrivacyCharacter() {}
 function initViewportListeners() {
@@ -8621,6 +8669,7 @@ function initViewportListeners() {
   let lastKbInsetDp = -1;
   const applyKbInsetDp = (imeDp, animating) => {
     const safeDp = Math.max(0, Math.round(Number(imeDp) || 0));
+    window._lastRawImeDp = safeDp;
     if (imeAnimSafetyTimer) { clearTimeout(imeAnimSafetyTimer); imeAnimSafetyTimer = null; }
     if (document.body) {
       document.body.classList.toggle('ime-animating', !!animating);
@@ -8634,12 +8683,12 @@ function initViewportListeners() {
     }
     if (safeDp !== lastKbInsetDp) {
       lastKbInsetDp = safeDp;
-      document.documentElement.style.setProperty('--kb-inset', safeDp + 'px');
       if (safeDp > 140) {
         const clamped = Math.max(268, Math.min(356, safeDp));
         document.documentElement.style.setProperty('--emoji-kb-height', clamped + 'px');
       }
     }
+    syncEffectiveKbInset();
     if (!animating) {
       if (imeRafId) cancelAnimationFrame(imeRafId);
       imeRafId = requestAnimationFrame(() => {

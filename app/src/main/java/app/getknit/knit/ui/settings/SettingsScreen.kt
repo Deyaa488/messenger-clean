@@ -5,6 +5,7 @@
 package app.getknit.knit.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -96,6 +97,7 @@ import app.getknit.knit.ui.signout.SignOut
 import app.getknit.knit.ui.signout.SignOutDialog
 import app.getknit.knit.ui.theme.DYNAMIC_COLOR_SUPPORTED
 import app.getknit.knit.ui.theme.THEME_MODE_SUPPORTED
+import app.getknit.knit.ui.theme.AppLocaleManager
 import app.getknit.knit.ui.theme.ThemeMode
 import app.getknit.knit.update.P2pUpdateInstaller
 import app.getknit.knit.update.P2pUpdatePhase
@@ -138,6 +140,8 @@ fun SettingsScreen(
     onOpenChats: () -> Unit = {},
     onOpenRelays: () -> Unit = {},
     onOpenLora: () -> Unit = {},
+    onOpenYourMesh: () -> Unit = {},
+    onOpenDiagnostics: () -> Unit = {},
     onOpenCalls: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenDeveloperInfo: () -> Unit = {},
@@ -162,10 +166,33 @@ fun SettingsScreen(
     // The clone row's "Sign out here": one confirmation, then the wipe (ui/signout/SignOut).
     var showSignOut by remember { mutableStateOf(false) }
     var showShareApp by remember { mutableStateOf(false) }
+    var showP2pStatusDialog by remember { mutableStateOf(false) }
     var preparingShare by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    if (showP2pStatusDialog) {
+        val isEn = AppLocaleManager.getLanguage(context) == AppLocaleManager.LANG_EN
+        val sysDark = isSystemInDarkTheme()
+        val isDark =
+            when (themeMode) {
+                ThemeMode.Dark -> true
+                ThemeMode.Light -> false
+                ThemeMode.System -> sysDark
+            }
+        val dialogPalette =
+            rememberAnimatedAppSettingsPalette(
+                isDark = isDark,
+                isAmoled = isDark && app.getknit.knit.data.settings.AppUiPrefsStore.getInstance(context).state.value.amoledMode,
+            )
+        P2pUpdateStatusDialog(
+            state = p2pUpdateState,
+            autoDownloadEnabled = autoDownloadUpdates,
+            isEn = isEn,
+            palette = dialogPalette,
+            onDismiss = { showP2pStatusDialog = false },
+        )
+    }
     if (showSignOut) {
         SignOutDialog(
             onConfirm = {
@@ -241,6 +268,9 @@ fun SettingsScreen(
         onToggleWifiAware = viewModel::setWifiAwareOn,
         onOpenRelays = onOpenRelays,
         onOpenLora = onOpenLora,
+        onOpenYourMesh = onOpenYourMesh,
+        onOpenDiagnostics = onOpenDiagnostics,
+        onOpenP2pStatusDialog = { showP2pStatusDialog = true },
         onOpenCalls = onOpenCalls,
         onOpenAbout = onOpenAbout,
         onOpenDeveloperInfo = onOpenDeveloperInfo,
@@ -274,6 +304,9 @@ internal fun SettingsScreenContent(
     onToggleWifiAware: (Boolean) -> Unit = {},
     onOpenRelays: () -> Unit,
     onOpenLora: () -> Unit = {},
+    onOpenYourMesh: () -> Unit = {},
+    onOpenDiagnostics: () -> Unit = {},
+    onOpenP2pStatusDialog: () -> Unit = {},
     onOpenCalls: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenDeveloperInfo: () -> Unit = {},
@@ -449,10 +482,25 @@ internal fun SettingsScreenContent(
                         onInstallClick = onInstallReadyUpdate,
                     )
                 }
+                SettingsCardDivider()
+                val isEnAdv = AppLocaleManager.getLanguage(LocalContext.current) == AppLocaleManager.LANG_EN
+                NavigatingRow(
+                    title = if (isEnAdv) "P2P Update Distribution Status" else "حالة توزيع التحديثات P2P",
+                    subtitle =
+                        if (isEnAdv) {
+                            "View installed version, verified chunks, and peer status"
+                        } else {
+                            "عرض الإصدار المثبّت وحالة الحزم والأقران"
+                        },
+                    onClick = onOpenP2pStatusDialog,
+                    modifier = Modifier.testTag("settings_p2p_update_status"),
+                    leadingIcon = Icons.Outlined.SystemUpdate,
+                )
             }
 
-            // Card 2: Connectivity & Radios
-            if (showCalls || showInternetRelays || showLoraRadio || wifiAware || showLowPower) {
+            // Card 2: Connectivity & Radios (Wavon Mesh, Relays, LoRa, Diagnostics, Wi-Fi Aware)
+            run {
+                val isEnMesh = AppLocaleManager.getLanguage(LocalContext.current) == AppLocaleManager.LANG_EN
                 SettingsSectionCard {
                     var hasPrev = false
                     if (showCalls) {
@@ -469,6 +517,33 @@ internal fun SettingsScreenContent(
                         LoraRadioRow(summary = form.lora, onClick = onOpenLora)
                         hasPrev = true
                     }
+                    if (hasPrev) SettingsCardDivider()
+                    NavigatingRow(
+                        title = if (isEnMesh) "Your Mesh" else "حالة شبكتك",
+                        subtitle =
+                            if (isEnMesh) {
+                                "Overview of nearby peers and mesh routing"
+                            } else {
+                                "نظرة عامة على الأجهزة المتصلة والتوجيه"
+                            },
+                        onClick = onOpenYourMesh,
+                        modifier = Modifier.testTag("settings_your_mesh"),
+                        leadingIcon = Icons.Outlined.Wifi,
+                    )
+                    SettingsCardDivider()
+                    NavigatingRow(
+                        title = if (isEnMesh) "Radio & Network Diagnostics" else "تشخيص الراديو والشبكة",
+                        subtitle =
+                            if (isEnMesh) {
+                                "Inspect Bluetooth, Wi-Fi state, and logs"
+                            } else {
+                                "فحص حالة البلوتوث وWi-Fi والسجلات"
+                            },
+                        onClick = onOpenDiagnostics,
+                        modifier = Modifier.testTag("settings_diagnostics"),
+                        leadingIcon = Icons.Outlined.Info,
+                    )
+                    hasPrev = true
                     if (wifiAware) {
                         if (hasPrev) SettingsCardDivider()
                         ToggleRow(

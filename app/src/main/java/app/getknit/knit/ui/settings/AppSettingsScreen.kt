@@ -53,7 +53,6 @@ import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -75,7 +74,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -89,7 +87,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.getknit.knit.data.settings.AppUiPrefs
-import app.getknit.knit.update.P2pUpdateState
 import org.koin.androidx.compose.koinViewModel
 
 /**
@@ -318,12 +315,6 @@ internal fun AppSettingsContent(
         } else {
             prefs.lightWallpaperMode == AppUiPrefs.WALLPAPER_CUSTOM && !prefs.lightWallpaperPath.isNullOrBlank()
         }
-
-    val p2p = uiState.p2pUpdateState
-    val p2pTransferActive = p2p.totalChunks > 0 && p2p.verifiedChunks < p2p.totalChunks
-    val p2pProgressFraction =
-        if (p2p.totalChunks > 0) (p2p.verifiedChunks.toFloat() / p2p.totalChunks.toFloat()).coerceIn(0f, 1f) else 0f
-    val p2pProgressPct = (p2pProgressFraction * 100f).toInt().coerceIn(0, 100)
 
     CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
         Column(
@@ -711,132 +702,20 @@ internal fun AppSettingsContent(
                     }
                 }
 
-                // Group 4: Wavon Mesh & Connectivity
-                item(key = "group_mesh") {
-                    Column {
-                        SettingsGroupTitle(
-                            text = t("شبكة Wavon والاتصال", "Wavon Mesh & Connectivity"),
-                            palette = palette,
-                        )
-                        SettingsCardContainer(palette = palette) {
-                            SettingsNavigationRow(
-                                title = t("مرحّلات الإنترنت", "Internet Relays"),
-                                subtitle = t("إدارة الاتصال عبر مرحّلات الشبكة", "Manage Internet relay connections"),
-                                palette = palette,
-                                onClick = onNavigateRelays,
-                            )
-                            SettingsCardDivider(palette = palette)
-                            SettingsNavigationRow(
-                                title = t("راديو LoRa / Meshtastic", "LoRa / Meshtastic Radio"),
-                                subtitle = t("الاتصال بعيد المدى عبر أجهزة LoRa", "Long-range messaging via LoRa hardware"),
-                                palette = palette,
-                                onClick = onNavigateLora,
-                            )
-                            SettingsCardDivider(palette = palette)
-                            SettingsNavigationRow(
-                                title = t("حالة شبكتك", "Your Mesh"),
-                                subtitle = t("نظرة عامة على الأجهزة المتصلة والتوجيه", "Overview of nearby peers and mesh routing"),
-                                palette = palette,
-                                onClick = onNavigateYourMesh,
-                            )
-                            SettingsCardDivider(palette = palette)
-                            SettingsNavigationRow(
-                                title = t("تشخيص الراديو والشبكة", "Radio & Network Diagnostics"),
-                                subtitle = t("فحص حالة البلوتوث وWi-Fi والسجلات", "Inspect Bluetooth, Wi-Fi state, and logs"),
-                                palette = palette,
-                                onClick = onNavigateDiagnostics,
-                            )
-                        }
-                    }
-                }
-
-                // Group 5: Updates & System
+                // Group 4: System (Mesh, P2P updates, battery & advanced controls live inside Advanced System Settings)
                 item(key = "group_updates_system") {
                     Column {
                         SettingsGroupTitle(
-                            text = t("التحديثات والنظام", "Updates & System"),
+                            text = t("النظام", "System"),
                             palette = palette,
                         )
                         SettingsCardContainer(palette = palette) {
-                            SettingsToggleRow(
-                                title = t("التنزيل التلقائي للتحديثات من الأجهزة القريبة", "Auto-download P2P Updates"),
-                                subtitle =
-                                    t(
-                                        "استقبال وتجميع تحديثات التطبيق تلقائياً عبر الشبكة المحلية",
-                                        "Automatically fetch verified app updates from nearby peers",
-                                    ),
-                                checked = uiState.autoDownloadUpdates,
-                                palette = palette,
-                                onCheckedChange = onAutoDownloadUpdatesChanged,
-                            )
-
-                            // Dynamic P2P transfer progress row (visible only during active transfer)
-                            AnimatedVisibility(
-                                visible = p2pTransferActive,
-                                enter = expandVertically(tween(200)) + fadeIn(tween(180)),
-                                exit = shrinkVertically(tween(180)) + fadeOut(tween(140)),
-                            ) {
-                                Column {
-                                    SettingsCardDivider(palette = palette)
-                                    Column(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .clickable(onClick = onOpenP2pStatusDialog)
-                                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = t("جاري تنزيل تحديث P2P...", "Downloading P2P update..."),
-                                                color = palette.textPrimary,
-                                                fontSize = 13.5.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                            Text(
-                                                text = "$p2pProgressPct%",
-                                                color = palette.accent,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        LinearProgressIndicator(
-                                            progress = { p2pProgressFraction },
-                                            color = palette.accent,
-                                            trackColor = palette.surface3,
-                                            strokeCap = StrokeCap.Round,
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .height(6.dp)
-                                                    .clip(RoundedCornerShape(3.dp)),
-                                        )
-                                    }
-                                }
-                            }
-
-                            SettingsCardDivider(palette = palette)
-                            SettingsNavigationRow(
-                                title = t("حالة توزيع التحديثات P2P", "P2P Update Distribution Status"),
-                                subtitle =
-                                    t(
-                                        "عرض الإصدار المثبّت وحالة الحزم والأقران",
-                                        "View installed version, verified chunks, and peer status",
-                                    ),
-                                palette = palette,
-                                onClick = onOpenP2pStatusDialog,
-                            )
-                            SettingsCardDivider(palette = palette)
                             SettingsNavigationRow(
                                 title = t("إعدادات النظام المتقدمة والبطارية", "Advanced System & Battery Settings"),
                                 subtitle =
                                     t(
-                                        "تحسين البطارية وWi-Fi Aware ووضع الطاقة المنخفضة",
-                                        "Battery optimization, Wi-Fi Aware, and low-power mode",
+                                        "شبكة Wavon والاتصال، التحديثات P2P، البطارية وWi-Fi Aware",
+                                        "Wavon mesh connectivity, P2P updates, battery & Wi-Fi Aware",
                                     ),
                                 palette = palette,
                                 onClick = onNavigateAdvancedSystemSettings,
