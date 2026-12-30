@@ -4244,6 +4244,17 @@ body.liquid-glass #imageViewerReply {
   pointer-events: none;
   z-index: 5;
 }
+.wg-topbar.wg-topbar-bottom {
+  top: auto;
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+.wg-spot-hit {
+  position: fixed;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+  z-index: 2;
+}
 .wg-progress-pill {
   pointer-events: auto;
   display: inline-flex;
@@ -4296,7 +4307,7 @@ body.liquid-glass #imageViewerReply {
   pointer-events: none;
   z-index: 3;
 }
-.wg-stage-wrap.wg-align-bottom { align-items: flex-end; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+.wg-stage-wrap.wg-align-bottom { align-items: flex-end; padding-bottom: max(62px, calc(env(safe-area-inset-bottom) + 52px)); }
 .wg-stage-wrap.wg-align-top { align-items: flex-start; padding-top: max(84px, calc(env(safe-area-inset-top) + 64px)); }
 
 .wg-card {
@@ -14886,18 +14897,20 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="wg-blur-panel" data-wg-backdrop="1" style="top:${bottom}px;left:0;right:0;bottom:0;"></div>
       <div class="wg-blur-panel" data-wg-backdrop="1" style="top:${top}px;left:0;width:${left}px;height:${h}px;"></div>
       <div class="wg-blur-panel" data-wg-backdrop="1" style="top:${top}px;left:${right}px;right:0;height:${h}px;"></div>
+      <div class="wg-spot-hit" id="wgSpotHit" style="top:${top}px;left:${left}px;width:${w}px;height:${h}px;"></div>
       <div class="wg-spot-ring" style="top:${top}px;left:${left}px;width:${w}px;height:${h}px;"></div>
       <div class="wg-arrow" style="top:${arrowTop}px;left:${arrowLeft}px;">${arrowSvg}</div>
     `;
   }
 
-  function buildTopBarHtml(guideId) {
+  function buildTopBarHtml(guideId, spotRect) {
     const idx = SHOWCASE_ORDER.indexOf(guideId);
     const dotsHtml = activeShowcase && idx >= 0
       ? `<div class="wg-progress-pill"><span>${idx + 1}/${SHOWCASE_ORDER.length}</span><span class="wg-progress-dots">${SHOWCASE_ORDER.map((_, i) => `<span class="wg-progress-dot ${i === idx ? 'active' : (i < idx ? 'done' : '')}"></span>`).join('')}</span></div>`
       : '<div class="wg-progress-pill" hidden></div>';
     const vetLabel = tr('أعرف التطبيق بالفعل', 'I already know Wavon');
-    return `<div class="wg-topbar">${dotsHtml}<button type="button" class="wg-veteran-btn" id="wgVeteranBtn">${vetLabel}</button></div>`;
+    const bottomCls = (spotRect && spotRect.top < 96) ? ' wg-topbar-bottom' : '';
+    return `<div class="wg-topbar${bottomCls}">${dotsHtml}<button type="button" class="wg-veteran-btn" id="wgVeteranBtn">${vetLabel}</button></div>`;
   }
 
   function finishCurrent(advanceQueue) {
@@ -14938,7 +14951,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function bindCommonActions() {
+  function bindCommonActions(targetSelector) {
     const vetBtn = document.getElementById('wgVeteranBtn');
     if (vetBtn) vetBtn.addEventListener('click', dismissAsVeteran);
     overlay.querySelectorAll('[data-wg-next]').forEach(btn => {
@@ -14947,38 +14960,51 @@ document.addEventListener('DOMContentLoaded', () => {
     overlay.querySelectorAll('[data-wg-close]').forEach(btn => {
       btn.addEventListener('click', () => finishCurrent(false));
     });
+    const spotHit = document.getElementById('wgSpotHit');
+    if (spotHit) {
+      spotHit.addEventListener('click', () => {
+        if (activeShowcase) {
+          finishCurrent(true);
+          return;
+        }
+        const sel = targetSelector;
+        finishCurrent(false);
+        if (sel) {
+          const el = document.querySelector(sel);
+          if (el) el.click();
+        }
+      });
+    }
   }
 
   /* ---- GUIDE 1: PROFILE SPOTLIGHT ---- */
   function renderProfileGuide() {
     const rect = getVisibleRect('#profileBtn');
     const alignClass = rect ? (rect.bottom < window.innerHeight * 0.45 ? 'wg-align-bottom' : 'wg-align-top') : '';
+    const actionsHtml = activeShowcase
+      ? `<button type="button" class="wg-hero-btn" data-wg-next="1">${tr('التالي', 'Next')}</button>`
+      : `<button type="button" class="wg-hero-btn" id="wgOpenProfileNow">${tr('تغيير الآن', 'Edit Now')}</button>
+         <div class="wg-sec-row">
+           <button type="button" class="wg-sec-btn" data-wg-next="1">${tr('لاحقاً', 'Later')}</button>
+         </div>`;
     overlay.innerHTML = `
       ${buildBackdropHtml(rect)}
-      ${buildTopBarHtml('profile')}
+      ${buildTopBarHtml('profile', rect)}
       <div class="wg-stage-wrap ${alignClass}">
         <div class="wg-card" dir="${isEn() ? 'ltr' : 'rtl'}">
           <div class="wg-badge">${tr('ملفك الشخصي', 'Your Profile')}</div>
           <h3 class="wg-title">${tr('خصّص صورتك واسمك', 'Personalize your photo & name')}</h3>
           <p class="wg-desc">${tr('اضغط على صورتك في الأعلى لإضافة صورة شخصية وتعديل اسمك حتى يتعرف عليك أصدقاؤك بسهولة.', 'Tap your avatar at the top to add a profile photo and edit your name so friends recognize you easily.')}</p>
-          <div class="wg-actions">
-            <button type="button" class="wg-hero-btn" id="wgOpenProfileNow">${tr('تغيير الآن', 'Edit Now')}</button>
-            <div class="wg-sec-row">
-              <button type="button" class="wg-sec-btn" data-wg-next="1">${activeShowcase ? tr('التالي', 'Next') : tr('لاحقاً', 'Later')}</button>
-            </div>
-          </div>
+          <div class="wg-actions">${actionsHtml}</div>
         </div>
       </div>`;
-    bindCommonActions();
+    bindCommonActions('#profileBtn');
     const openBtn = document.getElementById('wgOpenProfileNow');
     if (openBtn) {
       openBtn.addEventListener('click', () => {
-        const wasShowcase = activeShowcase;
-        finishCurrent(wasShowcase);
-        if (!wasShowcase) {
-          const pBtn = document.getElementById('profileBtn');
-          if (pBtn) pBtn.click();
-        }
+        finishCurrent(false);
+        const pBtn = document.getElementById('profileBtn');
+        if (pBtn) pBtn.click();
       });
     }
   }
@@ -14989,7 +15015,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const alignClass = rect ? (rect.bottom < window.innerHeight * 0.45 ? 'wg-align-bottom' : 'wg-align-top') : '';
     overlay.innerHTML = `
       ${buildBackdropHtml(rect)}
-      ${buildTopBarHtml('settings')}
+      ${buildTopBarHtml('settings', rect)}
       <div class="wg-stage-wrap ${alignClass}">
         <div class="wg-card" dir="${isEn() ? 'ltr' : 'rtl'}">
           <div class="wg-badge">${tr('الإعدادات', 'Settings')}</div>
@@ -15000,7 +15026,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
       </div>`;
-    bindCommonActions();
+    bindCommonActions('#settingsBtn');
   }
 
   /* ---- GUIDE 3: P2P MESH CINEMATIC MORPH ANIMATION ---- */
@@ -15257,7 +15283,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const alignClass = rect ? 'wg-align-top' : '';
     overlay.innerHTML = `
       ${buildBackdropHtml(rect)}
-      ${buildTopBarHtml('tinyText')}
+      ${buildTopBarHtml('tinyText', rect)}
       <div class="wg-stage-wrap ${alignClass}">
         <div class="wg-card" dir="${isEn() ? 'ltr' : 'rtl'}">
           <div class="wg-badge">${tr('الكتابة الصغيرة • Tiny Text', 'Tiny Text')}</div>
@@ -15338,7 +15364,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const alignClass = rect ? 'wg-align-top' : '';
     overlay.innerHTML = `
       ${buildBackdropHtml(rect)}
-      ${buildTopBarHtml('viewOnce')}
+      ${buildTopBarHtml('viewOnce', rect)}
       <div class="wg-stage-wrap ${alignClass}">
         <div class="wg-card" dir="${isEn() ? 'ltr' : 'rtl'}">
           <div class="wg-badge">${tr('العرض لمرة واحدة • View Once', 'View Once')}</div>
@@ -15540,6 +15566,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Auto-close any active guide if page hides (marking seen safely)
   window.addEventListener('pagehide', () => { if (activeGuide) finishCurrent(false); });
+
+  // Keep spotlight geometry aligned on screen rotation / resize
+  let _wgResizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (!activeGuide) return;
+    if (_wgResizeTimer) clearTimeout(_wgResizeTimer);
+    _wgResizeTimer = setTimeout(() => {
+      _wgResizeTimer = null;
+      if (activeGuide && (activeGuide === 'profile' || activeGuide === 'settings')) {
+        showGuideNow(activeGuide, { force: true });
+      }
+    }, 120);
+  });
 
   // Run startup proactive evaluation gently after initial UI settles
   schedule(() => window.WavonGuide.evaluateProactiveStartup(), 1800);
