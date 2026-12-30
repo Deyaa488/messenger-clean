@@ -718,7 +718,8 @@ img.emoji {
   30% { transform: translateY(-6px); opacity: 1; }
 }
 
-.search-highlight { background: rgba(255,214,10,0.4); border-radius: 3px; }
+.search-highlight { background: rgba(255,214,10,0.4); border-radius: 3px; padding: 0 2px; }
+.search-highlight.search-highlight-active { background: rgba(255,214,10,0.85); color: #111; box-shadow: 0 0 0 2px rgba(255,214,10,0.55); }
 
 /* ============================================================
    COMPOSER
@@ -1164,7 +1165,7 @@ input[type="range"].slider::-moz-range-thumb {
 .context-menu {
   position: fixed; background: var(--modal-bg);
   border-radius: 12px; box-shadow: var(--shadow-lg);
-  padding: 5px; z-index: 200; min-width: 190px;
+  padding: 5px; z-index: 950; min-width: 190px;
   border: 1px solid var(--border); display: none;
   animation: menuIn 0.15s var(--ease); transform-origin: top;
 }
@@ -4306,7 +4307,7 @@ body.liquid-glass #imageViewerReply {
         <button class="icon-btn" id="chatMoreBtn" title="خيارات" data-i18n-title-ar="خيارات" data-i18n-title-en="More options"><svg><use href="#i-more"/></svg></button>
 
         <div class="chat-search-wrap" id="chatSearchWrap">
-          <input id="chatSearchInput" placeholder="ابحث في الرسائل..." data-i18n-placeholder-ar="ابحث في الرسائل..." data-i18n-placeholder-en="Search in messages..." />
+          <input id="chatSearchInput" type="search" enterkeyhint="search" placeholder="ابحث في الرسائل..." data-i18n-placeholder-ar="ابحث في الرسائل..." data-i18n-placeholder-en="Search in messages..." />
           <button class="icon-btn" id="chatSearchClose"><svg><use href="#i-close"/></svg></button>
         </div>
       </header>
@@ -6943,7 +6944,7 @@ function confirmDialog(title, text, onOk, okText = (document.documentElement.lan
 /* ============================================================
    CONTEXT MENU — base
    ============================================================ */
-function showContextMenu(x, y, items) {
+function showContextMenu(x, y, items, anchorEl) {
   const menu = $('#contextMenu');
   menu.innerHTML = items.map(it => {
     if (it.divider) return `<div class="context-divider"></div>`;
@@ -6953,7 +6954,7 @@ function showContextMenu(x, y, items) {
     </button>`;
   }).join('');
   menu.classList.add('active');
-  positionContextMenuSafely(menu, x, y);
+  positionContextMenuSafely(menu, x, y, null, anchorEl);
   uiState.activeContext = { items, resolve: (action) => {
     const it = items.find(i => i.action === action);
     if (it && it.onClick) it.onClick();
@@ -9877,6 +9878,36 @@ function bindEvents() {
   $('#backBtn').addEventListener('click', closeChatOnMobile);
   $('#callBtn').addEventListener('click', startCall);
 
+  function jumpToNextChatSearchMatch() {
+    const inp = $('#chatSearchInput');
+    const rawQ = inp ? inp.value : '';
+    const trimmed = rawQ.trim();
+    if (!trimmed) return;
+    if (uiState.chatSearch !== rawQ) {
+      uiState.chatSearch = rawQ;
+      uiState.chatSearchIndex = -1;
+      renderMessages();
+    }
+    const matches = Array.from(document.querySelectorAll('#messages .msg')).filter(m => m.querySelector('mark.search-highlight'));
+    if (!matches.length) {
+      showToast(_t('لم يتم العثور على نتائج', 'No matches found'), 'info', 1800);
+      return;
+    }
+    const nextIdx = (typeof uiState.chatSearchIndex === 'number' && uiState.chatSearchIndex >= 0)
+      ? (uiState.chatSearchIndex + 1) % matches.length
+      : 0;
+    uiState.chatSearchIndex = nextIdx;
+    document.querySelectorAll('#messages mark.search-highlight-active').forEach(el => el.classList.remove('search-highlight-active'));
+    const targetMsg = matches[nextIdx];
+    const marks = targetMsg.querySelectorAll('mark.search-highlight');
+    marks.forEach(m => m.classList.add('search-highlight-active'));
+    targetMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    targetMsg.classList.remove('reply-target');
+    void targetMsg.offsetWidth;
+    targetMsg.classList.add('reply-target');
+    setTimeout(() => targetMsg.classList.remove('reply-target'), 1500);
+  }
+
   $('#chatSearchBtn').addEventListener('click', () => {
     $('#chatSearchWrap').classList.add('active');
     setTimeout(() => $('#chatSearchInput').focus(), 50);
@@ -9885,18 +9916,27 @@ function bindEvents() {
     $('#chatSearchWrap').classList.remove('active');
     $('#chatSearchInput').value = '';
     uiState.chatSearch = '';
+    uiState.chatSearchIndex = -1;
     renderMessages();
   });
   $('#chatSearchInput').addEventListener('input', debounce((e) => {
     uiState.chatSearch = e.target.value;
+    uiState.chatSearchIndex = -1;
     renderMessages();
   }, 200));
+  $('#chatSearchInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      jumpToNextChatSearchMatch();
+    }
+  });
 
   $('#chatMoreBtn').addEventListener('click', (e) => {
     const conv = getActiveConv();
     if (!conv) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    showConvContextMenu(conv.id, rect.left, rect.bottom + 6);
+    const btn = e.currentTarget;
+    const rect = btn.getBoundingClientRect();
+    showConvContextMenu(conv.id, rect.left, rect.bottom + 6, btn);
   });
 
   const sendTypingThrottled = debounce(() => {
@@ -11244,7 +11284,7 @@ window.addEventListener('pagehide', () => { if (state.activeConversationId) reco
 /* ============================================================
    CONVERSATION CONTEXT MENU
    ============================================================ */
-function showConvContextMenu(convId, x, y) {
+function showConvContextMenu(convId, x, y, anchorEl) {
   const conv = getConversation(convId);
   if (!conv) return;
   const items = [
@@ -11296,7 +11336,7 @@ function showConvContextMenu(convId, x, y) {
         }, 'حذف') }
     ] : []),
   ];
-  showContextMenu(x, y, items);
+  showContextMenu(x, y, items, anchorEl);
 }
 
 /* ============================================================
@@ -13442,27 +13482,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  window.positionContextMenuSafely = function(menu, x, y, msgId) {
+  window.positionContextMenuSafely = function(menu, x, y, msgId, anchorEl) {
     if (!menu) return;
     const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const mw = menu.offsetWidth || menu.getBoundingClientRect().width || 220;
+    const mh = menu.offsetHeight || menu.getBoundingClientRect().height || 200;
+
+    // Anchored button menu (e.g., #chatMoreBtn 3-dots): always open cleanly right below the button,
+    // never getting pushed down by photos or message bubbles underneath.
+    if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+      const aRect = anchorEl.getBoundingClientRect();
+      const isRtl = document.documentElement.dir === 'rtl';
+      let px = isRtl ? aRect.left : (aRect.right - mw);
+      let py = aRect.bottom + 6;
+      if (py + mh > vh - 12) {
+        py = Math.max(12, aRect.top - mh - 6);
+      }
+      px = Math.max(12, Math.min(px, vw - mw - 12));
+      py = Math.max(12, Math.min(py, vh - mh - 12));
+      menu.style.left = Math.round(px) + 'px';
+      menu.style.top = Math.round(py) + 'px';
+      return;
+    }
+
     const headerEl = document.querySelector('.chat-header');
     const composerEl = document.querySelector('.composer');
     const topSafe = (headerEl && headerEl.offsetHeight ? headerEl.getBoundingClientRect().bottom : 56) + 8;
     const bottomSafe = (composerEl && composerEl.offsetHeight ? composerEl.getBoundingClientRect().top : vh - 64) - 8;
     const usableBottom = Math.max(topSafe + 120, Math.min(vh - 12, bottomSafe));
 
-    const mw = menu.offsetWidth || menu.getBoundingClientRect().width || 220;
-    const mh = menu.offsetHeight || menu.getBoundingClientRect().height || 200;
-
     let bubbleEl = null;
     if (msgId) {
       const safeId = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(msgId)) : String(msgId).replace(/"/g, '\"');
       const msgWrap = document.querySelector(`.msg[data-msg-id="${safeId}"]`);
       bubbleEl = msgWrap ? (msgWrap.querySelector('.msg-bubble') || msgWrap) : null;
-    }
-    if (!bubbleEl && document.elementsFromPoint) {
-      bubbleEl = document.elementsFromPoint(x, y).map(el => el.closest && el.closest('.msg-bubble, .msg')).find(Boolean) || null;
+      if (!bubbleEl && document.elementsFromPoint) {
+        bubbleEl = document.elementsFromPoint(x, y).map(el => el.closest && el.closest('.msg-bubble, .msg')).find(Boolean) || null;
+      }
     }
 
     let px, py;
