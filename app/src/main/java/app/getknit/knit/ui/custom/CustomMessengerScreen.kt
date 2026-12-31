@@ -643,7 +643,11 @@ fun CustomMessengerScreen(
             }
         }
     }
-    val themeMode = settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.System).value
+    val initialThemeMode =
+        remember(context) {
+            if (AppUiPrefsStore.getInstance(context).state.value.isDark) ThemeMode.Dark else ThemeMode.Light
+        }
+    val themeMode = settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = initialThemeMode).value
     val initialLiquidGlass = remember(context) { AppUiPrefsStore.getInstance(context).state.value.liquidGlass }
     val liquidGlass = settingsStore.liquidGlass.collectAsStateWithLifecycle(initialValue = initialLiquidGlass).value
     val amoledMode by bridge.amoledMode.collectAsStateWithLifecycle()

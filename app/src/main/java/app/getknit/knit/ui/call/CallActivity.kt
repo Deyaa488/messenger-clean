@@ -7,6 +7,7 @@ import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.location.LocationManager
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -485,19 +486,45 @@ class CallActivity :
             Manifest.permission.ACCESS_FINE_LOCATION
         }
 
-    private fun requestAndStartHotspot(callId: String, peerId: String) {
-        val perm = hotspotPermission()
-        if (ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED) {
-            callHotspot?.startHosting(callId, peerId)
+    private fun isLocationEnabled(): Boolean {
+        val lm = getSystemService(LocationManager::class.java) ?: return true
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            lm.isLocationEnabled
         } else {
-            pendingHotspotCallId = callId
-            pendingHotspotPeerId = peerId
-            hotspotPermRequest.launch(perm)
+            lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
         }
     }
 
+    private fun requestAndStartHotspot(callId: String, peerId: String) {
+        val perm = hotspotPermission()
+        if (ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) {
+            pendingHotspotCallId = callId
+            pendingHotspotPeerId = peerId
+            hotspotPermRequest.launch(perm)
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && !isLocationEnabled()) {
+            val isAr = resources.configuration.locales[0].language == "ar"
+            Toast.makeText(
+                this,
+                if (isAr) "فعّل الموقع (GPS) أولاً لتشغيل نقطة الاتصال" else "Turn on Location (GPS) to start a local hotspot",
+                Toast.LENGTH_LONG,
+            ).show()
+            runCatching { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+            return
+        }
+        callHotspot?.startHosting(callId, peerId)
+    }
+
     private fun openWifiSettings() {
-        runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+        val opened =
+            runCatching {
+                startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+                true
+            }.getOrDefault(false)
+        if (!opened) {
+            runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+        }
     }
 
     override fun onDestroy() {
@@ -691,7 +718,8 @@ internal fun CallScreen(
                     !walkieUp &&
                         phase != null &&
                         phase != CallPhase.Ended &&
-                        (hotspotState.phase != CallHotspotPhase.Idle || (!hotspotState.hasLocalLan && route == null))
+                        phase != CallPhase.Connected &&
+                        (hotspotState.phase != CallHotspotPhase.Idle || route == null)
                 if (showOfflineHotspotCard) {
                     CallOfflineHotspotCard(
                         hotspotState = hotspotState,
@@ -977,79 +1005,39 @@ private fun CallOfflineHotspotCard(
         when (phase) {
             CallHotspotPhase.Idle ->
                 if (isAr) {
-                    "لكي تتمكن من التحدث مع صديقك بدون إنترنت، يرجى الاتصال بنفس الواي فاي أو إنشاء نقطة اتصال (بث واي فاي) بدون إنترنت."
+                    "للتحدث بالصوت، ليبث أحدكما نقطة اتصال (بدون إنترنت) أو اتصلا بنفس الواي فاي."
                 } else {
-                    "To talk with your friend without internet, please connect to the same Wi-Fi or create a local Wi-Fi hotspot (no internet needed)."
+                    "To talk, one of you should turn on a hotspot (no internet needed) or connect to the same Wi-Fi."
                 }
 
             CallHotspotPhase.StartingHotspot ->
-                if (isAr) "جارٍ تشغيل نقطة الاتصال المحلية بدون إنترنت…" else "Starting local Wi-Fi hotspot (no internet needed)…"
+                if (isAr) "جارٍ بث نقطة الاتصال…" else "Starting hotspot…"
 
             CallHotspotPhase.HostingWaitingAck ->
-                if (isAnswered) {
-                    if (isAr) {
-                        "تم بث الشبكة — جارٍ إرسال بيانات الاتصال تلقائياً لصديقك… انتظر لحظات لربط الصوت"
-                    } else {
-                        "Hotspot active — sending connection details automatically… please wait a moment for audio"
-                    }
-                } else {
-                    if (isAr) {
-                        "تم بث الشبكة — جارٍ إرسال بيانات الاتصال تلقائياً للهاتف الآخر…"
-                    } else {
-                        "Hotspot active — sending connection details automatically to your friend…"
-                    }
-                }
+                if (isAr) "تم البث — جارٍ الربط التلقائي…" else "Hotspot active — connecting peer…"
 
             CallHotspotPhase.HostingPeerReady ->
                 if (isAnswered) {
-                    if (isAr) {
-                        "استلم صديقك بيانات الشبكة وجارٍ ربط الصوت الآن… انتظر لحظات"
-                    } else {
-                        "Your friend received the hotspot details — linking voice audio now… please wait a moment"
-                    }
+                    if (isAr) "جارٍ ربط الصوت… انتظر لحظات" else "Linking audio… wait a moment"
                 } else {
-                    if (isAr) {
-                        "استلم صديقك بيانات الشبكة وجارٍ الاتصال التلقائي — فور الإجابة سيعمل الصوت مباشرة"
-                    } else {
-                        "Your friend received the hotspot details and is joining automatically — audio will start as soon as they answer"
-                    }
+                    if (isAr) "تم الربط — الصوت جاهز فور الإجابة" else "Linked — audio ready on answer"
                 }
 
             CallHotspotPhase.JoiningPeerHotspot ->
-                if (isAnswered) {
-                    if (isAr) {
-                        "جارٍ الاتصال التلقائي بشبكة صديقك وربط الصوت… انتظر لحظات"
-                    } else {
-                        "Automatically joining your friend's hotspot and linking audio… please wait a moment"
-                    }
-                } else {
-                    if (isAr) {
-                        "جارٍ الاتصال التلقائي بشبكة صديقك لتجهيز الصوت فور الإجابة…"
-                    } else {
-                        "Automatically joining your friend's hotspot so audio is ready on answer…"
-                    }
-                }
+                if (isAr) "جارٍ الاتصال بشبكة صديقك…" else "Joining peer hotspot…"
 
             CallHotspotPhase.JoinedPeerHotspot ->
                 if (isAnswered) {
-                    if (isAr) {
-                        "تم الاتصال بشبكة صديقك — جارٍ تفعيل الصوت الآن…"
-                    } else {
-                        "Connected to your friend's hotspot — activating audio now…"
-                    }
+                    if (isAr) "تم الاتصال — جارٍ تفعيل الصوت…" else "Connected — starting audio…"
                 } else {
-                    if (isAr) {
-                        "تم الاتصال بشبكة صديقك — الصوت جاهز فور الإجابة"
-                    } else {
-                        "Connected to your friend's hotspot — audio is ready as soon as you answer"
-                    }
+                    if (isAr) "تم الاتصال — الصوت جاهز فور الإجابة" else "Connected — audio ready on answer"
                 }
 
             CallHotspotPhase.Failed ->
                 if (isAr) {
-                    "تعذّر تشغيل أو ربط نقطة الاتصال تلقائياً. يمكنك إعادة المحاولة أو فتح إعدادات الواي فاي للاتصال بنفس الشبكة."
+                    "تعذّر البث التلقائي على هذا الهاتف. شغّل نقطة الاتصال من الإعدادات أو اتصلا بنفس الواي فاي."
                 } else {
-                    "Automatic hotspot setup couldn't finish on this device. You can retry or open Wi-Fi settings to join the same network."
+                    "Auto hotspot isn't supported on this device. Open settings to turn on hotspot or Wi-Fi."
                 }
         }
 
@@ -1082,7 +1070,8 @@ private fun CallOfflineHotspotCard(
                 }
                 Text(
                     text = bodyText,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -1096,7 +1085,7 @@ private fun CallOfflineHotspotCard(
                     ) {
                         Icon(Icons.Outlined.WifiTethering, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(if (isAr) "بث نقطة اتصال للمكالمة" else "Start Call Hotspot")
+                        Text(if (isAr) "بث نقطة اتصال" else "Start Hotspot")
                     }
                 }
 
@@ -1108,7 +1097,7 @@ private fun CallOfflineHotspotCard(
                         horizontalArrangement = Arrangement.End,
                     ) {
                         TextButton(onClick = onStopHotspot) {
-                            Text(if (isAr) "إيقاف البث" else "Stop Hotspot")
+                            Text(if (isAr) "إيقاف البث" else "Stop")
                         }
                     }
                 }
@@ -1119,18 +1108,18 @@ private fun CallOfflineHotspotCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Button(
+                            onClick = onOpenWifiSettings,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(if (isAr) "إعدادات الشبكة" else "Network Settings")
+                        }
+                        OutlinedButton(
                             onClick = onStartHotspot,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                         ) {
                             Text(if (isAr) "إعادة المحاولة" else "Retry")
-                        }
-                        OutlinedButton(
-                            onClick = onOpenWifiSettings,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text(if (isAr) "إعدادات الواي فاي" else "Wi-Fi Settings")
                         }
                     }
                 }
@@ -1149,12 +1138,13 @@ private fun CallOfflineInfoDialog(
     onDismiss: () -> Unit,
 ) {
     val isAr = LocalContext.current.resources.configuration.locales[0].language == "ar"
+    var expanded by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Info, contentDescription = null) },
         title = {
             Text(
-                text = if (isAr) "معلومات الاتصال بدون إنترنت" else "Offline Call Info",
+                text = if (isAr) "معلومات الاتصال" else "Call Info",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -1164,44 +1154,45 @@ private fun CallOfflineInfoDialog(
                 Text(
                     text =
                         if (isAr) {
-                            "• يصل رنين المكالمة عبر البلوتوث لتنبيه صديقك حتى بدون واي فاي أو إنترنت."
+                            "للتحدث بالصوت بدون إنترنت، يجب أن يكون الهاتفان على نفس الواي فاي أو يبث أحدهما نقطة اتصال (بدون إنترنت)."
                         } else {
-                            "• Call ringing travels over Bluetooth to alert your friend even without Wi-Fi or internet."
+                            "To talk without internet, both phones need the same Wi-Fi, or one phone can broadcast a hotspot (no internet needed)."
                         },
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Text(
-                    text =
-                        if (isAr) {
-                            "• لكي تتمكن من التحدث بالصوت المباشر، يجب أن يتصل الهاتفان بنفس شبكة الواي فاي أو يقوم أحدهما ببث نقطة اتصال محلية بدون إنترنت."
+                if (expanded) {
+                    Text(
+                        text =
+                            if (isAr) {
+                                "• الرنين يصل عبر البلوتوث لتنبيه الطرف الآخر فوراً حتى بدون واي فاي.\n" +
+                                    "• عند بث نقطة اتصال من أي من الهاتفين، يتصل الطرف الآخر بها ليبدأ الصوت المباشر فوراً.\n" +
+                                    "• لا تحتاج لبيانات إنترنت أبداً — نقطة الاتصال تُستخدم فقط لربط الهاتفين محلياً وتُغلق بعد انتهاء المكالمة."
+                            } else {
+                                "• Ringing travels over Bluetooth so your friend is alerted even without Wi-Fi.\n" +
+                                    "• Once either phone broadcasts a hotspot and the other joins, live voice flows directly.\n" +
+                                    "• No mobile data or internet is required — the hotspot is local only and closes when the call ends."
+                            },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(
+                    onClick = { expanded = !expanded },
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(
+                        if (expanded) {
+                            if (isAr) "عرض أقل" else "Show less"
                         } else {
-                            "• For live two-way voice, both phones need the same Wi-Fi network, or either phone can broadcast a local hotspot without internet."
+                            if (isAr) "التعرف على المزيد" else "Learn more"
                         },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text =
-                        if (isAr) {
-                            "• عند الضغط على «بث نقطة اتصال للمكالمة» من أي من الهاتفين، يتم إنشاء شبكة مؤقتة وإرسال بياناتها مشفّرة عبر البلوتوث تلقائياً ليتم ربط الهاتف الآخر مباشرة دون إدخال كلمة سر."
-                        } else {
-                            "• Tapping \"Start Call Hotspot\" on either phone creates a temporary local Wi-Fi network and sends its encrypted credentials over Bluetooth so the other phone joins automatically."
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text =
-                        if (isAr) {
-                            "• إذا تم الرد قبل اكتمال ربط الشبكة، انتظر لحظات فقط وسيتصل الصوت تلقائياً؛ وتُغلق الشبكة المؤقتة فور إنهاء المكالمة."
-                        } else {
-                            "• If answered before Wi-Fi finishes linking, wait a few moments and audio will connect automatically. The temporary hotspot closes as soon as the call ends."
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(if (isAr) "فهمت" else "Got it")
+                Text(if (isAr) "حسناً" else "OK")
             }
         },
     )

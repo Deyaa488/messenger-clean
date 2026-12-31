@@ -9255,9 +9255,10 @@ function initViewportListeners() {
   const inputEl = document.getElementById('msgInput');
   let lastMsgsHeight = msgsEl ? msgsEl.clientHeight : 0;
   let nearBottomBeforeIme = true;
-  let lastKbInsetDp = -1;
+  let lastKbInsetDp = 0;
+  let imeTransitionUntil = 0;
 
-  const isNearBottom = (el) => !el || (el.scrollHeight - el.scrollTop - el.clientHeight) <= 120;
+  const isNearBottom = (el) => !el || (el.scrollHeight - el.scrollTop - el.clientHeight) <= 140;
 
   const lockRootScroll = () => {
     if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
@@ -9265,28 +9266,32 @@ function initViewportListeners() {
     if (document.body && document.body.scrollTop !== 0) document.body.scrollTop = 0;
   };
 
-  const keepMessagesAnchored = (forceBottom) => {
+  const keepMessagesAnchored = (deltaFallback) => {
     const el = document.getElementById('messages');
     if (!el || !state.activeConversationId) return;
     const newH = el.clientHeight;
-    if (forceBottom || nearBottomBeforeIme) {
+    const heightDelta = (lastMsgsHeight > 0 && newH > 0) ? (lastMsgsHeight - newH) : 0;
+    const shift = heightDelta > 0 ? heightDelta : (deltaFallback > 0 ? deltaFallback : 0);
+    if (nearBottomBeforeIme) {
       el.scrollTop = el.scrollHeight;
       if (typeof updateScrollToBottomBtn === 'function') updateScrollToBottomBtn();
-    } else if (lastMsgsHeight > 0 && newH > 0 && newH < lastMsgsHeight) {
-      el.scrollTop += (lastMsgsHeight - newH);
+    } else if (shift > 0) {
+      el.scrollTop = Math.min(el.scrollHeight, el.scrollTop + shift);
     }
     if (newH > 0) lastMsgsHeight = newH;
   };
 
   if (msgsEl) {
     msgsEl.addEventListener('scroll', () => {
+      // Ignore transient scroll events emitted while the keyboard is actively resizing #messages
+      if (Date.now() < imeTransitionUntil) return;
       nearBottomBeforeIme = isNearBottom(msgsEl);
     }, { passive: true });
     if (typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(() => {
         const newH = msgsEl.clientHeight;
         if (lastMsgsHeight > 0 && newH > 0 && newH < lastMsgsHeight) {
-          keepMessagesAnchored(false);
+          keepMessagesAnchored(lastMsgsHeight - newH);
         } else if (newH > 0) {
           lastMsgsHeight = newH;
         }
@@ -9302,7 +9307,6 @@ function initViewportListeners() {
         nearBottomBeforeIme = isNearBottom(el);
         lastMsgsHeight = el.clientHeight;
       }
-      if (nearBottomBeforeIme) requestAnimationFrame(() => keepMessagesAnchored(true));
     }, { passive: true });
   }
 
@@ -9318,11 +9322,22 @@ function initViewportListeners() {
       document.documentElement.style.setProperty('--emoji-kb-height', clamped + 'px');
     }
     if (safeDp === lastKbInsetDp) return;
+    const prevDp = lastKbInsetDp;
+    const el = document.getElementById('messages');
+    if (prevDp === 0 && safeDp > 0 && el) {
+      nearBottomBeforeIme = isNearBottom(el);
+      lastMsgsHeight = el.clientHeight;
+    }
+    imeTransitionUntil = Date.now() + 450;
     lastKbInsetDp = safeDp;
     document.documentElement.style.setProperty('--kb-inset', safeDp + 'px');
     lockRootScroll();
-    if (safeDp > 0 && nearBottomBeforeIme) {
-      requestAnimationFrame(() => keepMessagesAnchored(true));
+    if (safeDp > prevDp) {
+      const delta = safeDp - prevDp;
+      requestAnimationFrame(() => {
+        keepMessagesAnchored(delta);
+        requestAnimationFrame(() => keepMessagesAnchored(0));
+      });
     }
   };
 
@@ -14714,17 +14729,14 @@ document.addEventListener('DOMContentLoaded', () => {
   window._syncAmoledModeUI = function(explicitMode) {
     const mode = explicitMode || document.documentElement.getAttribute('data-theme') || 'light';
     const isDark = (mode === 'dark');
+    // Read authoritative AMOLED preference (native AppUiPrefsStore pushes via onNativeSettingsChanged -> localStorage).
+    // Never write back to KnitNative.setAmoledMode here, or daytime/Auto/startup will erase the saved AMOLED setting!
     const on = isAmoledOn();
     if (isDark && on) {
       document.documentElement.setAttribute('data-amoled', 'true');
     } else {
       document.documentElement.removeAttribute('data-amoled');
     }
-    try {
-      if (window.KnitNative && typeof window.KnitNative.setAmoledMode === 'function') {
-        window.KnitNative.setAmoledMode(Boolean(isDark && on));
-      }
-    } catch (_) {}
   };
   window._syncAmoledModeUI();
 
@@ -15261,21 +15273,30 @@ document.addEventListener('DOMContentLoaded', () => {
             b.appendChild(ring);
             msgs.appendChild(b);
 
-            // Tap directly on the tiny message bubble -> magnify smoothly so user sees how to read it!
-            schedule(() => {
-              if (activeGuide !== 'tinyText') return;
+            // Loop ONLY the tap-to-magnify / tap-to-shrink cycle: tap -> enlarge -> tap -> shrink -> wait 2s -> repeat
+            const pulseTap = () => {
               ring.classList.remove('pulse');
               void ring.offsetWidth;
               ring.classList.add('pulse');
-            }, 850);
-            schedule(() => {
-              if (activeGuide !== 'tinyText') return;
-              b.classList.add('wg-tiny-magnified');
-            }, 1050);
-            schedule(() => {
-              if (activeGuide !== 'tinyText') return;
-              b.classList.remove('wg-tiny-magnified');
-            }, 2950);
+            };
+            const runTapCycle = () => {
+              if (activeGuide !== 'tinyText' || !b.isConnected) return;
+              pulseTap();
+              schedule(() => {
+                if (activeGuide !== 'tinyText' || !b.isConnected) return;
+                b.classList.add('wg-tiny-magnified');
+              }, 180);
+              schedule(() => {
+                if (activeGuide !== 'tinyText' || !b.isConnected) return;
+                pulseTap();
+              }, 1800);
+              schedule(() => {
+                if (activeGuide !== 'tinyText' || !b.isConnected) return;
+                b.classList.remove('wg-tiny-magnified');
+              }, 1980);
+              schedule(runTapCycle, 3980);
+            };
+            schedule(runTapCycle, 700);
           }
         }, 1450);
       }
@@ -15313,13 +15334,8 @@ document.addEventListener('DOMContentLoaded', () => {
         runTinyTextDemo(area);
         if (actions) {
           actions.innerHTML = `
-            <button type="button" class="wg-hero-btn" data-wg-next="1">${activeShowcase ? tr('التالي', 'Next') : tr('فهمت', 'Got it')}</button>
-            <div class="wg-sec-row">
-              <button type="button" class="wg-sec-btn" id="wgTinyReplayBtn">${tr('إعادة المشاهدة', 'Replay')}</button>
-            </div>`;
+            <button type="button" class="wg-hero-btn" data-wg-next="1">${activeShowcase ? tr('التالي', 'Next') : tr('فهمت', 'Got it')}</button>`;
           bindCommonActions();
-          const rep = document.getElementById('wgTinyReplayBtn');
-          if (rep) rep.addEventListener('click', () => runTinyTextDemo(area));
         }
       });
     }
@@ -15394,13 +15410,8 @@ document.addEventListener('DOMContentLoaded', () => {
         runViewOnceDemo(area);
         if (actions) {
           actions.innerHTML = `
-            <button type="button" class="wg-hero-btn" data-wg-next="1">${tr('إنهاء', 'Done')}</button>
-            <div class="wg-sec-row">
-              <button type="button" class="wg-sec-btn" id="wgVoReplayBtn">${tr('إعادة المشاهدة', 'Replay')}</button>
-            </div>`;
+            <button type="button" class="wg-hero-btn" data-wg-next="1">${tr('إنهاء', 'Done')}</button>`;
           bindCommonActions();
-          const rep = document.getElementById('wgVoReplayBtn');
-          if (rep) rep.addEventListener('click', () => runViewOnceDemo(area));
         }
       });
     }

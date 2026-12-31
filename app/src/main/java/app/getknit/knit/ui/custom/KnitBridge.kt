@@ -277,7 +277,7 @@ class KnitBridge(
     private val pinStore = ConversationPinStore(context.getSharedPreferences("knit_conv_prefs", Context.MODE_PRIVATE))
     private val devLocalPrefs = context.getSharedPreferences("knit_dev_local", Context.MODE_PRIVATE)
     private val appUiPrefsStore: AppUiPrefsStore = AppUiPrefsStore.getInstance(context)
-    private val _amoledMode = MutableStateFlow(devLocalPrefs.getBoolean("amoled_true_black", false))
+    private val _amoledMode = MutableStateFlow(appUiPrefsStore.state.value.amoledMode)
     val amoledMode: StateFlow<Boolean> = _amoledMode.asStateFlow()
     private val moderationEngine by lazy { CommunityModerationEngine.shared(context) }
     private val updateAnnouncementValidator by lazy {
