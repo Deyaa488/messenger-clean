@@ -216,104 +216,128 @@ class CallHotspotCoordinatorTest {
         }
 
     @Test
-    fun `joined signal notifies host and joiner for immediate ICE restart and extends connect window`() =
-        runTest {
-            val bus = FakeSignalBus()
-            val callerPlatform = FakePlatform(credentials = HotspotCredentials("AndroidShare_ICE", "icePass123"))
-            val calleePlatform = FakePlatform()
-            val callerNegotiating = mutableListOf<String>()
-            val calleeNegotiating = mutableListOf<String>()
-            val callerReady = mutableListOf<String>()
-            val calleeReady = mutableListOf<String>()
+    fun scenario4_joinedSignalNotifiesHostAndJoinerForImmediateIceRestart() =
+        runBlocking {
+            val callerPlatform = FakeHotspotPlatform()
+            val calleePlatform = FakeHotspotPlatform()
+            val callerNegotiating = CopyOnWriteArrayList<String>()
+            val calleeNegotiating = CopyOnWriteArrayList<String>()
+            val callerReady = CopyOnWriteArrayList<String>()
+            val calleeReady = CopyOnWriteArrayList<String>()
+            lateinit var caller: CallHotspotCoordinator
+            lateinit var callee: CallHotspotCoordinator
 
-            val caller =
+            caller =
                 CallHotspotCoordinator(
-                    signals = bus.senderFor("caller"),
+                    signals = { _, raw ->
+                        callee.onSignal("peer-caller", raw)
+                        true
+                    },
                     platform = callerPlatform,
-                    scope = backgroundScope,
-                    io = StandardTestDispatcher(testScheduler),
-                    retryIntervalMs = 1_000L,
-                    onHotspotNegotiating = { callerNegotiating += it },
-                    onLocalNetworkReady = { callerReady += it },
+                    scope = this,
+                    io = Dispatchers.IO,
+                    retryIntervalMs = 40L,
+                    onHotspotNegotiating = { callerNegotiating.add(it) },
+                    onLocalNetworkReady = { callerReady.add(it) },
                 )
-            val callee =
+            callee =
                 CallHotspotCoordinator(
-                    signals = bus.senderFor("callee"),
+                    signals = { _, raw ->
+                        caller.onSignal("peer-callee", raw)
+                        true
+                    },
                     platform = calleePlatform,
-                    scope = backgroundScope,
-                    io = StandardTestDispatcher(testScheduler),
-                    retryIntervalMs = 1_000L,
-                    onHotspotNegotiating = { calleeNegotiating += it },
-                    onLocalNetworkReady = { calleeReady += it },
+                    scope = this,
+                    io = Dispatchers.IO,
+                    retryIntervalMs = 40L,
+                    onHotspotNegotiating = { calleeNegotiating.add(it) },
+                    onLocalNetworkReady = { calleeReady.add(it) },
                 )
-            bus.register("caller", caller)
-            bus.register("callee", callee)
 
-            caller.startHosting(callId = "call-ice", peerId = "callee")
-            advanceUntilIdle()
+            caller.startHosting(callId = "call-ice-4", peerId = "peer-callee")
 
-            assertEquals(listOf("call-ice"), callerNegotiating)
-            assertEquals(listOf("call-ice"), calleeNegotiating)
-            assertEquals(listOf("call-ice"), callerReady)
-            assertEquals(listOf("call-ice"), calleeReady)
+            val deadline = System.currentTimeMillis() + 3_000L
+            while (System.currentTimeMillis() < deadline &&
+                (callerReady.isEmpty() || calleeReady.isEmpty())
+            ) {
+                delay(20)
+            }
+
+            assertEquals(listOf("call-ice-4"), callerNegotiating.toList())
+            assertEquals(listOf("call-ice-4"), calleeNegotiating.toList())
+            assertEquals(listOf("call-ice-4"), callerReady.toList())
+            assertEquals(listOf("call-ice-4"), calleeReady.toList())
             assertEquals(CallHotspotPhase.HostingPeerReady, caller.state.value.phase)
             assertEquals(CallHotspotPhase.JoinedPeerHotspot, callee.state.value.phase)
+            caller.stopForCall("call-ice-4")
+            delay(80)
         }
 
     @Test
-    fun `background join failure retries automatically once CallActivity enters foreground`() =
-        runTest {
-            val bus = FakeSignalBus()
-            val callerPlatform = FakePlatform(credentials = HotspotCredentials("AndroidShare_FG", "fgPass9999"))
-            var joinAttempt = 0
+    fun scenario5_backgroundJoinFailureRetriesOnceInForeground() =
+        runBlocking {
+            val callerPlatform = FakeHotspotPlatform()
+            val joinAttempts = AtomicInteger(0)
             val calleePlatform =
                 object : CallHotspotPlatform {
                     override suspend fun startLocalOnlyHotspot(): Result<HotspotCredentials> =
                         Result.failure(IllegalStateException("unused"))
 
                     override suspend fun joinHotspot(credentials: HotspotCredentials): Boolean {
-                        joinAttempt++
-                        // Simulate Android 10+ background onUnavailable on 1st attempt, success in foreground on 2nd
-                        return joinAttempt >= 2
+                        delay(20)
+                        return joinAttempts.incrementAndGet() >= 2
                     }
 
                     override fun stopHotspot() = Unit
 
                     override fun leaveHotspot() = Unit
 
-                    override fun hasActiveLocalLan(): Boolean = joinAttempt >= 2
+                    override fun hasActiveLocalLan(): Boolean = joinAttempts.get() >= 2
                 }
+            lateinit var caller: CallHotspotCoordinator
+            lateinit var callee: CallHotspotCoordinator
 
-            val caller =
+            caller =
                 CallHotspotCoordinator(
-                    signals = bus.senderFor("caller"),
+                    signals = { _, raw ->
+                        callee.onSignal("peer-caller", raw)
+                        true
+                    },
                     platform = callerPlatform,
-                    scope = backgroundScope,
-                    io = StandardTestDispatcher(testScheduler),
-                    retryIntervalMs = 1_000L,
+                    scope = this,
+                    io = Dispatchers.IO,
+                    retryIntervalMs = 40L,
                 )
-            val callee =
+            callee =
                 CallHotspotCoordinator(
-                    signals = bus.senderFor("callee"),
+                    signals = { _, raw ->
+                        caller.onSignal("peer-callee", raw)
+                        true
+                    },
                     platform = calleePlatform,
-                    scope = backgroundScope,
-                    io = StandardTestDispatcher(testScheduler),
-                    retryIntervalMs = 1_000L,
+                    scope = this,
+                    io = Dispatchers.IO,
+                    retryIntervalMs = 40L,
                 )
-            bus.register("caller", caller)
-            bus.register("callee", callee)
 
-            caller.startHosting(callId = "call-bg", peerId = "callee")
-            advanceUntilIdle()
+            caller.startHosting(callId = "call-bg-5", peerId = "peer-callee")
 
+            val failDeadline = System.currentTimeMillis() + 3_000L
+            while (System.currentTimeMillis() < failDeadline && callee.state.value.phase != CallHotspotPhase.Failed) {
+                delay(20)
+            }
             assertEquals(CallHotspotPhase.Failed, callee.state.value.phase)
             assertEquals("join_failed", callee.state.value.errorCode)
 
-            // Now CallActivity comes into foreground
-            callee.retryPendingJoinIfForeground("call-bg")
-            advanceUntilIdle()
+            callee.retryPendingJoinIfForeground("call-bg-5")
 
-            assertEquals(2, joinAttempt)
+            val okDeadline = System.currentTimeMillis() + 3_000L
+            while (System.currentTimeMillis() < okDeadline && callee.state.value.phase != CallHotspotPhase.JoinedPeerHotspot) {
+                delay(20)
+            }
+            assertEquals(2, joinAttempts.get())
             assertEquals(CallHotspotPhase.JoinedPeerHotspot, callee.state.value.phase)
+            caller.stopForCall("call-bg-5")
+            delay(80)
         }
 }
