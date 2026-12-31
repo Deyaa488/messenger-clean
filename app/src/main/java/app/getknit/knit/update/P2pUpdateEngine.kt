@@ -65,6 +65,7 @@ class P2pUpdateEngine(
     private val autoDownloadEnabled = AtomicBoolean((autoDownloadFlow as? StateFlow<Boolean>)?.value ?: true)
     private val engineLock = Mutex()
     private val finalizeLock = Mutex()
+    private var lastReadyOutcome: Pair<String, AssemblyOutcome.Ready>? = null
 
     // Cached manifest of THIS device's installed APK (only when sourceEligible == true).
     @Volatile private var cachedOwnManifest: P2pUpdateManifest? = null
@@ -926,12 +927,15 @@ class P2pUpdateEngine(
      */
     internal suspend fun finalizeAndVerify(manifest: P2pUpdateManifest): AssemblyOutcome =
         finalizeLock.withLock {
-            val existingMeta = storage.loadMeta(manifest.apkSha256)
-            val existingStaged = existingMeta.stagedApkPath?.let(::File)?.takeIf { it.isFile }
-            if (existingMeta.readyNotified && existingStaged != null) {
-                return@withLock AssemblyOutcome.Ready(existingStaged)
+            val cached = lastReadyOutcome
+            if (cached != null && cached.first == manifest.apkSha256 && cached.second.stagedApkFile.isFile) {
+                return@withLock cached.second
             }
-            finalizeAndVerifyLocked(manifest)
+            finalizeAndVerifyLocked(manifest).also { out ->
+                if (out is AssemblyOutcome.Ready) {
+                    lastReadyOutcome = manifest.apkSha256 to out
+                }
+            }
         }
 
     private suspend fun finalizeAndVerifyLocked(manifest: P2pUpdateManifest): AssemblyOutcome {
