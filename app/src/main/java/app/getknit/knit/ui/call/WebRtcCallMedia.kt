@@ -672,6 +672,7 @@ private class WebRtcSession(
         remoteOffer: String,
         servers: List<TurnServer>,
     ): String? {
+        DirectNetworkDetector.current?.refreshLocalLanInterfaces()
         if (!useServers(servers)) return null
         relays.restarted()
         if (!apply { pc.setRemoteDescription(it, SessionDescription(SessionDescription.Type.OFFER, remoteOffer)) }) return null

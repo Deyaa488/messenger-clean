@@ -901,7 +901,7 @@ class CallManager(
         p: CallPayload,
         sentAt: Long,
     ): Boolean =
-        id == p.id && peerId == sender && !outgoing && !walkie && reconnectable() && p.gen > gen &&
+        id == p.id && peerId == sender && !outgoing && !walkie && canRestartIce() && p.gen > gen &&
             abs(clock() - sentAt) <= timings.reconnectWindowMs
 
     /** §3.8: the callee's answer to our restart — only the latest one: an answer to a superseded restart is ignored. */
@@ -909,7 +909,7 @@ class CallManager(
         l: Live,
         p: CallPayload,
     ): List<Send> {
-        val sdp = p.sdp?.takeIf { p.gen == l.gen && !l.walkie && l.reconnectable() && SdpGuard.accepts(it) } ?: return emptyList()
+        val sdp = p.sdp?.takeIf { p.gen == l.gen && !l.walkie && l.canRestartIce() && SdpGuard.accepts(it) } ?: return emptyList()
         log("call ${l.id}: restart ${p.gen} answered")
         setup(l) {
             val session = mutex.withLock { l.session?.takeIf { current(l) } } ?: return@setup
@@ -1221,7 +1221,7 @@ class CallManager(
      * goes out even if ICE healed meanwhile: its answer is what brings the connection back to stable.
      */
     private suspend fun restart(l: Live) {
-        val session = mutex.withLock { l.session?.takeIf { current(l) && l.phase == CallPhase.Reconnecting } } ?: return
+        val session = mutex.withLock { l.session?.takeIf { current(l) && (l.phase == CallPhase.Reconnecting || l.phase == CallPhase.Connecting) } } ?: return
         val ice = servers(l.peerId)
         val servers = ice.servers
         mutex.withLock { if (current(l) && l.session === session) l.restarted(ice) }
@@ -1498,6 +1498,46 @@ class CallManager(
 
     /** [l] connected once and is still up, its path held or being won back (§3.8). */
     private fun Live.reconnectable(): Boolean = phase == CallPhase.Connected || phase == CallPhase.Reconnecting
+
+    /** [l] can perform an ICE restart/reanswer (including while Connecting after a local hotspot comes up). */
+    private fun Live.canRestartIce(): Boolean =
+        phase == CallPhase.Connecting || phase == CallPhase.Connected || phase == CallPhase.Reconnecting
+
+    /**
+     * Extends the [CallPhase.Connecting] timer while an offline call hotspot is being started or joined,
+     * preventing premature `REASON_NO_ROUTE` teardown.
+     */
+    fun extendConnectForHotspot(
+        callId: String,
+        extraMs: Long = 35_000L,
+    ) {
+        scope.launch {
+            mutex.withLock {
+                val l = live?.takeIf { current(it) && it.id == callId && !it.walkie && it.phase == CallPhase.Connecting } ?: return@withLock
+                log("call ${l.id}: extending Connecting window to ${extraMs}ms for local hotspot")
+                armTimer(l, extraMs) { if (it.phase == CallPhase.Connecting) fallback(it) else emptyList() }
+            }
+        }
+    }
+
+    /**
+     * Called when both peers are linked over a newly established local Wi-Fi / LocalOnlyHotspot subnet.
+     * Triggers an immediate ICE restart from the caller so fresh local LAN candidates pair without delay.
+     */
+    fun onLocalNetworkReady(callId: String) {
+        scope.launch {
+            val target =
+                mutex.withLock {
+                    val l = live?.takeIf { current(it) && it.id == callId && !it.walkie } ?: return@withLock null
+                    if (l.phase == CallPhase.Connecting) {
+                        armTimer(l, 30_000L) { if (it.phase == CallPhase.Connecting) fallback(it) else emptyList() }
+                    }
+                    l.takeIf { it.outgoing && (it.phase == CallPhase.Connecting || it.phase == CallPhase.Reconnecting) }
+                } ?: return@launch
+            log("call ${target.id}: local hotspot network ready; triggering immediate ICE restart")
+            setup(target) { restart(target) }
+        }
+    }
 
     /** [l] is current and still has media to hear from: a session the walkie closed may report on its way out (§3.11). */
     private fun mediaLive(l: Live): Boolean = current(l) && !l.walkie

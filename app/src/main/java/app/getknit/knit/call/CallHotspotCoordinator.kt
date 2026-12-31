@@ -89,6 +89,7 @@ internal data class CallHotspotWireMessage(
     companion object {
         const val TYPE_OFFER = "OFFER"
         const val TYPE_ACK = "ACK"
+        const val TYPE_JOINED = "JOINED"
         const val TYPE_STOP = "STOP"
 
         private val wireJson =
@@ -118,14 +119,23 @@ class CallHotspotCoordinator(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val retryIntervalMs: Long = DEFAULT_RETRY_INTERVAL_MS,
     private val maxOfferRetries: Int = DEFAULT_MAX_OFFER_RETRIES,
+    private val onHotspotNegotiating: (callId: String) -> Unit = {},
+    private val onLocalNetworkReady: (callId: String) -> Unit = {},
     private val log: (String) -> Unit = {},
 ) {
+    private data class PendingOffer(
+        val callId: String,
+        val peerId: String,
+        val credentials: HotspotCredentials,
+    )
+
     private val _state = MutableStateFlow(CallHotspotUiState(hasLocalLan = platform.hasActiveLocalLan()))
     val state: StateFlow<CallHotspotUiState> = _state.asStateFlow()
 
     private val seqCounter = AtomicInteger(0)
     private val joinedOffers = ConcurrentHashMap.newKeySet<String>()
 
+    @Volatile private var pendingOffer: PendingOffer? = null
     @Volatile private var offerRetryJob: Job? = null
     @Volatile private var joinJob: Job? = null
     @Volatile private var hostJob: Job? = null
@@ -147,6 +157,7 @@ class CallHotspotCoordinator(
         peerId: String,
     ) {
         if (callId.isBlank() || peerId.isBlank()) return
+        runCatching { onHotspotNegotiating(callId) }
         hostJob?.cancel()
         offerRetryJob?.cancel()
         hostJob =
@@ -242,49 +253,14 @@ class CallHotspotCoordinator(
                     )
                 runCatching { signals.sendCallHotspotSignal(peerId, ackWire) }
 
+                val creds = HotspotCredentials(ssid = ssid, passphrase = pass)
+                pendingOffer = PendingOffer(callId = msg.callId, peerId = peerId, credentials = creds)
+                runCatching { onHotspotNegotiating(msg.callId) }
+
                 val offerKey = "${msg.callId}:$ssid"
                 if (!joinedOffers.add(offerKey)) return
 
-                joinJob?.cancel()
-                joinJob =
-                    scope.launch(io) {
-                        _state.value =
-                            CallHotspotUiState(
-                                phase = CallHotspotPhase.JoiningPeerHotspot,
-                                activeCallId = msg.callId,
-                                peerId = peerId,
-                                ssid = ssid,
-                                isHost = false,
-                                hasLocalLan = platform.hasActiveLocalLan(),
-                            )
-                        val ok =
-                            try {
-                                platform.joinHotspot(HotspotCredentials(ssid = ssid, passphrase = pass))
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                log("call-hotspot: joinHotspot failed: ${e.message}")
-                                false
-                            }
-                        val cur = _state.value
-                        if (cur.activeCallId == msg.callId) {
-                            _state.value =
-                                if (ok) {
-                                    cur.copy(
-                                        phase = CallHotspotPhase.JoinedPeerHotspot,
-                                        hasLocalLan = true,
-                                        errorCode = null,
-                                    )
-                                } else {
-                                    joinedOffers.remove(offerKey)
-                                    cur.copy(
-                                        phase = CallHotspotPhase.Failed,
-                                        hasLocalLan = platform.hasActiveLocalLan(),
-                                        errorCode = "join_failed",
-                                    )
-                                }
-                        }
-                    }
+                launchJoin(msg.callId, peerId, creds, offerKey)
             }
 
             CallHotspotWireMessage.TYPE_ACK -> {
@@ -296,9 +272,22 @@ class CallHotspotCoordinator(
                 }
             }
 
+            CallHotspotWireMessage.TYPE_JOINED -> {
+                val cur = _state.value
+                if (cur.isHost && cur.activeCallId == msg.callId) {
+                    offerRetryJob?.cancel()
+                    offerRetryJob = null
+                    if (cur.phase == CallHotspotPhase.HostingWaitingAck) {
+                        _state.value = cur.copy(phase = CallHotspotPhase.HostingPeerReady)
+                    }
+                    runCatching { onLocalNetworkReady(msg.callId) }
+                }
+            }
+
             CallHotspotWireMessage.TYPE_STOP -> {
                 val cur = _state.value
                 if (!cur.isHost && cur.activeCallId == msg.callId) {
+                    pendingOffer = null
                     joinJob?.cancel()
                     joinJob = null
                     joinedOffers.removeIf { it.startsWith("${msg.callId}:") }
@@ -309,6 +298,82 @@ class CallHotspotCoordinator(
         }
     }
 
+    /**
+     * Retries joining a pending hotspot offer when `CallActivity` comes into the foreground
+     * (on Android 10+, `WifiNetworkSpecifier` may fail with `onUnavailable` if triggered while backgrounded).
+     */
+    fun retryPendingJoinIfForeground(callId: String) {
+        val offer = pendingOffer ?: return
+        if (offer.callId != callId) return
+        val cur = _state.value
+        val shouldRetry =
+            (cur.phase == CallHotspotPhase.Failed && cur.errorCode == "join_failed" && cur.activeCallId == callId) ||
+                cur.phase == CallHotspotPhase.Idle
+        if (!shouldRetry) return
+        val offerKey = "${offer.callId}:${offer.credentials.ssid}"
+        if (!joinedOffers.add(offerKey)) return
+        launchJoin(offer.callId, offer.peerId, offer.credentials, offerKey)
+    }
+
+    private fun launchJoin(
+        callId: String,
+        peerId: String,
+        credentials: HotspotCredentials,
+        offerKey: String,
+    ) {
+        joinJob?.cancel()
+        joinJob =
+            scope.launch(io) {
+                _state.value =
+                    CallHotspotUiState(
+                        phase = CallHotspotPhase.JoiningPeerHotspot,
+                        activeCallId = callId,
+                        peerId = peerId,
+                        ssid = credentials.ssid,
+                        isHost = false,
+                        hasLocalLan = platform.hasActiveLocalLan(),
+                    )
+                val ok =
+                    try {
+                        platform.joinHotspot(credentials)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log("call-hotspot: joinHotspot failed: ${e.message}")
+                        false
+                    }
+                val cur = _state.value
+                if (cur.activeCallId == callId) {
+                    if (ok) {
+                        pendingOffer = null
+                        _state.value =
+                            cur.copy(
+                                phase = CallHotspotPhase.JoinedPeerHotspot,
+                                hasLocalLan = true,
+                                errorCode = null,
+                            )
+                        val joinedWire =
+                            CallHotspotWireMessage.encode(
+                                CallHotspotWireMessage(
+                                    type = CallHotspotWireMessage.TYPE_JOINED,
+                                    callId = callId,
+                                ),
+                            )
+                        runCatching { signals.sendCallHotspotSignal(peerId, joinedWire) }
+                        runCatching { onLocalNetworkReady(callId) }
+                    } else {
+                        joinedOffers.remove(offerKey)
+                        _state.value =
+                            cur.copy(
+                                phase = CallHotspotPhase.Failed,
+                                hasLocalLan = platform.hasActiveLocalLan(),
+                                errorCode = "join_failed",
+                            )
+                    }
+                }
+            }
+    }
+
     /** Cleanly stops any hosted hotspot or joined network when the call ends or is dismissed. */
     fun stopForCall(callId: String? = null) {
         val cur = _state.value
@@ -317,6 +382,7 @@ class CallHotspotCoordinator(
         val activeId = cur.activeCallId
         val wasHost = cur.isHost
 
+        pendingOffer = null
         hostJob?.cancel()
         hostJob = null
         offerRetryJob?.cancel()
@@ -367,6 +433,7 @@ class AndroidCallHotspotPlatform(
 
     @Volatile private var reservation: WifiManager.LocalOnlyHotspotReservation? = null
     @Volatile private var activeJoinCallback: ConnectivityManager.NetworkCallback? = null
+    @Volatile private var legacyNetworkId: Int = -1
 
     fun hasHotspotPermission(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -430,10 +497,31 @@ class AndroidCallHotspotPlatform(
         }
     }
 
+    @Suppress("DEPRECATION")
     override suspend fun joinHotspot(credentials: HotspotCredentials): Boolean {
-        val cm = connectivityManager ?: return false
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         leaveHotspot()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            val wm = wifiManager ?: return false
+            val cfg =
+                android.net.wifi.WifiConfiguration().apply {
+                    SSID = "\"${credentials.ssid}\""
+                    preSharedKey = "\"${credentials.passphrase}\""
+                }
+            val netId = runCatching { wm.addNetwork(cfg) }.getOrDefault(-1)
+            if (netId == -1) return false
+            legacyNetworkId = netId
+            val enabled = runCatching { wm.enableNetwork(netId, true) && wm.reconnect() }.getOrDefault(false)
+            if (!enabled) {
+                leaveHotspot()
+                return false
+            }
+            repeat(24) {
+                if (LanInterfaceDiscovery.hasActiveLocalLanInterface()) return true
+                delay(500L)
+            }
+            return LanInterfaceDiscovery.hasActiveLocalLanInterface()
+        }
+        val cm = connectivityManager ?: return false
         return suspendCancellableCoroutine { cont ->
             val specifier =
                 WifiNetworkSpecifier
@@ -482,7 +570,14 @@ class AndroidCallHotspotPlatform(
         runCatching { res?.close() }
     }
 
+    @Suppress("DEPRECATION")
     override fun leaveHotspot() {
+        val oldNetId = legacyNetworkId
+        legacyNetworkId = -1
+        if (oldNetId != -1) {
+            runCatching { wifiManager?.disableNetwork(oldNetId) }
+            runCatching { wifiManager?.removeNetwork(oldNetId) }
+        }
         val cm = connectivityManager ?: return
         val cb = activeJoinCallback
         activeJoinCallback = null

@@ -15,6 +15,7 @@ import app.getknit.knit.call.CallHotspotCoordinator
 import app.getknit.knit.call.CallHotspotPlatform
 import app.getknit.knit.call.CallHotspotSignals
 import app.getknit.knit.call.CallManager
+import app.getknit.knit.ui.call.DirectNetworkDetector
 import app.getknit.knit.call.CallPhase
 import app.getknit.knit.call.TurnTargets
 import app.getknit.knit.crash.ProcessExitReasons
@@ -628,6 +629,13 @@ val meshModule =
                 signals = get(),
                 platform = get(),
                 scope = get<CoroutineScope>(),
+                onHotspotNegotiating = { callId ->
+                    runCatching { getKoin().getOrNull<CallManager>()?.extendConnectForHotspot(callId) }
+                },
+                onLocalNetworkReady = { callId ->
+                    runCatching { DirectNetworkDetector.current?.refreshLocalLanInterfaces() }
+                    runCatching { getKoin().getOrNull<CallManager>()?.onLocalNetworkReady(callId) }
+                },
                 log = { line -> Log.i("KnitCallHotspot", line) },
             )
         }

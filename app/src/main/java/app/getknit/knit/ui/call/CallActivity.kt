@@ -170,7 +170,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import java.util.Locale
 
 /**
  * The one call screen (experimental, `CALLS_WIRED`): the peer's face and name, incoming Answer/Decline, then status, the
@@ -234,7 +233,7 @@ class CallActivity :
             if (granted && !callId.isNullOrBlank() && !peerId.isNullOrBlank()) {
                 callHotspot?.startHosting(callId, peerId)
             } else if (!granted) {
-                val isAr = Locale.getDefault().language == "ar"
+                val isAr = resources.configuration.locales[0].language == "ar"
                 Toast.makeText(
                     this,
                     if (isAr) "يلزم منح إذن الأجهزة القريبة/الموقع لبث نقطة الاتصال" else "Nearby Wi-Fi / Location permission is needed to start a local hotspot",
@@ -377,6 +376,12 @@ class CallActivity :
             while (callActiveForLan) {
                 callHotspot?.refreshLocalLanStatus()
                 delay(2_000L)
+            }
+        }
+        val activeCallId = state?.id
+        LaunchedEffect(activeCallId) {
+            if (!activeCallId.isNullOrBlank()) {
+                callHotspot?.retryPendingJoinIfForeground(activeCallId)
             }
         }
         CompositionLocalProvider(LocalDevBadges provides devBadges) {
@@ -896,7 +901,7 @@ private fun Header(
     onCaptions: (Boolean) -> Unit = {},
     onCallInfo: () -> Unit = {},
 ) {
-    val isAr = remember { Locale.getDefault().language == "ar" }
+    val isAr = LocalContext.current.resources.configuration.locales[0].language == "ar"
     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Surface(
             onClick = onCallInfo,
@@ -960,7 +965,7 @@ private fun CallOfflineHotspotCard(
     onOpenWifiSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isAr = remember { Locale.getDefault().language == "ar" }
+    val isAr = LocalContext.current.resources.configuration.locales[0].language == "ar"
     val isAnswered = callPhase in MEDIA_UP
     val phase = hotspotState.phase
     val isBusy =
@@ -1143,7 +1148,7 @@ private fun CallOfflineHotspotCard(
 private fun CallOfflineInfoDialog(
     onDismiss: () -> Unit,
 ) {
-    val isAr = remember { Locale.getDefault().language == "ar" }
+    val isAr = LocalContext.current.resources.configuration.locales[0].language == "ar"
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Info, contentDescription = null) },

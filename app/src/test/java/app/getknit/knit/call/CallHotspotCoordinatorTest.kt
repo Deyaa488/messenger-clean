@@ -214,4 +214,106 @@ class CallHotspotCoordinatorTest {
             assertTrue(calleePlatform.stopCount.get() >= 1)
             assertTrue(callerPlatform.leaveCount.get() >= 1)
         }
+
+    @Test
+    fun `joined signal notifies host and joiner for immediate ICE restart and extends connect window`() =
+        runTest {
+            val bus = FakeSignalBus()
+            val callerPlatform = FakePlatform(credentials = HotspotCredentials("AndroidShare_ICE", "icePass123"))
+            val calleePlatform = FakePlatform()
+            val callerNegotiating = mutableListOf<String>()
+            val calleeNegotiating = mutableListOf<String>()
+            val callerReady = mutableListOf<String>()
+            val calleeReady = mutableListOf<String>()
+
+            val caller =
+                CallHotspotCoordinator(
+                    signals = bus.senderFor("caller"),
+                    platform = callerPlatform,
+                    scope = backgroundScope,
+                    io = StandardTestDispatcher(testScheduler),
+                    retryIntervalMs = 1_000L,
+                    onHotspotNegotiating = { callerNegotiating += it },
+                    onLocalNetworkReady = { callerReady += it },
+                )
+            val callee =
+                CallHotspotCoordinator(
+                    signals = bus.senderFor("callee"),
+                    platform = calleePlatform,
+                    scope = backgroundScope,
+                    io = StandardTestDispatcher(testScheduler),
+                    retryIntervalMs = 1_000L,
+                    onHotspotNegotiating = { calleeNegotiating += it },
+                    onLocalNetworkReady = { calleeReady += it },
+                )
+            bus.register("caller", caller)
+            bus.register("callee", callee)
+
+            caller.startHosting(callId = "call-ice", peerId = "callee")
+            advanceUntilIdle()
+
+            assertEquals(listOf("call-ice"), callerNegotiating)
+            assertEquals(listOf("call-ice"), calleeNegotiating)
+            assertEquals(listOf("call-ice"), callerReady)
+            assertEquals(listOf("call-ice"), calleeReady)
+            assertEquals(CallHotspotPhase.HostingPeerReady, caller.state.value.phase)
+            assertEquals(CallHotspotPhase.JoinedPeerHotspot, callee.state.value.phase)
+        }
+
+    @Test
+    fun `background join failure retries automatically once CallActivity enters foreground`() =
+        runTest {
+            val bus = FakeSignalBus()
+            val callerPlatform = FakePlatform(credentials = HotspotCredentials("AndroidShare_FG", "fgPass9999"))
+            var joinAttempt = 0
+            val calleePlatform =
+                object : CallHotspotPlatform {
+                    override suspend fun startLocalOnlyHotspot(): Result<HotspotCredentials> =
+                        Result.failure(IllegalStateException("unused"))
+
+                    override suspend fun joinHotspot(credentials: HotspotCredentials): Boolean {
+                        joinAttempt++
+                        // Simulate Android 10+ background onUnavailable on 1st attempt, success in foreground on 2nd
+                        return joinAttempt >= 2
+                    }
+
+                    override fun stopHotspot() = Unit
+
+                    override fun leaveHotspot() = Unit
+
+                    override fun hasActiveLocalLan(): Boolean = joinAttempt >= 2
+                }
+
+            val caller =
+                CallHotspotCoordinator(
+                    signals = bus.senderFor("caller"),
+                    platform = callerPlatform,
+                    scope = backgroundScope,
+                    io = StandardTestDispatcher(testScheduler),
+                    retryIntervalMs = 1_000L,
+                )
+            val callee =
+                CallHotspotCoordinator(
+                    signals = bus.senderFor("callee"),
+                    platform = calleePlatform,
+                    scope = backgroundScope,
+                    io = StandardTestDispatcher(testScheduler),
+                    retryIntervalMs = 1_000L,
+                )
+            bus.register("caller", caller)
+            bus.register("callee", callee)
+
+            caller.startHosting(callId = "call-bg", peerId = "callee")
+            advanceUntilIdle()
+
+            assertEquals(CallHotspotPhase.Failed, callee.state.value.phase)
+            assertEquals("join_failed", callee.state.value.errorCode)
+
+            // Now CallActivity comes into foreground
+            callee.retryPendingJoinIfForeground("call-bg")
+            advanceUntilIdle()
+
+            assertEquals(2, joinAttempt)
+            assertEquals(CallHotspotPhase.JoinedPeerHotspot, callee.state.value.phase)
+        }
 }
