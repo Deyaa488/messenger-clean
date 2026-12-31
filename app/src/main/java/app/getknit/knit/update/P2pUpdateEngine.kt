@@ -64,6 +64,7 @@ class P2pUpdateEngine(
     private val started = AtomicBoolean(false)
     private val autoDownloadEnabled = AtomicBoolean((autoDownloadFlow as? StateFlow<Boolean>)?.value ?: true)
     private val engineLock = Mutex()
+    private val finalizeLock = Mutex()
 
     // Cached manifest of THIS device's installed APK (only when sourceEligible == true).
     @Volatile private var cachedOwnManifest: P2pUpdateManifest? = null
@@ -633,7 +634,7 @@ class P2pUpdateEngine(
                 val recon = storage.reconcileDiskState(manifest)
                 updateDownloadProgress(manifest, recon, P2pUpdateTransportKind.MESH_BLUETOOTH)
                 meshChunkVerifiedEvents.tryEmit(hash to msg.chunkIndex)
-                if (recon.isComplete(manifest.chunkCount)) {
+                if (recon.isComplete(manifest.chunkCount) && activeDownloadJob?.isActive != true) {
                     finalizeAndVerify(manifest)
                 }
             }
@@ -923,7 +924,17 @@ class P2pUpdateEngine(
      * Mandatory assembly + APK Signature Scheme v2+ verification gate.
      * Fires Notification #2 ONLY on [AssemblyOutcome.Ready].
      */
-    internal suspend fun finalizeAndVerify(manifest: P2pUpdateManifest): AssemblyOutcome {
+    internal suspend fun finalizeAndVerify(manifest: P2pUpdateManifest): AssemblyOutcome =
+        finalizeLock.withLock {
+            val existingMeta = storage.loadMeta(manifest.apkSha256)
+            val existingStaged = existingMeta.stagedApkPath?.let(::File)?.takeIf { it.isFile }
+            if (existingMeta.readyNotified && existingStaged != null) {
+                return@withLock AssemblyOutcome.Ready(existingStaged)
+            }
+            finalizeAndVerifyLocked(manifest)
+        }
+
+    private suspend fun finalizeAndVerifyLocked(manifest: P2pUpdateManifest): AssemblyOutcome {
         val local = localInfoProvider()
         _state.value =
             _state.value.copy(
