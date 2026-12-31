@@ -8,7 +8,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.text.format.DateUtils
 import android.view.WindowManager
 import android.widget.Toast
@@ -40,7 +42,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
@@ -52,6 +56,7 @@ import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.Sensors
@@ -60,13 +65,18 @@ import androidx.compose.material.icons.outlined.SignalCellularAlt2Bar
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.WifiCalling3
 import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -96,6 +106,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -107,6 +118,9 @@ import app.getknit.knit.MainActivity
 import app.getknit.knit.R
 import app.getknit.knit.call.CallAudioRoute
 import app.getknit.knit.call.CallCaptioner
+import app.getknit.knit.call.CallHotspotCoordinator
+import app.getknit.knit.call.CallHotspotPhase
+import app.getknit.knit.call.CallHotspotUiState
 import app.getknit.knit.call.CallKind
 import app.getknit.knit.call.CallManager
 import app.getknit.knit.call.CallPhase
@@ -156,6 +170,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.util.Locale
 
 /**
  * The one call screen (experimental, `CALLS_WIRED`): the peer's face and name, incoming Answer/Decline, then status, the
@@ -193,7 +208,10 @@ class CallActivity :
     private val captioner: CallCaptioner? = if (STT_WIRED && LIVE_CALLS_WIRED) getKoin().get<CallCaptioner>() else null
     private val stt: SttModelStore? = if (STT_WIRED) getKoin().get<SttModelStore>() else null
     private val transcriptStore: TranscriptStore? = if (STT_WIRED) getKoin().get<TranscriptStore>() else null
+    private val callHotspot: CallHotspotCoordinator? by lazy { getKoin().getOrNull<CallHotspotCoordinator>() }
     private var pendingAnswer: String? = null
+    private var pendingHotspotCallId: String? = null
+    private var pendingHotspotPeerId: String? = null
     private var serviceStarted = false
 
     private val micRequest =
@@ -204,6 +222,24 @@ class CallActivity :
                 answer(id)
             } else if (!granted) {
                 Toast.makeText(this, R.string.call_mic_needed_to_answer, Toast.LENGTH_LONG).show()
+            }
+        }
+
+    private val hotspotPermRequest =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val callId = pendingHotspotCallId
+            val peerId = pendingHotspotPeerId
+            pendingHotspotCallId = null
+            pendingHotspotPeerId = null
+            if (granted && !callId.isNullOrBlank() && !peerId.isNullOrBlank()) {
+                callHotspot?.startHosting(callId, peerId)
+            } else if (!granted) {
+                val isAr = Locale.getDefault().language == "ar"
+                Toast.makeText(
+                    this,
+                    if (isAr) "يلزم منح إذن الأجهزة القريبة/الموقع لبث نقطة الاتصال" else "Nearby Wi-Fi / Location permission is needed to start a local hotspot",
+                    Toast.LENGTH_LONG,
+                ).show()
             }
         }
 
@@ -225,10 +261,12 @@ class CallActivity :
                 volumeControlStream = if (state != null) AudioManager.STREAM_VOICE_CALL else AudioManager.USE_DEFAULT_STREAM_TYPE
                 when {
                     state == null -> {
+                        callHotspot?.stopForCall()
                         finish()
                     }
 
                     state.phase == CallPhase.Ended -> {
+                        callHotspot?.stopForCall(state.id)
                         // The service stops with the call; a Call back starts it again.
                         serviceStarted = false
                         val lingerMs =
@@ -333,6 +371,14 @@ class CallActivity :
         val earpiece = routing?.current?.kind == CallAudioRoute.Kind.EARPIECE
         // Read again as the model's state moves: a tap on Download is when the route matters.
         val metered = remember(model) { stt?.metered() == true }
+        val hotspotState by (callHotspot?.state ?: NO_HOTSPOT).collectAsState()
+        val callActiveForLan = state != null && state?.phase != CallPhase.Ended
+        LaunchedEffect(callActiveForLan) {
+            while (callActiveForLan) {
+                callHotspot?.refreshLocalLanStatus()
+                delay(2_000L)
+            }
+        }
         CompositionLocalProvider(LocalDevBadges provides devBadges) {
         CallScreen(
             state = state,
@@ -376,6 +422,16 @@ class CallActivity :
                     ?.let { store -> CaptionsUi(captions, model, store.model.bytes, metered, earpiece) },
             captionsOn = captionsOn,
             onCaptions = { on -> lifecycleScope.launch { transcriptStore?.setLiveCaptions(on) } },
+            hotspotState = hotspotState,
+            onStartHotspot = {
+                val cid = state?.id
+                val pid = state?.peerId
+                if (!cid.isNullOrBlank() && !pid.isNullOrBlank()) {
+                    requestAndStartHotspot(cid, pid)
+                }
+            },
+            onStopHotspot = { callHotspot?.stopForCall(state?.id) },
+            onOpenWifiSettings = ::openWifiSettings,
         )
         }
     }
@@ -415,6 +471,35 @@ class CallActivity :
         if (serviceStarted || !micGranted()) return
         serviceStarted = true
         ContextCompat.startForegroundService(this, Intent(this, CallService::class.java))
+    }
+
+    private fun hotspotPermission(): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.NEARBY_WIFI_DEVICES
+        } else {
+            Manifest.permission.ACCESS_FINE_LOCATION
+        }
+
+    private fun requestAndStartHotspot(callId: String, peerId: String) {
+        val perm = hotspotPermission()
+        if (ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED) {
+            callHotspot?.startHosting(callId, peerId)
+        } else {
+            pendingHotspotCallId = callId
+            pendingHotspotPeerId = peerId
+            hotspotPermRequest.launch(perm)
+        }
+    }
+
+    private fun openWifiSettings() {
+        runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            callHotspot?.stopForCall()
+        }
+        super.onDestroy()
     }
 
     companion object {
@@ -457,6 +542,7 @@ private val NO_LINES = MutableStateFlow<List<TranscriptLine>>(emptyList())
 private val NO_MODEL = MutableStateFlow<SttModelState>(SttModelState.Absent)
 private val NO_SWITCH = emptyFlow<Boolean>()
 private val NO_CAPTIONS = MutableStateFlow(Captions())
+private val NO_HOTSPOT = MutableStateFlow(CallHotspotUiState())
 internal val ToggleSize = 64.dp
 private const val RING_MS = 1_800
 private const val RING_ALPHA = 0.28f
@@ -518,9 +604,14 @@ internal fun CallScreen(
     captions: CaptionsUi? = null,
     captionsOn: Boolean = false,
     onCaptions: (Boolean) -> Unit = {},
+    hotspotState: CallHotspotUiState = CallHotspotUiState(hasLocalLan = true),
+    onStartHotspot: () -> Unit = {},
+    onStopHotspot: () -> Unit = {},
+    onOpenWifiSettings: () -> Unit = {},
 ) {
     val phase = state?.phase
     var showStats by rememberSaveable { mutableStateOf(statsShown) }
+    var showCallInfo by rememberSaveable { mutableStateOf(false) }
     // A walkie's transcript is the CC button's for this call alone: shown until it is tapped off.
     var showTranscript by rememberSaveable { mutableStateOf(true) }
     val walkieUp = state?.walkie == true && phase == CallPhase.Connected
@@ -560,6 +651,7 @@ internal fun CallScreen(
                         if (on) showStats = false
                         if (walkieUp) showTranscript = on else onCaptions(on)
                     },
+                    onCallInfo = { showCallInfo = true },
                 )
                 if (inline) {
                     Spacer(Modifier.height(8.dp))
@@ -590,6 +682,21 @@ internal fun CallScreen(
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
+                val showOfflineHotspotCard =
+                    !walkieUp &&
+                        phase != null &&
+                        phase != CallPhase.Ended &&
+                        (hotspotState.phase != CallHotspotPhase.Idle || (!hotspotState.hasLocalLan && route == null))
+                if (showOfflineHotspotCard) {
+                    CallOfflineHotspotCard(
+                        hotspotState = hotspotState,
+                        callPhase = phase,
+                        onStartHotspot = onStartHotspot,
+                        onStopHotspot = onStopHotspot,
+                        onOpenWifiSettings = onOpenWifiSettings,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    )
+                }
                 if (walkieUp) {
                     WalkieControls(state, name, talk, link, routing, onHangUp, onRoute, onTalk, onTalkSend, onTalkCancel)
                 } else {
@@ -605,6 +712,9 @@ internal fun CallScreen(
                         onClose,
                     )
                 }
+            }
+            if (showCallInfo) {
+                CallOfflineInfoDialog(onDismiss = { showCallInfo = false })
             }
         }
     }
@@ -784,8 +894,30 @@ private fun Header(
     walkie: Boolean = false,
     captionsOn: Boolean? = null,
     onCaptions: (Boolean) -> Unit = {},
+    onCallInfo: () -> Unit = {},
 ) {
+    val isAr = remember { Locale.getDefault().language == "ar" }
     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Surface(
+            onClick = onCallInfo,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.align(Alignment.CenterStart),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(
+                    text = if (isAr) "معلومات الاتصال" else "Call Info",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
         Row(Modifier.align(Alignment.CenterEnd)) {
             if (captionsOn != null) {
                 IconToggleButton(checked = captionsOn, onCheckedChange = onCaptions) {
@@ -816,6 +948,258 @@ private fun StatsToggle(
             }
         Icon(Icons.Outlined.Insights, contentDescription = stringResource(description))
     }
+}
+
+
+@Composable
+private fun CallOfflineHotspotCard(
+    hotspotState: CallHotspotUiState,
+    callPhase: CallPhase,
+    onStartHotspot: () -> Unit,
+    onStopHotspot: () -> Unit,
+    onOpenWifiSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isAr = remember { Locale.getDefault().language == "ar" }
+    val isAnswered = callPhase in MEDIA_UP
+    val phase = hotspotState.phase
+    val isBusy =
+        phase == CallHotspotPhase.StartingHotspot ||
+            phase == CallHotspotPhase.HostingWaitingAck ||
+            phase == CallHotspotPhase.JoiningPeerHotspot
+
+    val bodyText =
+        when (phase) {
+            CallHotspotPhase.Idle ->
+                if (isAr) {
+                    "لكي تتمكن من التحدث مع صديقك بدون إنترنت، يرجى الاتصال بنفس الواي فاي أو إنشاء نقطة اتصال (بث واي فاي) بدون إنترنت."
+                } else {
+                    "To talk with your friend without internet, please connect to the same Wi-Fi or create a local Wi-Fi hotspot (no internet needed)."
+                }
+
+            CallHotspotPhase.StartingHotspot ->
+                if (isAr) "جارٍ تشغيل نقطة الاتصال المحلية بدون إنترنت…" else "Starting local Wi-Fi hotspot (no internet needed)…"
+
+            CallHotspotPhase.HostingWaitingAck ->
+                if (isAnswered) {
+                    if (isAr) {
+                        "تم بث الشبكة — جارٍ إرسال بيانات الاتصال تلقائياً لصديقك… انتظر لحظات لربط الصوت"
+                    } else {
+                        "Hotspot active — sending connection details automatically… please wait a moment for audio"
+                    }
+                } else {
+                    if (isAr) {
+                        "تم بث الشبكة — جارٍ إرسال بيانات الاتصال تلقائياً للهاتف الآخر…"
+                    } else {
+                        "Hotspot active — sending connection details automatically to your friend…"
+                    }
+                }
+
+            CallHotspotPhase.HostingPeerReady ->
+                if (isAnswered) {
+                    if (isAr) {
+                        "استلم صديقك بيانات الشبكة وجارٍ ربط الصوت الآن… انتظر لحظات"
+                    } else {
+                        "Your friend received the hotspot details — linking voice audio now… please wait a moment"
+                    }
+                } else {
+                    if (isAr) {
+                        "استلم صديقك بيانات الشبكة وجارٍ الاتصال التلقائي — فور الإجابة سيعمل الصوت مباشرة"
+                    } else {
+                        "Your friend received the hotspot details and is joining automatically — audio will start as soon as they answer"
+                    }
+                }
+
+            CallHotspotPhase.JoiningPeerHotspot ->
+                if (isAnswered) {
+                    if (isAr) {
+                        "جارٍ الاتصال التلقائي بشبكة صديقك وربط الصوت… انتظر لحظات"
+                    } else {
+                        "Automatically joining your friend's hotspot and linking audio… please wait a moment"
+                    }
+                } else {
+                    if (isAr) {
+                        "جارٍ الاتصال التلقائي بشبكة صديقك لتجهيز الصوت فور الإجابة…"
+                    } else {
+                        "Automatically joining your friend's hotspot so audio is ready on answer…"
+                    }
+                }
+
+            CallHotspotPhase.JoinedPeerHotspot ->
+                if (isAnswered) {
+                    if (isAr) {
+                        "تم الاتصال بشبكة صديقك — جارٍ تفعيل الصوت الآن…"
+                    } else {
+                        "Connected to your friend's hotspot — activating audio now…"
+                    }
+                } else {
+                    if (isAr) {
+                        "تم الاتصال بشبكة صديقك — الصوت جاهز فور الإجابة"
+                    } else {
+                        "Connected to your friend's hotspot — audio is ready as soon as you answer"
+                    }
+                }
+
+            CallHotspotPhase.Failed ->
+                if (isAr) {
+                    "تعذّر تشغيل أو ربط نقطة الاتصال تلقائياً. يمكنك إعادة المحاولة أو فتح إعدادات الواي فاي للاتصال بنفس الشبكة."
+                } else {
+                    "Automatic hotspot setup couldn't finish on this device. You can retry or open Wi-Fi settings to join the same network."
+                }
+        }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (isBusy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.WifiTethering,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Text(
+                    text = bodyText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            when (phase) {
+                CallHotspotPhase.Idle -> {
+                    Button(
+                        onClick = onStartHotspot,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(Icons.Outlined.WifiTethering, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (isAr) "بث نقطة اتصال للمكالمة" else "Start Call Hotspot")
+                    }
+                }
+
+                CallHotspotPhase.HostingWaitingAck,
+                CallHotspotPhase.HostingPeerReady,
+                -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(onClick = onStopHotspot) {
+                            Text(if (isAr) "إيقاف البث" else "Stop Hotspot")
+                        }
+                    }
+                }
+
+                CallHotspotPhase.Failed -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = onStartHotspot,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(if (isAr) "إعادة المحاولة" else "Retry")
+                        }
+                        OutlinedButton(
+                            onClick = onOpenWifiSettings,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(if (isAr) "إعدادات الواي فاي" else "Wi-Fi Settings")
+                        }
+                    }
+                }
+
+                CallHotspotPhase.StartingHotspot,
+                CallHotspotPhase.JoiningPeerHotspot,
+                CallHotspotPhase.JoinedPeerHotspot,
+                -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun CallOfflineInfoDialog(
+    onDismiss: () -> Unit,
+) {
+    val isAr = remember { Locale.getDefault().language == "ar" }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+        title = {
+            Text(
+                text = if (isAr) "معلومات الاتصال بدون إنترنت" else "Offline Call Info",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text =
+                        if (isAr) {
+                            "• يصل رنين المكالمة عبر البلوتوث لتنبيه صديقك حتى بدون واي فاي أو إنترنت."
+                        } else {
+                            "• Call ringing travels over Bluetooth to alert your friend even without Wi-Fi or internet."
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text =
+                        if (isAr) {
+                            "• لكي تتمكن من التحدث بالصوت المباشر، يجب أن يتصل الهاتفان بنفس شبكة الواي فاي أو يقوم أحدهما ببث نقطة اتصال محلية بدون إنترنت."
+                        } else {
+                            "• For live two-way voice, both phones need the same Wi-Fi network, or either phone can broadcast a local hotspot without internet."
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text =
+                        if (isAr) {
+                            "• عند الضغط على «بث نقطة اتصال للمكالمة» من أي من الهاتفين، يتم إنشاء شبكة مؤقتة وإرسال بياناتها مشفّرة عبر البلوتوث تلقائياً ليتم ربط الهاتف الآخر مباشرة دون إدخال كلمة سر."
+                        } else {
+                            "• Tapping "Start Call Hotspot" on either phone creates a temporary local Wi-Fi network and sends its encrypted credentials over Bluetooth so the other phone joins automatically."
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text =
+                        if (isAr) {
+                            "• إذا تم الرد قبل اكتمال ربط الشبكة، انتظر لحظات فقط وسيتصل الصوت تلقائياً؛ وتُغلق الشبكة المؤقتة فور إنهاء المكالمة."
+                        } else {
+                            "• If answered before Wi-Fi finishes linking, wait a few moments and audio will connect automatically. The temporary hotspot closes as soon as the call ends."
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (isAr) "فهمت" else "Got it")
+            }
+        },
+    )
 }
 
 /** The avatar, with rings rippling out of it while the call is still being set up. */

@@ -10,6 +10,10 @@ import app.getknit.knit.BuildConfig
 import app.getknit.knit.R
 import app.getknit.knit.badge.BadgeIssuer
 import app.getknit.knit.badge.BadgeKeys
+import app.getknit.knit.call.AndroidCallHotspotPlatform
+import app.getknit.knit.call.CallHotspotCoordinator
+import app.getknit.knit.call.CallHotspotPlatform
+import app.getknit.knit.call.CallHotspotSignals
 import app.getknit.knit.call.CallManager
 import app.getknit.knit.call.CallPhase
 import app.getknit.knit.call.TurnTargets
@@ -541,6 +545,7 @@ val meshModule =
                 publicChannel = { body -> get<PublicChannelSink>().postToPublicChannel(body) },
                 onTransferSignal = { sender, payload, sentAt -> get<TransferManager>().onSignal(sender, payload, sentAt) },
                 onP2pUpdateSignal = { sender, payload -> runCatching { get<P2pUpdateEngine>().onSignal(sender, payload) } },
+                onCallHotspotSignal = { sender, payload -> runCatching { get<CallHotspotCoordinator>().onSignal(sender, payload) } },
                 // Voice calls (experimental, `CALLS_WIRED` — di/CallWiring): resolved late like the transfer hook, and
                 // never allowed to throw into the inbound path (rules/mesh.md). Nothing in a build that wires no calls.
                 onCallSignal = { sender, payload, sentAt ->
@@ -616,6 +621,16 @@ val meshModule =
         single<TransferFiles> { AndroidTransferFiles(androidContext()) }
         single<TransferSignals> { get<MeshManager>() }
         single<P2pUpdateSignals> { get<MeshManager>() }
+        single<CallHotspotSignals> { get<MeshManager>() }
+        single<CallHotspotPlatform> { AndroidCallHotspotPlatform(androidContext()) }
+        single {
+            CallHotspotCoordinator(
+                signals = get(),
+                platform = get(),
+                scope = get<CoroutineScope>(),
+                log = { line -> Log.i("KnitCallHotspot", line) },
+            )
+        }
         single { P2pUpdateStorage(java.io.File(androidContext().noBackupFilesDir, "p2p_updates")) }
         single<ApkSignatureVerifier> { AndroidApkSignatureVerifier(androidContext()) }
         single<P2pUpdateNotifier> { AndroidP2pUpdateNotifier(androidContext()) }

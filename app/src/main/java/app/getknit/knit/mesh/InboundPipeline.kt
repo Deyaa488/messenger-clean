@@ -284,6 +284,8 @@ class InboundPipeline(
     private val onTransferCtl: suspend (senderId: String, payload: TransferPayload, sentAt: Long) -> TransferNotice? = { _, _, _ -> null },
     // Authenticated CTL_P2P_UPDATE signal for native P2P app update distribution (update/P2pUpdateEngine).
     private val onP2pUpdateCtl: (senderId: String, payloadJson: String) -> Unit = { _, _ -> },
+    // Authenticated CTL_CALL_HOTSPOT signal for one-tap offline call hotspot auto-connect (call/CallHotspotCoordinator).
+    private val onCallHotspotCtl: (senderId: String, payloadJson: String) -> Unit = { _, _ -> },
     // A sealed CTL_CALL landed (call/CallManager.onSignal; experimental, docs/VOICE_CALLS.md): voice-call signaling,
     // handed on post-commit from an accepted thread only. The call layer owns ringing and every notification, and the
     // hook must return without waiting — it runs on this frame's inbound path.
@@ -1863,6 +1865,10 @@ class InboundPipeline(
 
             MessageContent.CTL_P2P_UPDATE -> {
                 if (plain.body.isNotBlank()) runCatching { onP2pUpdateCtl(env.senderId, plain.body) }
+            }
+
+            MessageContent.CTL_CALL_HOTSPOT -> {
+                if (plain.body.isNotBlank()) runCatching { onCallHotspotCtl(env.senderId, plain.body) }
             }
 
             else -> {}

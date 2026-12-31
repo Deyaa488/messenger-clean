@@ -8,6 +8,7 @@ import app.getknit.knit.badge.BadgeRefresher
 import app.getknit.knit.badge.PinnedBadgeKey
 import app.getknit.knit.badge.hexOf
 import app.getknit.knit.badge.sha256
+import app.getknit.knit.call.CallHotspotSignals
 import app.getknit.knit.call.CallSignals
 import app.getknit.knit.call.TurnServer
 import app.getknit.knit.call.TurnSource
@@ -359,6 +360,7 @@ class MeshManager(
     // property: the only reader is [pipeline]'s initializer, which hands it straight to onTransferCtl.
     onTransferSignal: suspend (senderId: String, payload: TransferPayload, sentAt: Long) -> TransferNotice? = { _, _, _ -> null },
     onP2pUpdateSignal: (senderId: String, payloadJson: String) -> Unit = { _, _ -> },
+    onCallHotspotSignal: (senderId: String, payloadJson: String) -> Unit = { _, _ -> },
     // A sealed CTL_CALL landed (call/CallManager.onSignal; experimental, docs/VOICE_CALLS.md): voice-call signaling,
     // late-bound for onTransferSignal's reason. Called on the inbound path, so the far end must return without
     // waiting on the network or the media. The default ignores it — every test, and every build without calls.
@@ -437,6 +439,7 @@ class MeshManager(
 ) : MeshController,
     TransferSignals,
     P2pUpdateSignals,
+    CallHotspotSignals,
     CallSignals,
     TurnSource,
     MeshPostSink {
@@ -849,6 +852,7 @@ class MeshManager(
             onPeerFrameOpened = { senderId, initEph, flagged -> introSync.onPeerFrameOpened(senderId, initEph, flagged) },
             onTransferCtl = onTransferSignal,
             onP2pUpdateCtl = onP2pUpdateSignal,
+            onCallHotspotCtl = onCallHotspotSignal,
             onCallCtl = onCallSignal,
             onCallTalk = { senderId, chunk, sentAt, frameBytes, hop, kind ->
                 // An opened chunk is the peer's own bytes over the radio, as good as a signature (C-3.11-6).
@@ -4741,6 +4745,12 @@ class MeshManager(
         peerId: String,
         payloadJson: String,
     ): Boolean = sendCtlDm(peerId, MessageContent(body = payloadJson, ctl = MessageContent.CTL_P2P_UPDATE), null, identity.nodeId())
+
+    /** [CallHotspotSignals]: one sealed `CTL_CALL_HOTSPOT` DM to [peerId], never persisted as a chat message. */
+    override suspend fun sendCallHotspotSignal(
+        peerId: String,
+        payloadJson: String,
+    ): Boolean = sendCtlDm(peerId, MessageContent(body = payloadJson, ctl = MessageContent.CTL_CALL_HOTSPOT), null, identity.nodeId())
 
     /**
      * [CallSignals]: one sealed `CTL_CALL` DM to [peerId] — the offer, answer, late candidates or hang-up of a voice
