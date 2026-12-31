@@ -17,6 +17,7 @@
     <application>
         <activity
             android:name="app.getknit.knit.ui.call.CallActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
