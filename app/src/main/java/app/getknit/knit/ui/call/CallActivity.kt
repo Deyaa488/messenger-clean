@@ -1184,7 +1184,7 @@ private fun CallOfflineInfoDialog(
                         if (isAr) {
                             "• عند الضغط على «بث نقطة اتصال للمكالمة» من أي من الهاتفين، يتم إنشاء شبكة مؤقتة وإرسال بياناتها مشفّرة عبر البلوتوث تلقائياً ليتم ربط الهاتف الآخر مباشرة دون إدخال كلمة سر."
                         } else {
-                            "• Tapping "Start Call Hotspot" on either phone creates a temporary local Wi-Fi network and sends its encrypted credentials over Bluetooth so the other phone joins automatically."
+                            "• Tapping \"Start Call Hotspot\" on either phone creates a temporary local Wi-Fi network and sends its encrypted credentials over Bluetooth so the other phone joins automatically."
                         },
                     style = MaterialTheme.typography.bodyMedium,
                 )
